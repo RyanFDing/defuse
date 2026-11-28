@@ -84,10 +84,10 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   const found: string[] = [];
 
   // Spending.
-  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)/.exec(t);
+  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b/.exec(t);
   if (/\b(free only|no money|broke|\$0|zero dollars|can't spend|cant spend)\b/.test(t)) entry.budget = 0;
   else if (money) {
-    const n = Number(money[1] ?? money[2]);
+    const n = Number(money[1] ?? money[2] ?? money[3]);
     const bands: Exclude<Budget, null>[] = [10, 15, 20, 30];
     entry.budget = n >= 30 ? 30 : bands.filter((b) => b <= n).pop() ?? 10;
   } else if (/\b(cheap|tight|low budget|on a budget)\b/.test(t)) entry.budget = 10;

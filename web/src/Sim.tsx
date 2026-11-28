@@ -38,6 +38,7 @@ const SCRIPT: Step[] = [
   { as: "sim-drew", to: "private", text: "after 6" },
   { as: "sim-drew", to: "private", text: "$20" },
   { as: "sim-drew", to: "private", text: "nothing" },
+  { skip: 5 * 60_000, label: "A few minutes later" },
   { as: "sim-drew", to: "private", text: "wait, actually no dairy for me" },
   { as: "sim-casey", to: "private", text: "also I can't walk more than 5 min this week" },
   { skip: 11 * 60_000, label: "Ten minutes later" },

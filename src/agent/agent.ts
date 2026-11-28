@@ -45,6 +45,7 @@ export interface AgentPlan {
   optionRefs: Record<string, string>; // message ref -> option id
   optionOrder: string[];
   voteClosesAt: number | null;
+  postDueAt?: number | null; // everyone answered: places go up a few minutes later
   updateDueAt: number | null; // a private change waits here, so the group never sees options move the moment someone texts
   modelCalls: number;
 }
@@ -61,6 +62,7 @@ export interface AgentState {
 export const newAgentState = (): AgentState => ({ plans: [], stopped: {}, lastInbound: {}, outbox: [], modelDay: { day: "", count: 0 }, log: [] });
 
 const UPDATE_DELAY_MS = 10 * 60 * 1000; // a private change reaches the group no sooner than 10 minutes later
+const POST_DELAY_MS = 4 * 60 * 1000;
 const VOTE_WINDOW_MS = 24 * 60 * 60 * 1000;
 const QUIET_FROM = 22, QUIET_TO = 8;
 
@@ -166,7 +168,7 @@ export class Agent {
       }
       case "go":
         if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
-        if (p.status === "voting") return this.update(p, out, true);
+        if (p.status === "voting") return this.deliver(out, [text("private", p.organiser, W.alreadyUp)]);
         return this.postOptions(p, out, msg);
       case "cancel":
         if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
@@ -229,7 +231,7 @@ export class Agent {
       if (this.state.stopped[m.handle]) return;
       p.contacted[m.handle] = this.deps.now(); // one private message per person per plan, never a second nudge
       const at = this.deps.now() + 60_000 + i * 7_000;
-      for (const t of W.privateFirst(m.name, organiser.name, title, dayWord)) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
+      for (const t of W.privateFirst(m.name, organiser.name, title, dayWord, m.handle === organiser.handle)) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
     });
   }
 
@@ -278,7 +280,7 @@ export class Agent {
     const asked = (p.asked[who] ??= []);
     const lines: string[] = [];
     if (parsed.found.length) lines.push(W.privateAck(parsed.found));
-    else if (asked.length) lines.push("Got it.");
+    else lines.push("Got it.");
     if (!asked.includes("spend") && entry.budget === null && parsed.entry.budget === undefined) { asked.push("spend"); lines.push(W.askSpend); }
     else if (!asked.includes("food") && !entry.avoid.length && !entry.diet.length) { asked.push("food"); if (!asked.includes("spend")) asked.push("spend"); lines.push(W.askFood); }
     else if (!lines.length) lines.push(W.privateAck([]));
@@ -288,7 +290,8 @@ export class Agent {
       p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
       reply(W.privateAckLate);
     } else if (this.activeMembers(p).every((m) => p.answered[m.handle])) {
-      await this.postOptions(p, out);
+      // Everyone has answered: post a few minutes later, so the post doesn't point at whoever answered last.
+      p.postDueAt ??= this.deps.now() + POST_DELAY_MS;
     }
   }
 
@@ -467,6 +470,7 @@ export class Agent {
     for (const d of due) if (!(d.action.thread.kind === "private" && this.state.stopped[d.action.thread.id])) out.push(d.action);
     for (const p of this.state.plans) {
       try {
+        if (p.status === "collecting" && p.postDueAt && p.postDueAt <= now) { p.postDueAt = null; await this.postOptions(p, out); }
         if (p.status === "voting" && p.updateDueAt !== null && p.updateDueAt <= now) await this.update(p, out);
         if (p.status === "voting" && p.voteClosesAt !== null && p.voteClosesAt <= now) await this.finish(p, await this.leader(p), out);
       } catch (e) {

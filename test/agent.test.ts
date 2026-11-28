@@ -56,6 +56,7 @@ async function startAndAnswer(h: ReturnType<typeof harness>) {
   await h.dm(CASEY, "after 6");
   await h.dm(CASEY, "vegetarian");
   await h.dm(ALEX, "either");
+  await h.advance(5 * 60_000); // places go up a few minutes after the last answer
   return { intro, firsts };
 }
 
@@ -116,7 +117,7 @@ describe("consent and silence", () => {
     const mark = h.sent.length;
     await h.group(ALEX, "go");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // one answer isn't enough to post
-    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: I post places once at least 2 more people have answered/);
+    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: I post places once at least two more people have answered/);
     await h.dm(CASEY, "after 5");
     await h.dm(ALEX, "nothing");
     await h.group(ALEX, "go");
@@ -175,6 +176,7 @@ describe("the wall between private and group", () => {
     await h.group(ALEX, "defuse plan study session thursday");
     await h.advance(2 * 60_000);
     for (const [w, t] of [[ALEX, "either"], [BLAKE, "up to $20"], [CASEY, "after 5"], [DREW, "anytime"]]) await h.dm(w, t);
+    await h.advance(5 * 60_000);
     const beforeOpts = texts(h.sent, "group").filter((t) => /\d\) /.test(t));
     expect(beforeOpts.length).toBeGreaterThan(0);
     const mark = h.sent.length;
@@ -293,6 +295,7 @@ describe("how it texts (IMESSAGE.md I5)", () => {
     turns.push(await h.advance(2 * 60_000));
     for (const [w, t] of [[ALEX, "either"], [BLAKE, "up to $20, no dairy"], [CASEY, "vegan"], [DREW, "after 6"]]) turns.push(await h.dm(w, t));
     turns.push(await h.dm(DREW, "nothing"));
+    turns.push(await h.advance(5 * 60_000));
     for (const w of [ALEX, BLAKE, CASEY, DREW]) turns.push(await h.group(w, "2"));
     for (const turn of turns) {
       const byThread = new Map<string, string[]>();

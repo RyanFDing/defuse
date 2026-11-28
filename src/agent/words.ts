@@ -9,8 +9,10 @@ export const W = {
     `Hi, I'm Defuse, a bot. ${organiser} asked me to help plan "${title}". In a minute I'll text each of you separately to ask what to plan around.`,
     "What you tell me stays with me, and this chat only sees places that work for everyone. Skip it if you like and I'll plan with what I have. Say stop and I'll leave you out.",
   ],
-  privateFirst: (name: string, organiser: string, title: string, day: string) => [
-    `Hi ${name}, it's Defuse, a bot. ${organiser} added me to "${title}", which is how I have your number.`,
+  privateFirst: (name: string, organiser: string, title: string, day: string, isOrganiser = false) => [
+    isOrganiser
+      ? `Hi ${name}, it's Defuse. You added me to "${title}", so I'm asking you too, privately like everyone else.`
+      : `Hi ${name}, it's Defuse, a bot. ${organiser} added me to "${title}", which is how I have your number.`,
     `Quick one: what time works ${day}, before 7, after 7, or either? Only I see your answer. No reply is fine, I won't nag. Say stop and I'm gone.`,
   ],
   askSpend: "Roughly how much would you like to spend? Up to $10, $15, $20, $30, or no limit. Only I see it.",
@@ -20,7 +22,8 @@ export const W = {
       ? `Got it: ${found.join("; ")}. Only I know that. Text me anytime to change it.`
       : "Got it, nothing to plan around. Text me anytime if that changes.",
   privateAckLate: "The places already posted don't include this yet. I'll update them once another answer changes too, so nobody's answer stands out, and I won't say why.",
-  needMore: (n: number) => `Not yet: I post places once at least ${n} more ${n === 1 ? "person has" : "people have"} answered, so nobody's answers stand out.`,
+  needMore: (n: number) => `Not yet: I post places once at least ${n === 1 ? "one more person has" : `${["", "one", "two", "three"][n] ?? n} more people have`} answered, so nobody's answers stand out.`,
+  alreadyUp: "The places are up. I'll update them when answers change.",
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${organiser} or the group.`,
   onlyYou: "I only plan around what you tell me about yourself. If someone else needs something, they can text me.",
   privateUnclear: "I didn't catch a budget, food or time in that. Something like \"up to $15, no dairy, free after 6\" works.",
