@@ -18,7 +18,8 @@ export const W = {
     found.length
       ? `Got it: ${found.join("; ")}. Only I know that. Text me anytime to change it.`
       : "Got it, nothing to plan around. Text me anytime if that changes.",
-  privateAckLate: "The places already posted don't include this yet. I'll update them in the group without saying why.",
+  privateAckLate: "The places already posted don't include this yet. I'll update them once another answer changes too, so nobody's answer stands out, and I won't say why.",
+  needMore: (n: number) => `Not yet: I post places once at least ${n} more ${n === 1 ? "person has" : "people have"} answered, so nobody's answers stand out.`,
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${organiser} or the group.`,
   privateUnclear: "I didn't catch a budget, food or time in that. Something like \"up to $15, no dairy, free after 6\" works.",
   stopDone: "Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.",

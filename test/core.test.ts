@@ -181,3 +181,37 @@ describe("leak check in the web context", () => {
     expect(leakCheck("Imm Thai is out", ctx).pass).toBe(false);
   });
 });
+
+describe("security review regressions", () => {
+  const sample = [e({ budget: 10, slots: { "2026-12-03": hours(18, 21) } }), e({ diet: ["vegetarian"] }), e({})];
+  it("an avoid word can't block or empty the plan (SECURITY-REVIEW M3)", () => {
+    for (const w of ["pm", "am", "thu", "dec", "about", "min", "walk", "sather", "__proto__", "constructor", "x"]) {
+      const v = validateEntry({ avoid: [w] }, plan);
+      const r = computePublish(plan, [...sample, v], VENUES, 1);
+      expect(r.ok, w).toBe(true);
+      if (r.ok) expect(r.published.options.length, w).toBeGreaterThan(0);
+    }
+    expect(canonical("__proto__")).toBe("__proto__");
+  });
+
+  it("strips invisible characters before matching (SECURITY-REVIEW m4)", () => {
+    expect(validateEntry({ avoid: ["pea​nut"] }, plan).avoid).toEqual(["peanut"]);
+    const c = validateCustomVenue({ name: "Pea​nut Palace", typical_usd: 5, serves: ["pea​nut noodles"] }, "c1");
+    expect(fits(c, { budget_cap: null, exclude: ["peanut"], diets: [], window: null, max_walk: null, n: 2 })).toBe(false);
+  });
+
+  it("refuses food and price words in a hand-added address (SECURITY-REVIEW m5)", () => {
+    expect(() => validateCustomVenue({ name: "Spot", address: "1 Chicken Rd" }, "c1")).toThrow(/address/);
+    expect(validateCustomVenue({ name: "Spot", address: "2400 Telegraph Ave" }, "c1").address).toBe("2400 Telegraph Ave");
+  });
+
+  it("calendar text can't carry a bare carriage return (SECURITY-REVIEW m10)", () => {
+    const ics = makeIcs({ uid: "a", title: "x\rATTENDEE:evil", location: "y", day: "2026-12-03", start: 18, end: 20 });
+    expect(ics.split("\r\n").some((l) => l.startsWith("ATTENDEE"))).toBe(false);
+  });
+
+  it("rejects impossible dates (SECURITY-REVIEW m7)", () => {
+    expect(() => validateSettings({ ...plan, days: ["2026-13-45"] })).toThrow();
+    expect(() => validateSettings({ ...plan, days: ["2026-02-30"] })).toThrow();
+  });
+});

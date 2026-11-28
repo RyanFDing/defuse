@@ -97,10 +97,13 @@ describe("the flow", () => {
     expect(view.votes[first]).toBe(2);
     await expect(t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: first })).rejects.toThrow(/Answer first/);
 
-    // A late answer changes nothing until the organiser updates.
+    // A late answer changes nothing until the organiser updates, and one change alone can't be shown (it would point at one person).
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: { budget: 0 } });
     expect((await t.query(api.groupView, { groupKey: g })).options).toEqual(view.options);
-    expect((await t.query(api.organiserView, { organiserKey: o })).new_answers).toBe(true);
+    expect(await t.query(api.organiserView, { organiserKey: o })).toMatchObject({ new_answers: true, can_update: false });
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: false, needMore: 1 });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 20, avoid: ["sushi"] } });
+    expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true);
     expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true });
     view = await t.query(api.groupView, { groupKey: g });
     expect(view.round).toBe(2);
@@ -158,10 +161,35 @@ describe("the flow", () => {
     expect(PLAN_TTL_MS).toBe(7 * 24 * 3600 * 1000);
   });
 
-  it("caps answers at the group size plus three", async () => {
+  it("has no answer cap, so the group link can't count answers by filling one up (SECURITY-REVIEW M1)", async () => {
     const { t, g } = await setup();
-    for (let i = 0; i < 4; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} });
-    await expect(t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/more answers/);
+    for (let i = 0; i < 20; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} });
+  });
+
+  it("a first showing needs 3 answers when the group is bigger than 3 (SECURITY-REVIEW M2)", async () => {
+    const t = convexTest(schema, modules);
+    const g = newKey(), o = newKey();
+    await t.mutation(api.createPlan, { groupKey: g, organiserKey: o, settings });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: { budget: 10 } });
+    expect(await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true })).toEqual({ ok: false, needMore: 2 });
+  });
+
+  it("deleting answers after a showing counts as a change (SECURITY-REVIEW m1); a locked plan stays locked (m3)", async () => {
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    await t.mutation(api.deleteEntry, { memberKey: people[1] });
+    expect((await t.query(api.organiserView, { organiserKey: o })).new_answers).toBe(true);
+    const view = await t.query(api.groupView, { groupKey: g });
+    await t.mutation(api.lockPlan, { organiserKey: o, optionId: view.options[0].id });
+    await expect(t.mutation(api.lockPlan, { organiserKey: o, optionId: view.options[1].id })).rejects.toThrow(/already locked/);
+  });
+
+  it("internal errors reach the browser as a generic line (SECURITY-REVIEW m8)", async () => {
+    const { t } = await setup();
+    const err = await t.mutation(api.saveEntry, { groupKey: newKey(), memberKey: newKey(), entry: {} }).catch((e: { data?: string }) => e);
+    expect(err.data).toBe("This plan has ended or the link is wrong.");
+    const err2 = await t.mutation(api.createPlan, { groupKey: newKey(), organiserKey: newKey(), settings: { ...settings, days: ["2026-13-45"] } }).catch((e: { data?: string }) => e);
+    expect(err2.data).toBe("Pick one to three days.");
   });
 
   it("an all-skip answer saved just to vote doesn't flag an update, and an update that changes nothing keeps votes (PSYCH-SITE M2)", async () => {
@@ -172,7 +200,7 @@ describe("the flow", () => {
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: {} });
     await t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: view.options[0].id });
     expect((await t.query(api.organiserView, { organiserKey: o })).new_answers).toBe(false);
-    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true });
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: false, needMore: 2 });
     const after = await t.query(api.groupView, { groupKey: g });
     expect(after.round).toBe(view.round);
     expect(after.votes[view.options[0].id]).toBe(2);

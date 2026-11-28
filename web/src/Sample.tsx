@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { resetSample, sampleBackendOnce, type Backend } from "./backend";
 import { PlanPage } from "./Plan";
-import { FOURTH_ENTRY, SAMPLE } from "./sample";
+import { CASEY_CHANGED, FOURTH_ENTRY, SAMPLE, isoDay } from "./sample";
 import { Notice, Spinner } from "./ui";
 
 type Tab = "group" | "alex" | "blake" | "casey" | "organiser";
@@ -23,6 +23,8 @@ export function SamplePage() {
   const drewJoins = async () => {
     setBusy(true);
     await be.saveEntry({ groupKey: SAMPLE.groupKey, memberKey: SAMPLE.fourth.key, entry: FOURTH_ENTRY });
+    const day = isoDay(1);
+    await be.saveEntry({ groupKey: SAMPLE.groupKey, memberKey: SAMPLE.people[2].key, entry: { ...CASEY_CHANGED, slots: { [day]: Array.from({ length: 5 }, (_, i) => 18 + i) } } });
     await be.showOptions({ organiserKey: SAMPLE.organiserKey, confirmFew: true });
     setJoined(true);
     setTab("group");
@@ -55,12 +57,13 @@ export function SamplePage() {
           </div>
           {!joined ? (
             <div class="card">
-              <p class="eyebrow">Fictional: only Drew sees this</p>
-              <p>Drew, the fourth person, answers late and privately: <em>"{SAMPLE.fourth.says}"</em></p>
-              <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "Drew answers, then Alex taps Update places"}</button>
+              <p class="eyebrow">Fictional: only Drew and Casey see this</p>
+              <p>Drew, the fourth person, answers late and privately: <em>"{SAMPLE.fourth.says}"</em> Casey privately changes an answer: <em>"{SAMPLE.caseyChange}"</em></p>
+              <p class="small">Places only update once at least two people's answers have changed, so no single answer stands out.</p>
+              <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "They answer, then Alex taps Update places"}</button>
             </div>
           ) : (
-            <Notice tone="ok">Alex tapped Update places, and the group now sees fewer places. Nothing on the page says why. In a group this small, people could guess the newest answer caused it; Defuse tells people that before they answer.</Notice>
+            <Notice tone="ok">Alex tapped Update places, and the group now sees fewer places. Nothing on the page says why, or whose answer did it. Two answers changed, so the group can't pin it on one person.</Notice>
           )}
         </>
       )}

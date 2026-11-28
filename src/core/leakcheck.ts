@@ -76,7 +76,7 @@ function edit1(a: string, b: string): boolean {
 
 function termWords(key: string, category: string): string[] {
   if (category === "diet") {
-    const words = DIET_WORDS[key as Diet] ?? [key];
+    const words = Object.hasOwn(DIET_WORDS, key) ? DIET_WORDS[key as Diet] : [key];
     return key === "vegetarian" || key === "vegan" ? [...words, ...FAMILIES.meat] : words;
   }
   return familyOf(key);

@@ -10,7 +10,8 @@ export const SAMPLE = {
     { name: "Blake", key: "SAMPLE-member-blake-01", says: "Up to $10. Peanuts and tree nuts. Free 6 to 9 PM." },
     { name: "Casey", key: "SAMPLE-member-casey-01", says: "Up to $15. Vegetarian. Free after 6 PM." },
   ],
-  fourth: { name: "Drew", key: "SAMPLE-member-drew-001", says: "No dairy. Won't walk more than 5 minutes." },
+  fourth: { name: "Drew", key: "SAMPLE-member-drew-001", says: "No dairy." },
+  caseyChange: "Actually, I won't walk more than 5 minutes.",
 };
 
 export function isoDay(offset: number, from = new Date()): string {
@@ -36,4 +37,5 @@ export async function seedSample(s: Store): Promise<void> {
   await svc.showOptions(s, { organiserKey: SAMPLE.organiserKey, confirmFew: true });
 }
 
-export const FOURTH_ENTRY = { avoid: ["dairy"], walk_min: 5 };
+export const FOURTH_ENTRY = { avoid: ["dairy"] };
+export const CASEY_CHANGED = { budget: 15, diet: ["vegetarian"], walk_min: 5 };

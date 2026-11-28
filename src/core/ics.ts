@@ -8,7 +8,7 @@ const VTIMEZONE = [
 ];
 
 function escapeText(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 }
 
 // Lines over 75 octets are folded (RFC 5545 3.1). shortcut: folds by UTF-16 units, not bytes; fine for short titles, upgrade if titles get long with many non-ASCII characters.

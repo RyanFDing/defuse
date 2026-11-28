@@ -7,6 +7,7 @@ import {
   computePublish, MAX_CUSTOM_VENUES, PLAN_TTL_MS, tally, validateCustomVenue, validateSettings,
   type PlanSettings, type Published,
 } from "./engine";
+import { UserError } from "./errors";
 import { hashKey } from "./keys";
 import { validateEntry, type Entry, type Window } from "./pool";
 import type { PublicOption, Venue } from "./venues";
@@ -24,6 +25,8 @@ export interface PlanRow {
   publishedAt: number;
   final: { option_id: string; window: Window | null } | null;
   customVenues: Venue[];
+  /** Hashes of people whose answers changed (or were deleted) since the places were last shown. Never sent to a browser. */
+  changedSince?: string[];
   createdAt: number;
   expiresAt: number;
 }
@@ -69,12 +72,26 @@ export interface GroupView {
 
 export interface OrganiserView extends GroupView {
   answered: number;
-  new_answers: boolean; // tapping Update would change the places (answers that change nothing, like an all-skip vote, don't count)
+  new_answers: boolean; // answers changed or were deleted since the places were shown (empty answers saved just to vote don't count)
+  can_update: boolean; // at least two people's answers changed, so an update can't single anyone out
   custom_places_left: number;
   rejected_reason?: never;
 }
 
-const notFound = () => new Error("This plan has ended or the link is wrong.");
+/** An update needs answers from at least two people to have changed, so its effect can't be pinned on one person. */
+export const MIN_CHANGES_TO_UPDATE = 2;
+
+export function isEmpty(e: Entry): boolean {
+  return e.slots === null && e.budget === null && e.avoid.length === 0 && e.diet.length === 0 && e.walk_min === null;
+}
+
+async function markChanged(s: Store, p: PlanRow, memberHash: string) {
+  const set = new Set(p.changedSince ?? []);
+  set.add(memberHash);
+  await s.patchPlan(p._id, { changedSince: [...set] });
+}
+
+const notFound = () => new UserError("This plan has ended or the link is wrong.");
 
 async function livePlan(s: Store, p: PlanRow | null): Promise<PlanRow> {
   if (!p || p.expiresAt <= s.now()) throw notFound();
@@ -107,12 +124,14 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
 export async function createPlan(s: Store, a: { groupKey: string; organiserKey: string; settings: unknown }): Promise<void> {
   const settings = validateSettings(a.settings);
   const [groupHash, organiserHash] = await Promise.all([hashKey(a.groupKey), hashKey(a.organiserKey)]);
-  if (a.groupKey === a.organiserKey) throw new Error("keys must differ");
-  if ((await s.planByGroup(groupHash)) || (await s.planByOrganiser(organiserHash))) throw new Error("key already used");
+  if (a.groupKey === a.organiserKey) throw new UserError("keys must differ");
+  if ((await s.planByGroup(groupHash)) || (await s.planByOrganiser(organiserHash))) throw new UserError("key already used");
   const now = s.now();
+  const dayMs = (d: string) => Date.parse(d + "T12:00:00Z");
+  if (settings.days.some((d) => dayMs(d) < now - 2 * 86400000 || dayMs(d) > now + 30 * 86400000)) throw new UserError("Pick days in the next few weeks.");
   await s.insertPlan({
     groupHash, organiserHash, settings, status: "collecting", round: 0, published: null, publishedAt: 0,
-    final: null, customVenues: [], createdAt: now, expiresAt: now + PLAN_TTL_MS,
+    final: null, customVenues: [], changedSince: [], createdAt: now, expiresAt: now + PLAN_TTL_MS,
   });
 }
 
@@ -129,7 +148,8 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
   return {
     ...(await groupViewOf(s, p)),
     answered: entries.length,
-    new_answers: !!p.published && p.status === "voting" && entries.some((e) => e.updatedAt > p.publishedAt) && wouldChange(p, entries),
+    new_answers: !!p.published && p.status === "voting" && (p.changedSince ?? []).length > 0,
+    can_update: !!p.published && p.status === "voting" && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
   };
 }
@@ -145,18 +165,16 @@ export async function myEntry(s: Store, a: { memberKey: string }): Promise<Entry
 
 export async function saveEntry(s: Store, a: { groupKey: string; memberKey: string; entry: unknown }): Promise<{ status: PlanRow["status"] }> {
   const p = await livePlan(s, await s.planByGroup(await hashKey(a.groupKey)));
-  if (p.status === "final") throw new Error(`${p.settings.organiser_name} has locked the plan.`);
+  if (p.status === "final") throw new UserError(`${p.settings.organiser_name} has locked the plan.`);
   const entry = validateEntry(a.entry, p.settings);
   const memberHash = await hashKey(a.memberKey);
-  if (memberHash === p.organiserHash || memberHash === p.groupHash) throw new Error("bad key");
+  if (memberHash === p.organiserHash || memberHash === p.groupHash) throw new UserError("bad key");
   const existing = await s.entryByMember(memberHash);
-  if (existing && existing.planId !== p._id) throw new Error("bad key");
+  if (existing && existing.planId !== p._id) throw new UserError("bad key");
+  // No cap on the number of answers: any cap would let the group link count answers by filling it (SECURITY-REVIEW M1).
   if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now() });
-  else {
-    const count = (await s.entriesOf(p._id)).length;
-    if (count >= p.settings.size + 3) throw new Error("This plan already has more answers than people.");
-    await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now() });
-  }
+  else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now() });
+  if (p.published && (!isEmpty(entry) || (existing && !isEmpty(existing.entry)))) await markChanged(s, p, memberHash);
   return { status: p.status };
 }
 
@@ -164,17 +182,19 @@ export async function deleteEntry(s: Store, a: { memberKey: string }): Promise<v
   const memberHash = await hashKey(a.memberKey);
   const row = await s.entryByMember(memberHash);
   if (!row) return;
+  const p = await s.getPlan(row.planId);
+  if (p?.published && !isEmpty(row.entry)) await markChanged(s, p, memberHash);
   for (const v of (await s.votesOf(row.planId)).filter((v) => v.memberHash === memberHash)) await s.remove("votes", v._id);
   await s.remove("entries", row._id);
 }
 
 export async function vote(s: Store, a: { groupKey: string; memberKey: string; optionId: string }): Promise<void> {
   const p = await livePlan(s, await s.planByGroup(await hashKey(a.groupKey)));
-  if (p.status !== "voting" || !p.published) throw new Error("Voting isn't open.");
-  if (!p.published.options.some((o) => o.id === a.optionId)) throw new Error("That place isn't on the list.");
+  if (p.status !== "voting" || !p.published) throw new UserError("Voting isn't open.");
+  if (!p.published.options.some((o) => o.id === a.optionId)) throw new UserError("That place isn't on the list.");
   const memberHash = await hashKey(a.memberKey);
   const entry = await s.entryByMember(memberHash);
-  if (!entry || entry.planId !== p._id) throw new Error("Answer first (you can skip everything), then vote.");
+  if (!entry || entry.planId !== p._id) throw new UserError("Answer first (you can skip everything), then vote.");
   const mine = (await s.votesOf(p._id)).find((v) => v.memberHash === memberHash);
   if (mine) await s.patchVote(mine._id, { optionId: a.optionId, round: p.published.round });
   else await s.insertVote({ planId: p._id, memberHash, optionId: a.optionId, round: p.published.round });
@@ -186,43 +206,52 @@ function samePlaces(a: Published, b: Published): boolean {
   return key(a) === key(b);
 }
 
-function wouldChange(p: PlanRow, entries: EntryRow[]): boolean {
-  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], p.round + 1);
-  return !r.ok || !p.published || !samePlaces(r.published, p.published);
-}
-
-export type ShowResult = { ok: true } | { ok: false; needsConfirm: number } | { ok: false; error: string };
+export type ShowResult =
+  | { ok: true }
+  | { ok: false; needsConfirm: number } // few answers: ask the organiser first
+  | { ok: false; needMore: number } // not enough answers (or changes) yet
+  | { ok: false; error: string };
 
 /** Shows (or updates) the places. Late answers are folded in only here, never live (PSYCH finding 4). */
 export async function showOptions(s: Store, a: { organiserKey: string; confirmFew?: boolean }): Promise<ShowResult> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") return { ok: false, error: "The plan is locked." };
   const entries = await s.entriesOf(p._id);
-  if (entries.length <= 3 && !a.confirmFew) return { ok: false, needsConfirm: entries.length };
+  if (!p.published) {
+    // A first showing needs at least 2 answers, and 3 when the group is bigger than 3 (SECURITY-REVIEW M2).
+    const need = p.settings.size > 3 ? 3 : 2;
+    if (entries.length < need) return { ok: false, needMore: need - entries.length };
+    if (entries.length <= 3 && !a.confirmFew) return { ok: false, needsConfirm: entries.length };
+  } else {
+    const changed = (p.changedSince ?? []).length;
+    if (changed < MIN_CHANGES_TO_UPDATE) return { ok: false, needMore: MIN_CHANGES_TO_UPDATE - changed };
+  }
   const round = p.round + 1;
   const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
   if (p.published && samePlaces(r.published, p.published)) {
-    await s.patchPlan(p._id, { publishedAt: s.now() }); // nothing changed: keep the round and everyone's votes
+    await s.patchPlan(p._id, { publishedAt: s.now(), changedSince: [] }); // nothing changed: keep the round and everyone's votes
     return { ok: true };
   }
   for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
-  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now() });
+  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now(), changedSince: [] });
   return { ok: true };
 }
 
 /** The reply is the same whether or not the place fits anyone (AUDIT B1). */
 export async function addPlace(s: Store, a: { organiserKey: string; place: unknown }): Promise<{ message: string }> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
-  if (p.customVenues.length >= MAX_CUSTOM_VENUES) throw new Error(`You can add up to ${MAX_CUSTOM_VENUES} places to a plan.`);
-  const venue = validateCustomVenue(a.place, `custom-${p.customVenues.length + 1}`);
+  if (p.customVenues.length >= MAX_CUSTOM_VENUES) throw new UserError(`You can add up to ${MAX_CUSTOM_VENUES} places to a plan.`);
+  // A random id, so option ids don't tell the group how many places were added (SECURITY-REVIEW m6).
+  const venue = validateCustomVenue(a.place, `custom-${Math.random().toString(36).slice(2, 10)}`);
   await s.patchPlan(p._id, { customVenues: [...p.customVenues, venue] });
   return { message: "Added. Places are checked when you show options." };
 }
 
 export async function lockPlan(s: Store, a: { organiserKey: string; optionId: string }): Promise<void> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
-  if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new Error("Pick one of the places on the list.");
+  if (p.status === "final") throw new UserError("The plan is already locked.");
+  if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new UserError("Pick one of the places on the list.");
   await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window } });
 }
 
@@ -237,9 +266,11 @@ export async function deletePlan(s: Store, a: { organiserKey: string }): Promise
   if (p) await removePlan(s, p);
 }
 
+export const PURGE_BATCH = 50;
+
 /** Runs every hour (convex/crons.ts). Deletes plans, entries and votes 7 days after the plan was made. */
 export async function purgeExpired(s: Store): Promise<number> {
-  const old = await s.expiredPlans(s.now(), 50);
+  const old = await s.expiredPlans(s.now(), PURGE_BATCH);
   for (const p of old) await removePlan(s, p);
   return old.length;
 }

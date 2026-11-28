@@ -13,6 +13,7 @@ export default defineSchema({
     publishedAt: v.number(),
     final: v.any(), // { option_id, window } | null
     customVenues: v.any(), // Venue[], never sent to any browser
+    changedSince: v.optional(v.array(v.string())), // hashes of people whose answers changed since the last showing
     createdAt: v.number(),
     expiresAt: v.number(),
   })

@@ -113,6 +113,12 @@ describe("consent and silence", () => {
     await h.dm(BLAKE, "up to $15");
     await h.group(BLAKE, "go");
     expect(texts(h.sent, "group").at(-1)).toMatch(/^No, only Alex can do that/);
+    const mark = h.sent.length;
+    await h.group(ALEX, "go");
+    expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // one answer isn't enough to post
+    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: I post places once at least 2 more people have answered/);
+    await h.dm(CASEY, "after 5");
+    await h.dm(ALEX, "nothing");
     await h.group(ALEX, "go");
     expect(texts(h.sent, "group").some((t) => /1\) /.test(t))).toBe(true);
   });
@@ -175,10 +181,12 @@ describe("the wall between private and group", () => {
     await h.dm(DREW, "actually no coffee, and 5 min walk max");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // nothing the moment Drew texts
     expect(texts(h.sent.slice(mark), "private", DREW).join(" ")).toMatch(/don't include this yet/);
+    expect(texts(await h.advance(11 * 60_000), "group")).toHaveLength(0); // one change alone is never posted
+    await h.dm(BLAKE, "make that up to $15");
     const later = await h.advance(11 * 60_000);
     const upd = texts(later, "group");
     expect(upd[0]).toMatch(/^Options updated\. /);
-    expect(upd.join(" ")).not.toMatch(/Drew|coffee|5 min/i);
+    expect(upd.join(" ")).not.toMatch(/Drew|Blake|coffee|5 min|\$15/i);
   });
 
   it("a limit blurted in the group gets no group reply, and one private text that doesn't repeat it", async () => {

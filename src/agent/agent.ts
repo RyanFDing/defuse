@@ -389,6 +389,7 @@ export class Agent {
   private async postOptions(p: AgentPlan, out: Action[], _trigger?: Inbound) {
     const r = await svc.showOptions(this.deps.store, { organiserKey: p.organiserKey, confirmFew: true });
     p.voteClosesAt = await this.closeTime(p);
+    if (!r.ok && "needMore" in r) return this.deliver(out, [text("private", p.organiser, W.needMore(r.needMore))]);
     if (!r.ok) return this.deliver(out, [text("private", p.organiser, W.couldNot)]);
     const { bubbles, ok } = await this.groupBubbles(p);
     if (!ok) { this.log("leak-check-blocked"); return this.deliver(out, [text("private", p.organiser, W.couldNot)]); }

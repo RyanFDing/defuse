@@ -1,7 +1,8 @@
 // Public API. Every function takes the caller's own key; src/core/service.ts finds rows by the key's hash.
 // No function returns another person's entry, and the group key can only read the published plan.
-import { internalMutationGeneric as internalMutation, mutationGeneric as mutation, queryGeneric as query } from "convex/server";
+import { internalMutationGeneric as internalMutation, makeFunctionReference, mutationGeneric as mutation, queryGeneric as query } from "convex/server";
 import { ConvexError, v } from "convex/values";
+import { UserError } from "../src/core/errors";
 import * as svc from "../src/core/service";
 import { convexStore } from "./store";
 
@@ -13,7 +14,8 @@ async function run<T>(f: () => Promise<T>): Promise<T> {
     return await f();
   } catch (e) {
     if (e instanceof ConvexError) throw e;
-    throw new ConvexError(e instanceof Error ? e.message : "Something went wrong.");
+    // Only messages written for people go back; anything internal becomes a generic line (SECURITY-REVIEW m8).
+    throw new ConvexError(e instanceof UserError ? e.message : "Something went wrong. Try again.");
   }
 }
 
@@ -43,4 +45,12 @@ export const lockPlan = mutation({
   handler: (ctx, a) => run(() => svc.lockPlan(convexStore(ctx.db), a)),
 });
 export const deletePlan = mutation({ args: { organiserKey: key }, handler: (ctx, a) => run(() => svc.deletePlan(convexStore(ctx.db), a)) });
-export const purgeExpired = internalMutation({ args: {}, handler: (ctx) => run(() => svc.purgeExpired(convexStore(ctx.db))) });
+export const purgeExpired = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const n = await svc.purgeExpired(convexStore(ctx.db));
+    // A full batch means there may be more: run again right away instead of waiting an hour (SECURITY-REVIEW m9).
+    if (n >= svc.PURGE_BATCH) await ctx.scheduler.runAfter(0, makeFunctionReference<"mutation">("plans:purgeExpired"), {});
+    return n;
+  },
+});

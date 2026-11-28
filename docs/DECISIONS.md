@@ -9,7 +9,7 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **Venue data is the hackathon list, labelled as estimates.** This session's network reaches only package registries and GitHub, so no menu, hours page or map could be fetched (`data/VENUES-SOURCES.md`). `data/venues.json` keeps 7 of the 9 hackathon places plus 2 free campus spots; every price, hour and walk time shows "(estimate)" in the app. Free Speech Movement Café (Moffitt may be closed for renovation) and Tako Sushi (no street number) were left out. Reverse: edit `data/venues.json`.
 - **The TypeScript ports keep the Python bugs; the web product uses fixed versions.** `src/core/legacy.ts` is a faithful port (parity proven on `example/` and 300 random cases in `test/parity.test.ts`). The web uses `src/core/pool.ts`, `venues.ts`, `leakcheck.ts`, which fix the gaps in `docs/AUDIT.md` (greedy time overlap, inverted halal/gluten-free, substring matches, unused walk limit, unknown prices). The Python files are unchanged.
-- **No pooled numbers at any group size**, stricter than `SPEC.md` rule 6 (which allows them above three people). Prices show as $ / $$ / $$$ only.
+- **No pooled money numbers at any group size**, stricter than `SPEC.md` rule 6 (which allows them above three people). Prices show as $ / $$ / $$$ only. The shared time is the exception (see below).
 - **Budget is chosen from bands** ($10/15/20/30, free spots only, no limit), not typed (PSYCH finding 2). Reverse: `BUDGETS` in `src/core/pool.ts` and `web/src/MemberForm.tsx`.
 - **Members have no names.** The group sees an answered count only on the organiser's page. The organiser's first name is shown as the trust anchor.
 - **Places update only when the organiser taps Show or Update**, never live when someone saves (PSYCH finding 4, AUDIT M4).
@@ -20,6 +20,9 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **`convex/_generated/` is hand-written** (the generic form `npx convex codegen` produces) because codegen needs a deployment. `npx convex deploy` regenerates it.
 
 - **Psychologist site review applied** (`docs/reviews/PSYCH-SITE-REVIEW.md`, CHANGES 11): late members are told before the form that the shown places don't include them yet; voting without answering saves an empty answer that never flags an update; "Update places" only appears when it would change the places, and an update that changes nothing keeps votes; the sample's Drew demo shows the organiser's update step and the inference honestly; server-less copies say so on plan links; Lock needs a confirm; About no longer claims "no free text to leak"; minor wording fixes. MINOR 8 (warnings key to declared size) is handled with an extra line in the organiser's "Show anyway" confirm rather than a member-facing count.
+
+- **Security review applied** (`docs/reviews/SECURITY-REVIEW.md`, CHANGES 14). Private links are checked before they are kept (B1). No cap on answers (M1). The "would update change the places" flag was removed, a first showing needs 3 answers in groups over 3, and **an update needs at least two people's answers to have changed** (M2): a single late answer waits for a second, which members are told. Avoid words are cleaned and labels no longer decide a whole-plan failure (M3). All ten minors fixed or documented (m6 and m11 documented in `docs/PRIVACY.md`). Reverse the two-change rule: `MIN_CHANGES_TO_UPDATE` in `src/core/service.ts`.
+- **The shared time is shown at every group size.** It is the one pooled value the group sees; `docs/PRIVACY.md` row 17.
 
 ## Not done as worded
 

@@ -4,7 +4,7 @@ import { KEY_RE } from "../../src/core/keys";
 import { About } from "./About";
 import { backend, CONVEX_URL, type Backend } from "./backend";
 import { Create } from "./Create";
-import { saveKeys } from "./device";
+import { ClaimLink } from "./ClaimLink";
 import { Landing } from "./Landing";
 import { PlanPage } from "./Plan";
 import { SamplePage } from "./Sample";
@@ -13,9 +13,10 @@ import "./styles.css";
 
 type Route =
   | { name: "home" } | { name: "new"; params: URLSearchParams } | { name: "plan"; groupKey: string }
+  | { name: "claim"; kind: "me" | "o"; groupKey: string; key: string; memberKey?: string }
   | { name: "sample" } | { name: "about" } | { name: "bad" };
 
-/** Private links (#/me/…, #/o/…) store their keys on this phone, then the key is taken out of the address bar. */
+/** Private links (#/me/…, #/o/…) are taken out of the address bar at once, then checked before this phone keeps their keys (SECURITY-REVIEW B1). */
 function parse(): Route {
   const h = location.hash.replace(/^#/, "") || "/";
   const [path, query = ""] = h.split("?");
@@ -28,9 +29,8 @@ function parse(): Route {
   if ((parts[0] === "me" || parts[0] === "o") && parts[1]) {
     const [g, k, m] = parts[1].split(".");
     if (KEY_RE.test(g) && KEY_RE.test(k) && (!m || KEY_RE.test(m))) {
-      saveKeys(g, parts[0] === "me" ? { memberKey: k } : { organiserKey: k, ...(m ? { memberKey: m } : {}) });
       history.replaceState(null, "", `#/g/${g}`);
-      return { name: "plan", groupKey: g };
+      return { name: "claim", kind: parts[0] as "me" | "o", groupKey: g, key: k, memberKey: m };
     }
   }
   return { name: "bad" };
@@ -74,7 +74,8 @@ function App() {
             <a class="btn primary" href="#/new">Start a plan</a>
           </section>
         )}
-        {(route.name === "new" || route.name === "plan") && !be && <Spinner />}
+        {(route.name === "new" || route.name === "plan" || route.name === "claim") && !be && <Spinner />}
+        {route.name === "claim" && be && <ClaimLink be={be} {...route} onDone={() => setRoute({ name: "plan", groupKey: route.groupKey })} />}
         {route.name === "new" && be && <Create be={be} params={route.params} />}
         {route.name === "plan" && be && <PlanPage be={be} groupKey={route.groupKey} onAfterDelete={() => (location.hash = "#/")} />}
       </main>

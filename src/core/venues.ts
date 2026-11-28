@@ -41,7 +41,7 @@ export const wordRe = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(w)}($|
 
 /** Every word that means `key` on a menu, including the key itself. */
 export function familyOf(key: string): string[] {
-  return [...new Set([key, ...(FAMILIES[key] ?? [])])];
+  return [...new Set([key, ...(Object.hasOwn(FAMILIES, key) ? FAMILIES[key] : [])])];
 }
 
 export function weekdayOf(isoDate: string): Weekday {

@@ -176,7 +176,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
           <p class="lead">{p.isOrganiser ? "Nobody in the group sees what you type." : `Nobody in the group sees what you type, not even ${org}.`}</p>
         )}
         {view.status === "voting" && (
-          <Notice tone="warn">These places are already shown. Your answers only count after {org} updates them. If something matters, like an allergy, tell the group directly.</Notice>
+          <Notice tone="warn">These places are already shown. Your answers only count after {org} updates them, which can happen once at least two people's answers have changed. If something matters, like an allergy, tell the group directly.</Notice>
         )}
         {!two && (
           <p>
@@ -229,6 +229,10 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
       const r = await be.showOptions({ organiserKey: p.organiserKey, confirmFew: force });
       if (r.ok) { setConfirmFew(null); await refresh(); }
       else if ("needsConfirm" in r) setConfirmFew(r.needsConfirm);
+      else if ("needMore" in r)
+        setMsg({ tone: "info", text: view.status === "voting"
+          ? "Places update once at least two people's answers have changed, so no one person's answers stand out. Waiting for one more."
+          : `Waiting for ${r.needMore === 1 ? "one more answer" : `${r.needMore} more answers`} before places can be shown, so nobody's answers stand out.` });
       else setMsg({ tone: "warn", text: r.error });
     } catch (e) {
       setMsg({ tone: "warn", text: errorText(e) });
@@ -265,10 +269,14 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
         <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Show places to the group"}</button>
       )}
       {view.status === "voting" && ov.new_answers && (
-        <>
-          <p class="small">There are new answers since you showed the places.</p>
-          <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Update places"}</button>
-        </>
+        ov.can_update ? (
+          <>
+            <p class="small">There are new answers since you showed the places.</p>
+            <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Update places"}</button>
+          </>
+        ) : (
+          <p class="small">There's a new answer. Places update once at least two people's answers have changed, so no one person's answers stand out.</p>
+        )
       )}
       {view.status === "voting" && !ov.new_answers && <p class="small">When the group has voted, tap "Lock this place" on the winner.</p>}
 
@@ -295,7 +303,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
         {view.status === "collecting" && <CopyButton kind="quiet" text={nudge}>Copy a nudge for the chat</CopyButton>}
         {!p.sample && (
           <>
-            <p class="small">Keep this to yourself. Anyone with it can change or delete your plan.</p>
+            <p class="small">Keep this to yourself. Anyone with it can change or delete your plan and read your own answers.</p>
             <CopyButton kind="quiet" text={link(`/o/${p.groupKey}.${p.organiserKey}${p.memberKey ? "." + p.memberKey : ""}`)}>Copy my private link</CopyButton>
           </>
         )}

@@ -23,10 +23,11 @@ describe("browser → Convex wiring", () => {
     await be.createPlan({ groupKey: g, organiserKey: o, settings: { title: "Review", organiser_name: "Sam", size: 4, days: ["2026-12-03"], from_hour: 10, to_hour: 22, session_hours: 2 } });
     await be.saveEntry({ groupKey: g, memberKey: m1, entry: { budget: 15, avoid: ["dairy"] } });
     await be.saveEntry({ groupKey: g, memberKey: m2, entry: { diet: ["vegetarian"] } });
+    await be.saveEntry({ groupKey: g, memberKey: newKey(), entry: {} });
     expect(await be.myEntry(m1)).toMatchObject({ budget: 15, avoid: ["dairy"] });
-    expect((await be.organiserView(o))?.answered).toBe(2);
+    expect((await be.organiserView(o))?.answered).toBe(3);
     expect(await be.addPlace({ organiserKey: o, place: { name: "Corner Café", typical_usd: 6 } })).toEqual({ message: "Added. Places are checked when you show options." });
-    expect(await be.showOptions({ organiserKey: o })).toEqual({ ok: false, needsConfirm: 2 });
+    expect(await be.showOptions({ organiserKey: o })).toEqual({ ok: false, needsConfirm: 3 });
     expect(await be.showOptions({ organiserKey: o, confirmFew: true })).toEqual({ ok: true });
     const view = await new Promise<any>((res, rej) => be.watchGroup(g, res, rej));
     expect(view.options.length).toBeGreaterThan(0);
