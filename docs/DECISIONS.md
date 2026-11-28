@@ -27,7 +27,13 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **Group-chat agent (F8, `IMESSAGE.md`): I2 changed per `docs/PSYCH-IMESSAGE.md`.** Private texts follow the group intro by a minute, staggered; the first asks only about time, then spending, then food, one each, only after a reply; no tapbacks in the group (receipts only in private threads); stop is confirmed privately; "Options updated." waits 10 minutes, needs two changed answers, and is dropped in groups of 3 or fewer. A private message that names another member is not used. Full list in `docs/SPEC-IMESSAGE.md` section 9.
 - **Agent wording is fixed templates** (`src/agent/words.ts`); a model, when configured, only reads free text into a validated entry.
 
+- **Agent wording reviewed twice** (`docs/reviews/VOICE-CHECK.md`, opus, 3.5/5 before fixes; `docs/reviews/PSYCH-AGENT-REVIEW.md`, CHANGES 19). Applied: "who can see" no longer says "only me" (texts pass through the line's service and, if set, a model); corrections and refused plan names go privately; no per-place reasons; a menu caution and price legend under the places; late food changes tell the person to check the menu; noPlan says what Defuse is; one question at a time with "Optional:" after "nothing". Not re-scored after the fixes.
+- **Relay pick: Sendblue**, about $100 a month, from search snippets only (`docs/IMESSAGE-COSTS.md`); several API fields are unconfirmed and isolated in `src/agent/transports/sendblue.ts`.
+
 ## Not done as worded
+
+- **IMESSAGE.md I6, relay:** the docs and pricing pages couldn't be fetched from this session (only search snippets), so the adapter is written against quoted field names, with the unconfirmed ones marked. A live sandbox send must confirm them.
+- **IMESSAGE.md I6, Mac bridge:** ported to Node (`src/agent/transports/mac.ts`, `imessage/mac/run.ts`) instead of patching `imessage/bridge.py`, so it runs the shared agent (I3). Tested against a fake `chat.db`; only a real Mac can verify AppleScript sending, Full Disk Access and tapback guids. The Python bridge is left as it was.
 
 - **Step 6, real-flow test in a browser.** No Convex deployment exists, and `npx convex dev` in local mode could not download its backend (GitHub's API is blocked from this session). The real backend functions are tested on convex-test's mock backend (`test/backend.test.ts`); the browser flow is tested in sample mode, which runs the same `src/core/service.ts`. The Convex client wiring in `web/src/backend.ts` has not run against a live deployment.
 

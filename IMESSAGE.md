@@ -73,3 +73,5 @@ Nothing in the product, the pitch or the README may say the agent "works in iMes
 ## Progress
 
 - 2026-11-28 04:30 PST: this file added. Nothing built yet.
+- 2026-11-28 04:55 PST (cloud session): steps 1-6 done. `docs/PSYCH-IMESSAGE.md`, `docs/SPEC-IMESSAGE.md`, agent in `src/agent/` with recorded-conversation tests (`test/agent.test.ts`), simulator at `#/sim` (e2e checked at 390x844), voice check + psych template review applied, Mac transport (Node, fake chat.db tests) and Sendblue relay adapter hosted on Convex, `docs/IMESSAGE-SETUP.md`, `docs/IMESSAGE-COSTS.md`, iMessage rows in `docs/PRIVACY.md`. Step 7 (launch kit) next. No real iMessage sent.
+
