@@ -7,6 +7,7 @@ import { contextFromEntries, leakCheck } from "../core/leakcheck";
 import { validateEntry, type Entry, type PlanShape } from "../core/pool";
 import * as svc from "../core/service";
 import type { Store } from "../core/service";
+import { pacific, pacificToUtc, timeLabel, WEEKDAY_SHORT } from "../core/time";
 import { daysFor, intentOf, parseLimits } from "./parse";
 import type { Action, Inbound, Person, ThreadKind } from "./types";
 import { W } from "./words";
@@ -69,11 +70,12 @@ const QUIET_FROM = 22, QUIET_TO = 8;
 const thread = (kind: ThreadKind, id: string) => ({ kind, id });
 const text = (kind: ThreadKind, id: string, t: string, ref?: string): Action => ({ type: "text", thread: thread(kind, id), text: t, ...(ref ? { ref } : {}) });
 
-function localHour(ms: number, tz: string): number {
-  return Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date(ms)));
+// Berkeley time without Intl (src/core/time.ts); the tz setting is kept for the day another campus needs it.
+function localHour(ms: number, _tz: string): number {
+  return pacific(ms).hour;
 }
-function localTime(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(ms));
+function localTime(ms: number, _tz: string): string {
+  return timeLabel(ms);
 }
 const isQuiet = (ms: number, tz: string) => { const h = localHour(ms, tz); return h >= QUIET_FROM || h < QUIET_TO; };
 function quietStart(ms: number, tz: string): number {
@@ -456,21 +458,14 @@ export class Agent {
     const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
     let close = this.deps.now() + VOTE_WINDOW_MS;
     const w = view?.window;
-    if (w) {
-      // The meetup's start in UTC: find the hour whose local date and hour match.
-      let t = Date.parse(w.day + "T00:00:00Z") - 14 * 3600000;
-      for (let i = 0; i < 48; i++, t += 3600000) {
-        const d = new Intl.DateTimeFormat("en-CA", { timeZone: this.tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
-        if (d === w.day && localHour(t, this.tz) === w.start) { close = Math.min(close, t - 2 * 3600000); break; }
-      }
-    }
+    if (w) close = Math.min(close, pacificToUtc(w.day, w.start) - 2 * 3600000);
     close = Math.max(close, this.deps.now() + 30 * 60000);
     return close - (close % 3600000) + (close % 3600000 ? 3600000 : 0); // on the hour, never earlier than computed
   }
 
   private closeLabel(p: AgentPlan): string {
     if (!p.voteClosesAt) return "tomorrow";
-    const day = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: this.tz, weekday: "short" }).format(new Date(ms));
+    const day = (ms: number) => WEEKDAY_SHORT[pacific(ms).weekday];
     const same = day(p.voteClosesAt) === day(this.deps.now());
     return `${same ? "at" : day(p.voteClosesAt) + " at"} ${localTime(p.voteClosesAt, this.tz)}`;
   }

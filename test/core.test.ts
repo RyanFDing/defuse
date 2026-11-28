@@ -215,3 +215,17 @@ describe("security review regressions", () => {
     expect(() => validateSettings({ ...plan, days: ["2026-02-30"] })).toThrow();
   });
 });
+
+describe("Berkeley time without Intl", () => {
+  it("matches Intl for every hour across a year, including both DST switches", async () => {
+    const { pacific, pacificToUtc } = await import("../src/core/time");
+    const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", hourCycle: "h23" });
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 3600000) {
+      const parts = Object.fromEntries(fmt.formatToParts(new Date(t)).map((p) => [p.type, p.value]));
+      const mine = pacific(t);
+      expect(`${mine.date} ${mine.hour}`, new Date(t).toISOString()).toBe(`${parts.year}-${parts.month}-${parts.day} ${Number(parts.hour)}`);
+    }
+    expect(new Date(pacificToUtc("2026-12-03", 18)).toISOString()).toBe("2026-12-04T02:00:00.000Z");
+    expect(new Date(pacificToUtc("2026-07-03", 18)).toISOString()).toBe("2026-07-04T01:00:00.000Z");
+  });
+});

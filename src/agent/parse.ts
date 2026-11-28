@@ -3,6 +3,7 @@
 
 import { ALIASES, DIET_WORDS, DIETS, FAMILIES, NUMBER_WORDS, type Diet } from "../core/lexicon";
 import { canonical, type Budget, type Entry, type PlanShape, type Walk } from "../core/pool";
+import { pacific } from "../core/time";
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -53,7 +54,7 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
 
 /** Days for a plan: a named day gives that day; otherwise the next three. Local dates as YYYY-MM-DD. */
 export function daysFor(hint: string | null, now: Date, tz = "America/Los_Angeles"): string[] {
-  const local = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const local = (d: Date) => pacific(d.getTime()).date; // shortcut: Berkeley time only (src/core/time.ts); tz kept for later
   const day = (offset: number) => local(new Date(now.getTime() + offset * 86400000));
   if (!hint) return [day(0), day(1), day(2)];
   if (hint === "today" || hint === "tonight") return [day(0)];
