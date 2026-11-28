@@ -48,6 +48,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(before.length >= 2, `sample shows places: ${before.join(", ")}`);
   ok(!(await page.getByText("Answer privately").count()), "group view has no answer form");
   await shot(page, "sample-group");
+  await page.getByRole("button", { name: "A private view" }).click();
   for (const tab of ["Alex, privately", "Blake, privately", "Casey, privately", "Alex as organiser"]) {
     await page.getByRole("button", { name: tab }).click();
     await page.getByText(/Your answers are saved|You're the organiser/).first().waitFor();
@@ -219,7 +220,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.goto(base + "#/sim");
   await page.getByText("Simulator. This runs the real Defuse agent").waitFor();
   await page.getByRole("button", { name: "Play the sample conversation" }).click();
-  await page.getByRole("button", { name: "Play the sample conversation" }).waitFor();
+  await page.getByRole("button", { name: "Replay" }).waitFor({ timeout: 90000 });
   await page.waitForFunction(() => !document.querySelector(".sim button.primary")?.textContent?.includes("Playing"), null, { timeout: 60000 });
   await page.getByRole("button", { name: "Group chat" }).click();
   const group = (await page.locator(".phone.active .bubble").allTextContents()).join("\n");

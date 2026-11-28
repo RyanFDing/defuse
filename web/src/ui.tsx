@@ -40,7 +40,11 @@ export function Notice(p: { tone?: "info" | "warn" | "ok"; children: ComponentCh
   );
 }
 
+/** Shows only after 300 ms, so fast loads don't flash a loader (PRO-BAR gap 11). */
 export function Spinner(p: { label?: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setShown(true), 300); return () => clearTimeout(t); }, []);
+  if (!shown) return <p class="loading" aria-busy="true" />;
   return (
     <p class="loading" role="status">
       <span class="dot" aria-hidden="true" /> {p.label ?? "Loading…"}

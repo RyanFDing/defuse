@@ -139,7 +139,11 @@ export function SimPage() {
       <h1>Defuse in the group chat</h1>
       <p class="small">In this simulator, Defuse plans out loud in a group thread while it asks each fictional person privately what to plan around. It isn't connected to iMessage yet: that needs a line (see the setup guide in the repo).</p>
       <div class="row">
-        <button class="btn primary" disabled={playing || bubbles.length > 0} onClick={play}>{playing ? "Playing…" : "Play the sample conversation"}</button>
+        {bubbles.length > 0 && !playing ? (
+          <button class="btn primary" onClick={() => location.reload()}>Replay</button>
+        ) : (
+          <button class="btn primary" disabled={playing} onClick={play}>{playing ? "Playing…" : "Play the sample conversation"}</button>
+        )}
         {playing && <button class="btn" onClick={() => { stop.current = true; }}>Stop</button>}
         <button class="btn quiet" disabled={playing} onClick={() => skip(10 * 60_000, "Ten minutes later")}>Skip 10 minutes</button>
         <button class="btn quiet" disabled={playing} onClick={() => location.reload()}>Start over</button>
@@ -191,7 +195,7 @@ function Phone(p: { title: string; sub: string; bubbles: Bubble[]; me: string; a
             <div key={b.id} class={`msg ${b.from === "defuse" ? "bot" : mine ? "mine" : "them"}`}>
               {!mine && <span class="who">{nameOf(b.from)}</span>}
               <div class="bubble">
-                {isLink ? <a href={b.text} class="linkcard">{b.text.replace(/^https?:\/\/[^/]+\//, "").slice(0, 60)}<small>Open the plan: place, time, calendar file</small></a> : b.text}
+                {isLink ? <a href={b.text} class="linkcard"><small>defuse.</small>Study session plan<small>Open the plan: place, time, calendar file</small></a> : b.text}
                 {b.reactions.length > 0 && <span class="reactions" aria-label="Reactions">{b.reactions.join("")}</span>}
               </div>
               {b.ref && p.onReact && <button class="react" onClick={() => p.onReact!(b)} aria-label={`React 👍 to option`}>👍</button>}

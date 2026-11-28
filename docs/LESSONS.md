@@ -31,7 +31,7 @@ No model in the core means $0 per plan (GitHub Pages + a free backend tier). A m
 **Reuse:** put models where their mistakes are private and recoverable, not where they're public.
 
 ## 8. Ship the honest version of "done"
-What's real tonight: the web flow in sample mode, a tested backend that switches on with one deploy, an agent in a simulator. What's not: a real user, a live deployment, a real iMessage. Saying so (README status block, deck slide 7) made every other claim more believable.
+What's real tonight: the web flow, a deployed backend, an agent in a simulator. The multi-phone flow is tested on a mock backend and in sample mode, not yet end to end on the live site. What's not: a real user, a verified live flow, a real iMessage. Saying so (README status block, deck slide 7) made every other claim more believable.
 **Reuse:** a status line at the top of the README, in plain words, before the screenshots.
 
 ## Process notes for the next project

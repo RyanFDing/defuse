@@ -15,7 +15,7 @@ Status: v1, 2026-11-28. Built from `IMESSAGE.md` (I1-I7) and `docs/PSYCH-IMESSAG
 ```
 (no plan) --"defuse plan <what> <day>" in group--> collecting
 collecting --everyone answered, or organiser "go" (needs ≥2 answers, ≥3 if group > 3)--> voting
-voting --private change × 2 people, 10 min later--> voting (round + 1, "Options updated." in groups of 4+)
+voting --private change × 2 people, on the next full hour--> voting (round + 1, "Options updated." in groups of 4+)
 voting --everyone voted | organiser "lock [n]" | vote closes--> final (plan bubble + web link bubble)
 any --organiser "cancel plan"--> cancelled (all answers deleted)
 ```

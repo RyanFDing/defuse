@@ -107,8 +107,8 @@ async function sampleBackend(): Promise<Backend> {
   };
   await publishDue();
   setInterval(publishDue, 20000);
-  // A small delay so the sample feels like a network call and loading states get exercised.
-  const slow = <T,>(f: () => Promise<T>) => new Promise<T>((res, rej) => setTimeout(() => f().then(res, rej), 120));
+  // No artificial delay: the sample runs in this browser, so it renders at once (PRO-BAR gap 11).
+  const slow = <T,>(f: () => Promise<T>) => f();
   return {
     mode: "sample",
     createPlan: (a) => changed(slow(() => svc.createPlan(s, a))),

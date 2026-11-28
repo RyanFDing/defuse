@@ -37,17 +37,24 @@ export function SamplePage() {
     setBusy(false);
   };
 
-  const tabs: [Tab, string][] = [["group", "What the group sees"], ["alex", "Alex, privately"], ["blake", "Blake, privately"], ["casey", "Casey, privately"], ["organiser", "Alex as organiser"]];
+  // Two levels (PRO-BAR gap 10): whose screen, then which person.
+  const people: [Tab, string, string][] = [["alex", "Alex", "Alex, privately"], ["blake", "Blake", "Blake, privately"], ["casey", "Casey", "Casey, privately"], ["organiser", "Alex as organiser", "Alex as organiser"]];
   return (
     <div class="sample">
       <div class="banner strong" role="note">
         Sample run with a fictional group. Alex, Blake, Casey and Drew are made up, and so are their answers. Prices and walk times are estimates.
       </div>
-      <div class="tabs" role="group" aria-label="Whose screen">
-        {tabs.map(([t, label]) => (
-          <button key={t} aria-pressed={tab === t} class={`tab${tab === t ? " on" : ""}`} onClick={() => setTab(t)}>{label}</button>
-        ))}
+      <div class="segmented" role="group" aria-label="Whose screen">
+        <button aria-pressed={tab === "group"} class={tab === "group" ? "on" : ""} onClick={() => setTab("group")}>What the group sees</button>
+        <button aria-pressed={tab !== "group"} class={tab !== "group" ? "on" : ""} onClick={() => tab === "group" && setTab("alex")}>A private view</button>
       </div>
+      {tab !== "group" && (
+        <div class="tabs fade" role="group" aria-label="Which person">
+          {people.map(([t, label, aria]) => (
+            <button key={t} aria-pressed={tab === t} aria-label={aria} class={`tab${tab === t ? " on" : ""}`} onClick={() => setTab(t)}>{label}</button>
+          ))}
+        </div>
+      )}
       {person && (
         <div class="card private">
           <p class="eyebrow">Nobody else in the group sees this</p>

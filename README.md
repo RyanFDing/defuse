@@ -7,10 +7,10 @@
   <i>If an allergy is serious, still tell the group or the restaurant: Defuse can only filter what you tell it.</i>
 </p>
 
-> **Status, honestly.** The site runs in **sample mode**: there is no backend deployed yet, so a plan you start there lives only in your browser, and the people in the sample are fictional. The real multi-phone flow is built and tested (`convex/`, `test/backend.test.ts`) and switches on with one deploy (see [Run your own copy](#run-your-own-copy-for-free)). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
+> **Status, honestly.** The backend is deployed on Convex, and every push to `finish` builds the site in live mode, so a plan made at rding.dev/defuse opens on other phones. The multi-phone flow is tested on a mock backend (92 tests, `npm test`) and in the browser in sample mode (`npm run e2e`, about 50 checks), not yet end to end on the live site. The `#/sample` page is a fictional, in-browser run; its people are made up. To run your own copy, see [Run your own copy](#run-your-own-copy-for-free). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
 
 <p align="center">
-  <a href="https://www.rding.dev/defuse/"><b>Open the sample</b></a> ·
+  <a href="https://www.rding.dev/defuse/"><b>Open the site</b></a> ·
   <a href="https://www.rding.dev/defuse/#/sample">See a fictional group plan</a> ·
   <a href="https://www.rding.dev/defuse/#/sim">Try the group-chat agent (simulator)</a> ·
   <a href="https://www.rding.dev/defuse/launch/deck/">Pitch deck</a>
@@ -31,7 +31,7 @@ Every student group plans around food. Someone can't afford the place, can't eat
 Defuse makes every limit count without anyone saying it:
 
 1. **The organiser** starts a plan (three fields) and pastes one link into the group chat.
-2. **Each person** opens it on their phone and privately enters what to plan around: when they're free, how much they'd like to spend (bands, not a number), anything they can't or won't eat, how far they'll walk. Everything is optional. No account, no app.
+2. **Each person** opens it on their phone and privately enters what to plan around: when they're free, how much they'd like to spend (bands, not a number), anything they can't or won't eat, how far they'll walk. One question per screen. Everything is optional. No account, no app.
 3. **The group** sees only places near UC Berkeley that fit everyone, votes, and gets the final plan with an **Add to calendar** file. No names next to answers, no budgets, no reasons, nothing about what was left out.
 
 The same planner also works as a **bot you add to a group chat**: it posts in the group, asks each person privately (one question at a time), and posts places that fit everyone. Today that runs in the [simulator](https://www.rding.dev/defuse/#/sim); see [`docs/IMESSAGE-SETUP.md`](docs/IMESSAGE-SETUP.md) to connect a real line.
@@ -40,18 +40,22 @@ The same planner also works as a **bot you add to a group chat**: it posts in th
 
 | Who | Does | Sees |
 |---|---|---|
-| Organiser | Starts a plan, copies the group link, answers privately, taps **Show places to the group** when enough people have answered, later **Lock this place** | How many have answered (never who or what), the places, the votes |
-| Member | Taps the link, reads one line about who sees what, answers privately, votes | Their own answers (editable, deletable), the places, the plan |
-| Everyone | — | Places that fit everyone, the time, vote counts, the final plan and calendar file |
+| Organiser | Starts a plan (days from today to 6 days ahead), copies a ready-made message with the group link, answers privately, taps **Show places to the group** when enough people have answered, later **Lock this place** | How many have answered (never who or what), the places, the vote counts |
+| Member | Taps the link, reads one line about who sees what, answers one question per screen (times, money, food, walk), votes. Can tick "Remember these on this phone" so their next plan reuses spending, food and walk from that phone only | Their own answers (editable, deletable), the places, the plan |
+| Everyone | — | Places that fit everyone, the time, which place leads ("Most votes so far", once two or more votes are in), the final plan and calendar file |
 
-Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person.
+Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person. The update then publishes at the next full hour. The group sees "The places changed, so votes were reset. Please vote again." or "The places changed." and never a name.
+
+Prices: groups of 3 or fewer see none. Groups of 4 or more see $ and $$ tiers only when the food places span two tiers. Money answers are Free, $10 or less, $15 or less, $25 or less, or Any price. All prices are estimates. The final card says "Most votes in the group." only with a majority, otherwise "Locked by {organiser}."
 
 ## Honest privacy limits
 
 The full threat model, row by row with the code that enforces each line, is in [`docs/PRIVACY.md`](docs/PRIVACY.md). The short version:
 
-- **Built:** nobody in the group can read anyone's answers; the group page has no names, numbers, reasons or counts; every group-visible text passes a leak check before it's published, and if the check can't run nothing is shown; plans and answers delete themselves after 7 days; anyone can delete their own answers; private links are 128-bit random keys and the server stores only their hashes.
+- **Built:** nobody in the group can read anyone's answers; the group page has no names, numbers, reasons or vote counts (counts go to the organiser only); every group-visible text passes a leak check before it's published, and if the check can't run nothing is shown; plans and answers delete themselves after 7 days; anyone can delete their own answers; private links are 128-bit random keys and the server stores only their hashes.
 - **Allergies:** Defuse can only filter what people tell it, and menus change. For a serious allergy, still tell the group or the restaurant. The product never says "safe".
+- **Group link and logs:** with the backend, the link the organiser shares is the backend's `/p/<groupKey>` preview page (plan title and days show in the chat preview), which then opens the plan. So the group key passes through the backend's request logs. Member and organiser keys never do.
+- **Remembered answers:** if a person ticks "Remember these on this phone", spending, food and walk answers are kept in that browser only.
 - **Not protected, and the interface says so:** with two people (and sometimes three) the places that show up can hint at the other person's answers; the site's operator can read answers in the database; Defuse can only filter what people tell it, so a hidden allergy can't be filtered and the product never says "safe"; venue data are estimates.
 
 The leak check was red-teamed with 181 leaky and 109 clean messages across four sets; on hard text it had never seen it caught about two thirds on first pass, with no false alarms ([`docs/AUDIT.md`](docs/AUDIT.md)). On the web page that's a second line of defence: group text is built only from place names and fixed labels.
@@ -63,8 +67,8 @@ You need Node 22 and a free [Convex](https://convex.dev) account.
 ```bash
 git clone https://github.com/RyanFDing/defuse.git && cd defuse
 npm ci                 # .npmrc sets legacy-peer-deps
-npm test               # core, parity with the Python, red team, backend on a mock Convex, the agent
-npm run dev            # the site at http://localhost:5173 in sample mode (no backend)
+npm test               # 92 tests: core, parity with the Python, red team, backend on a mock Convex, the agent
+npm run dev            # the site at http://localhost:5173 in sample mode (no backend, nothing leaves the browser)
 ```
 
 To run it for real:
@@ -85,7 +89,7 @@ Other commands: `npm run typecheck`, `npm run e2e` (a headless walk of every flo
 |---|---|---|
 | Core rules | `src/core/` | Pooling, venue filter, shared time, leak check, publishing, calendar file. Plain functions, no model. The TypeScript port is proven equal to the original Python (`pool.py`, `filter_venues.py`, `leakcheck.py`) on `example/` and 300 random cases. |
 | Backend | `convex/` over `src/core/service.ts` | Every call takes the caller's own key and finds rows by its hash. Hourly purge of expired plans. |
-| Site | `web/` (Preact + Vite) → `site/` | Phone-first. Sample mode runs the same service in the browser. |
+| Site | `web/` (Preact + Vite) → `site/` | Phone-first. Live mode talks to the backend; sample mode runs the same service in the browser. |
 | Organiser API | `convex/http.ts`, `defuse_api.py` | Lets a script or a Grok Bot organiser start a plan, check the count, show places and lock one, with the organiser key only. |
 | Group-chat agent | `src/agent/` | Text in, bubbles out. Transports: simulator, Mac (`imessage/mac/`), relay (`src/agent/transports/sendblue.ts` on Convex). |
 | Venues | `data/venues.json` | A small curated list near campus plus free campus spots; organisers can add places. Unconfirmed values are labelled estimates ([`data/VENUES-SOURCES.md`](data/VENUES-SOURCES.md)). |

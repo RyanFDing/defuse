@@ -109,7 +109,7 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 5: Plain words, no jargon. Pooling: only the overlap is used. Filter: places that fit everyone are kept, the rest simply are not shown. Leak check: every group-visible text is checked first; if the check cannot run, nothing is shown. Two-change updates: places change only when the organiser taps Update and at least two people's answers changed. 7 days: the plan deletes itself after a week; anyone can delete their own answers earlier. In the sample, nothing leaves the browser. Honest limits: the site operator can read answers, small groups can infer, and a hidden allergy cannot be filtered. Keys are 128-bit random, the server stores only hashes of them. -->
+<!-- NOTES 5: Plain words, no jargon. Pooling: only the overlap is used. Filter: places that fit everyone are kept, the rest simply are not shown. Leak check: every group-visible text is checked first; if the check cannot run, nothing is shown. Two-change updates: places change only when the organiser taps Update and at least two people's answers changed, and the update publishes at the next full hour. 7 days: the plan deletes itself after a week; anyone can delete their own answers earlier. On the sample page, nothing leaves the browser. Honest limits: the site operator can read answers, small groups can infer, and a hidden allergy cannot be filtered. Keys are 128-bit random, the server stores only hashes of them. -->
 <section class="slide" aria-label="Slide 5">
 <div class="in two">
 <div>
@@ -142,15 +142,15 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 7: Say "sample", not "live". The site runs in sample mode: a fictional group, in the browser, nothing sent anywhere. Real multi-phone plans need the free backend switched on, one documented command. Invite people to scan now. Left QR: the sample. Right QR: the group-chat simulator. -->
+<!-- NOTES 7: Be exact. The backend is deployed, so a plan made on the site opens on other phones. But we have not yet tested the multi-phone flow end to end on the live site; it is tested on a mock backend and in the browser in sample mode. The sample page is a fictional group, in the browser, nothing sent anywhere. Never say it was verified live. Invite people to scan now. Left QR: the sample. Right QR: the group-chat simulator. -->
 <section class="slide" aria-label="Slide 7">
 <div class="in">
-<h2>Try it on your phone. <span class="k">It's a sample.</span></h2>
+<h2>Try it on your phone. <span class="k">Sample is fictional.</span></h2>
 <div class="qrs">
-<div class="qr"><img src="img/qr-live.svg" alt="QR code for the sample" width="200" height="200">Sample<br><a href="https://www.rding.dev/defuse/">rding.dev/defuse</a></div>
+<div class="qr"><img src="img/qr-live.svg" alt="QR code for the site" width="200" height="200">The site<br><a href="https://www.rding.dev/defuse/">rding.dev/defuse</a></div>
 <div class="qr"><img src="img/qr-sim.svg" alt="QR code for the group-chat simulator" width="200" height="200">Group-chat simulator<br><a href="https://www.rding.dev/defuse/#/sim">rding.dev/defuse/#/sim</a></div>
 </div>
-<p class="small">Sample mode today: fictional people, runs in your browser. Real multi-phone plans need the free backend switched on.</p>
+<p class="small">The backend is deployed. The multi-phone flow is tested on a mock backend and in sample mode, not yet end to end on the live site. The sample page has fictional people.</p>
 </div>
 </section>
 
@@ -162,7 +162,7 @@ a{color:var(--acc2)}
 <p class="small">Not user results.</p>
 <div class="stats">
 <div class="card stat"><b>65%</b><span>worst first-pass catch by the leak check, on text written to slip past it</span></div>
-<div class="card stat"><b>83</b><span>automated tests pass</span></div>
+<div class="card stat"><b>92</b><span>automated tests pass</span></div>
 <div class="card stat"><b>45</b><span>checks in a phone-size browser walk</span></div>
 </div>
 </div>
@@ -208,19 +208,19 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. Turn on the free backend (one documented command) so plans work across phones. Then other campuses. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
+<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. The backend is already deployed; the real test is also the first end-to-end check of the multi-phone flow on the live site. Then other campuses. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
 <section class="slide" aria-label="Slide 11">
 <div class="in two">
 <div>
 <h2>What's next.<br><span class="k">The ask.</span></h2>
 <ul>
 <li><b>3 to 5 groups:</b> plan one real meetup with us this month.</li>
-<li>Then we switch on the backend and try the group-chat agent with the groups that want it.</li>
+<li>Then we try the group-chat agent with the groups that want it.</li>
 </ul>
 <p class="small">Started at the Berkeley x Stanford Grok Bot Hackathon, Nov 19, 2026, as five Grok Bot templates. Finished as a web product and a group-chat agent.</p>
 </div>
 <div class="qrs">
-<div class="qr"><img src="img/qr-live.svg" alt="QR code for the sample" width="200" height="200">Try the sample</div>
+<div class="qr"><img src="img/qr-live.svg" alt="QR code for the site" width="200" height="200">Try the site</div>
 </div>
 </div>
 </section>

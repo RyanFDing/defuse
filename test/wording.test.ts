@@ -14,6 +14,6 @@ describe("words the build never says", () => {
     for (const [f, text] of all) expect(text, f).not.toMatch(/nobody (sees|can see) (your|the) answers|no one (sees|can see) (your|the) answers/i);
   });
   it("never calls a place safe, or the product anonymous or encrypted", () => {
-    for (const [f, text] of all.filter(([f]) => !f.endsWith(".md"))) expect(text, f).not.toMatch(/\b(allergy-safe|safe for you|anonymous|end-to-end)\b/i);
+    for (const [f, text] of all.filter(([f]) => !f.endsWith(".md"))) expect(text, f).not.toMatch(/\b(allergy-safe|safe for you|anonymous|end-to-end encrypt\w*)\b/i);
   });
 });

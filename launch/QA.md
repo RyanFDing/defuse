@@ -1,15 +1,15 @@
 # Defuse: the 15 hardest questions
 
-Every answer is two sentences and matches what the code does (docs/PRIVACY.md, docs/SPEC-WEB.md, docs/AUDIT.md, docs/SPEC-IMESSAGE.md). The site is a sample today (fictional group, runs in the browser); the group-chat agent runs in the simulator.
+Every answer is two sentences and matches what the code does (docs/PRIVACY.md, docs/SPEC-WEB.md, docs/AUDIT.md, docs/SPEC-IMESSAGE.md). The backend is deployed; the multi-phone flow is tested on a mock backend and in the browser in sample mode, not yet end to end on the live site. The `#/sample` page is a fictional, in-browser run. The group-chat agent runs in the simulator.
 
 **1. What can the group actually learn about me?**
-The group page shows places that fit everyone, a vote and the final plan, with no names, budgets, reasons or counts. What it cannot hide is inference: which places are left can hint at a limit, and we say that before anyone types.
+The group page shows places that fit everyone, a vote and the final plan, with no names, budgets, reasons or vote counts (counts go to the organiser only). What it cannot hide is inference: which places are left can hint at a limit, and we say that before anyone types.
 
 **2. A group of two or three: isn't it obvious who said what?**
 Often, yes, and that is not protected. In a group of two or three, people are warned before any field that the places on the page can hint at what someone said.
 
 **3. If the options change right after I answer, won't everyone know it was me?**
-Saving never changes what the group sees. Places update only when the organiser taps Update, and only once at least two people's answers have changed, so a change can't be pinned on one person (small groups can still guess).
+Saving never changes what the group sees. Places update only when the organiser taps Update, publish at the next full hour, and only once at least two people's answers have changed, so a change can't be pinned on one person (small groups can still guess).
 
 **4. What if someone lies about their budget or diet?**
 We can't check and we don't try; a person who understates a limit just narrows the places for everyone, and nothing on the page says whose answer did it. Prices, hours and walk times are estimates, and we label them as estimates.
@@ -24,7 +24,7 @@ A poll makes everyone's choice public, and the person with the tightest limit ha
 They don't: it's one link in the group chat, with no account and no app. Each person opens it on their phone, answers a few quick questions, and the organiser pastes one link instead of running a long thread.
 
 **8. Can the operator read my answers?**
-Yes, whoever runs the backend can read answers; they are stored as plain JSON, and we say so on the first screen and on About. What we built is that private links are 128-bit random keys, the server stores only SHA-256 hashes of them, and plans and answers delete after 7 days.
+Yes, whoever runs the backend can read answers; they are stored as plain JSON, and the group key (not the member or organiser keys) passes through its request logs. We say so on the first screen and on About. What we built is that private links are 128-bit random keys, the server stores only SHA-256 hashes of them, and plans and answers delete after 7 days.
 
 **9. The leak check caught only 65% on hard text. Why trust it?**
 You shouldn't rely on it alone. On three held-out sets written to slip past it, first-pass catch rates were 86%, 65% and 67%, with no false alarms on 109 clean messages; after tuning each set is 100%, but that is tuning on the same sets, not a forecast.
@@ -45,4 +45,4 @@ Yes, on that criterion the finished product scores lower, because it no longer n
 Our expectation, not a measurement, is that the link spreads inside each group chat and the second plan is faster; we haven't tested it with real groups yet. We keep each person's answers only until deletion: anyone can delete their own, and plans and answers delete after 7 days.
 
 **15. What's next?**
-A real test with 3 to 5 friend groups who agreed to it, starting with the web link and then the group-chat agent. Then we switch on the free backend (one documented command) so plans work across phones, and look at other campuses; today it covers near UC Berkeley campus only.
+A real test with 3 to 5 friend groups who agreed to it, starting with the web link and then the group-chat agent. The backend is already deployed; the test is also the first end-to-end check of the multi-phone flow on the live site. Then other campuses; today it covers near UC Berkeley campus only.

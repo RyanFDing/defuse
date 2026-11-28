@@ -54,6 +54,9 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **Money chips are "Free / $10 or less / $15 or less / $25 or less / Any price"** (PRO-BAR M3 said "Under $10"; a place priced exactly at the band still fits it). `validateEntry` still accepts $20 and $30 so older answers and the chat agent's "$20" keep working.
 - **Plans take days from today to 6 days ahead, Berkeley time**, checked on the server (`validateSettings(…, now)`); the Start screen offers the next six days (PRO-BAR M4).
 
+- **PRO-BAR step 10 done:** the token set (type scale, 4-px spacing, radii 8/12/16/999, `--surface-2` replaces `--chip`, `--chat-mine`, two shadows, motion timings), text buttons on the gutter, loaders only after 300 ms and no artificial delay in sample mode, a two-level sample switcher with a fade on the overflowing edge, simulator "Replay", a link card with no visible URL, chat height `min(60vh, 560px)`, press and fade motion, and the 500 ms "plan locked" entrance (a 150 ms fade under reduced motion). Removed places have no exit animation; the list swaps in place.
+- **Not done: votes as reaction chips in the simulator** (PRO-BAR gap 13). In a real group chat a vote is a "1" text, so the simulator keeps showing it that way rather than a tidier picture of something the chat won't look like.
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.
