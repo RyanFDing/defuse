@@ -30,3 +30,7 @@ Then in Grok Bot: tell the Manager "Plan a 2-hour work session tonight near camp
 
 ## 5. Real run (for the live demo)
 Each teammate sends real limits to Intake privately → Manager posts → vote and accept on camera → a judge joins, tells Intake their limits privately → "Options updated."
+
+## Optional: Defuse Organiser (web link, only the organiser uses Grok Bot)
+Create a sixth bot from `bots/6-organiser.md`, put `defuse_api.py` on its computer, and set `DEFUSE_API` to the backend's `https://<deployment>.convex.site` address (see `docs/DECISIONS.md`, "Needs Ryan", for deploying the backend). It starts a web plan and posts the link; it never sees anyone's answers.
+
