@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "convex": "1.49.0",
-    "preact": "10.27.2"
+    "preact": "10.29.8"
   },
   "devDependencies": {
     "@edge-runtime/vm": "5.0.0",
