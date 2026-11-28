@@ -4,3 +4,6 @@ site/
 .env.local
 *.log
 __pycache__/
+imessage/mac/dist/
+imessage/mac/state/
+imessage/mac/config.json

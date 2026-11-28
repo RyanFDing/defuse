@@ -9,7 +9,8 @@
     "build:site": "vite build web",
     "preview": "vite preview web",
     "serve:site": "node scripts/serve-site.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "build:mac": "vite build -c imessage/mac/vite.config.ts"
   },
   "dependencies": {
     "convex": "1.49.0",
