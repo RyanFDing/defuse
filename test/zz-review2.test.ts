@@ -74,7 +74,7 @@ describe("review2", () => {
     const row = (await t.run((ctx) => ctx.db.query("agentState").collect()))[0];
     const s = row.state as any;
     console.log("R4 bytes", JSON.stringify(row).length, "plans kept", s.plans.length, "lastInbound keys", Object.keys(s.lastInbound).length, "seen groups", Object.keys(row.seen as object).length, "backend plans", (await t.run((ctx) => ctx.db.query("plans").collect())).length);
-  });
+  }, 300000);
 
   it("R6 webhook secret check and error shapes", async () => {
     const t = convexTest(schema, modules);

@@ -22,6 +22,10 @@ The finished product probably would not have won a Grok Bot hackathon (it no lon
 - Venues: 21 near campus, many with estimates; this session couldn't open venue sites.
 - Tests: `npm test` (unit, parity, red team, backend, agent, relay, Mac transport) and `npm run e2e` (a headless walk of every flow at phone size). All green at the last push.
 
+## For the next projects
+
+`docs/LESSONS.md`: eight lessons from turning this hackathon build into a product, written as a checklist to reuse.
+
 ## What needs you (exact steps in `docs/DECISIONS.md`, "Needs Ryan")
 
 1. **Deploy the backend** (`npx convex deploy`, then the repo secret `CONVEX_DEPLOY_KEY` and variable `PUBLIC_CONVEX_URL`). Until then the site is a sample.
