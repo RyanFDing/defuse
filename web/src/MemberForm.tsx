@@ -73,7 +73,9 @@ export function MemberForm(p: {
 
   const submit = (ev: Event) => {
     ev.preventDefault();
-    if (!lastStep) { go(step + 1); return; } // Enter in a text box moves on, it doesn't save half the questions (QA-PASS-2 M1)
+    // Enter in a text box moves on, it doesn't save half the questions (QA-PASS-2 M1); "Save now" still saves.
+    const by = (ev as SubmitEvent).submitter as HTMLElement | null;
+    if (!lastStep && !by?.dataset.save) { go(step + 1); return; }
     const typed = other.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).map(canonical);
     const chipAvoid = avoid.filter((a) => AVOID_CHIPS.some((c) => c.v === a));
     const allAvoid = [...new Set([...chipAvoid, ...typed])].slice(0, 30);
@@ -107,6 +109,7 @@ export function MemberForm(p: {
       <div class="progress" aria-hidden="true">{steps.map((_, i) => <span key={i} class={i === step ? "on" : i < step ? "done" : ""} />)}</div>
       <fieldset>
         <legend id="step-h" tabIndex={-1} class="sentence"><span class="sr-only">Question {step + 1} of {steps.length}: </span>{steps[step].title}</legend>
+        {step === 0 && openDays.length > 0 && <button type="button" class="skip" onClick={() => go(1)}>{slots ? "Next question" : "Skip times"}</button>}
         {step === 0 && openDays.length === 0 && <p class="hint">All of this plan's times have passed. Tap Skip, or ask {v.organiser_name} to start a new plan.</p>}
         {step === 0 && openDays.map((day) => (
           <div class="day" key={day}>
@@ -167,7 +170,7 @@ export function MemberForm(p: {
         )}
         <div class="row">
           {step > 0 && <button class="btn quiet" type="button" onClick={() => go(step - 1)}>Back</button>}
-          {p.initial && !lastStep && <button class="btn quiet" type="submit" disabled={p.saving}>Save now</button>}
+          {p.initial && !lastStep && <button class="btn quiet" type="submit" data-save="1" disabled={p.saving}>Save now</button>}
           {p.onCancel && <button class="btn quiet" type="button" onClick={p.onCancel}>Cancel</button>}
         </div>
       </div>
