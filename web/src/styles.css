@@ -183,3 +183,22 @@ details.more > * + * { margin-top: 8px; }
 .actionbar .summary { font-size: 0.9rem; color: var(--muted); min-width: 0; }
 .actionbar .btn { flex: none; }
 .center { text-align: center; }
+/* Landing (PRO-BAR gaps 3-4) */
+.stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.stack .btn { width: 100%; justify-content: center; text-align: center; }
+.btn.outline { background: transparent; border: 1.5px solid var(--accent); color: var(--accent); }
+.showcase { display: block; color: inherit; text-decoration: none; margin-top: 24px; }
+.showcase .sc-title { font-size: 1.25rem; font-weight: 700; margin: 4px 0 0; }
+.showcase .sc-sub { color: var(--muted); margin: 0 0 12px; font-size: 0.9rem; }
+.showcase .sc-head { font-weight: 600; margin: 0 0 8px; }
+.sc-list { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.sc-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.sc-vote { border: 1px solid var(--line-strong); border-radius: 12px; padding: 6px 12px; font-size: 0.9rem; font-weight: 600; flex: none; }
+.sc-vote.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.how { padding-left: 22px; margin: 24px 0 16px; } .how li { margin-bottom: 8px; }
+@media (min-width: 960px) {
+  #app:has(.landing) { max-width: 1040px; }
+  .landing { display: grid; grid-template-columns: minmax(0, 440px) 400px; column-gap: 48px; align-items: start; justify-content: center; }
+  .landing .lcol { grid-column: 1; }
+  .landing .showcase { grid-column: 2; grid-row: 1 / span 2; margin-top: 14px; }
+}

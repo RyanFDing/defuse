@@ -41,7 +41,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await noHScroll(page, "landing");
   await shot(page, "landing");
   // 2. Sample run
-  await page.getByRole("link", { name: "See a sample" }).click();
+  await page.getByRole("link", { name: "See how it works" }).click();
   await page.getByText("Sample run with a fictional group").waitFor();
   await page.getByText("Places that work for everyone").waitFor();
   const before = await page.locator(".oname").allTextContents();

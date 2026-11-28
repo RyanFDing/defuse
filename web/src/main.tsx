@@ -89,7 +89,7 @@ function App() {
         {route.name === "plan" && be && <PlanPage be={be} groupKey={route.groupKey} onAfterDelete={() => (location.hash = "#/")} />}
       </main>
       <footer class="foot">
-        <p>Near UC Berkeley campus only, for now. No account, no app. <a href="#/about">About and privacy</a> · <a href="https://github.com/RyanFDing/defuse" target="_blank" rel="noopener noreferrer">Source</a></p>
+        <p>Free. No account. Gone after 7 days. Near UC Berkeley campus only, for now. <a href="#/about">About and privacy</a> · <a href="https://github.com/RyanFDing/defuse" target="_blank" rel="noopener noreferrer">Source</a></p>
       </footer>
     </>
   );
