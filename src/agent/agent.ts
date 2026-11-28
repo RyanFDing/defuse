@@ -39,6 +39,7 @@ export interface AgentPlan {
   answered: Record<string, boolean>;
   movedToPrivate: Record<string, boolean>;
   followedUp: Record<string, boolean>;
+  asked: Record<string, ("spend" | "food")[]>;
   status: "collecting" | "voting" | "final" | "cancelled";
   round: number;
   optionRefs: Record<string, string>; // message ref -> option id
@@ -215,7 +216,7 @@ export class Agent {
     }
     const p: AgentPlan = {
       id: `plan-${this.state.plans.length + 1}`, group: msg.thread.id, groupKey: this.deps.newKey(), organiserKey: this.deps.newKey(),
-      organiser: organiser.handle, title, settings, members, memberKeys: {}, contacted: {}, answered: {}, movedToPrivate: {}, followedUp: {},
+      organiser: organiser.handle, title, settings, members, memberKeys: {}, contacted: {}, answered: {}, movedToPrivate: {}, followedUp: {}, asked: {},
       status: "collecting", round: 0, optionRefs: {}, optionOrder: [], voteClosesAt: null, updateDueAt: null, modelCalls: 0,
     };
     await svc.createPlan(this.deps.store, { groupKey: p.groupKey, organiserKey: p.organiserKey, settings });
@@ -257,6 +258,9 @@ export class Agent {
       if (p.members.length <= 3) return reply("I'll post the places once everyone has answered, or when you say \"go\" in the group.");
       return reply(W.status(Object.values(p.answered).filter(Boolean).length, p.members.length));
     }
+    // Limits come only from the person they belong to; a message about someone else is not used.
+    const others = p.members.filter((m) => m.handle !== who && m.name.length >= 2);
+    if (others.some((m) => new RegExp(`\\b${m.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(msg.text))) return reply(W.onlyYou);
     const nothing = /^(nothing|none|no|nope|nah|all good|i'?m good|either|any ?time|whenever|n\/a|skip)\W*$/i.test(msg.text.trim());
     const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, msg.text);
     if (!parsed.found.length && !nothing) {
@@ -270,14 +274,16 @@ export class Agent {
     p.answered[who] = true;
     this.log("private-answer");
     this.deliver(out, [{ type: "tapback", thread: thread("private", who), messageId: msg.id, emoji: "✅" }]);
-    const firstReply = !p.followedUp[who];
-    if (firstReply && entry.budget === null && !entry.avoid.length && !entry.diet.length) {
-      p.followedUp[who] = true; // one follow-up, only because they replied
-      reply(W.privateFollowUp);
-    } else {
-      p.followedUp[who] = true;
-      reply(W.privateAck(parsed.found));
-    }
+    // One question at a time, and only because they replied (PSYCH-IMESSAGE finding 2): time first, then spending, then food.
+    const asked = (p.asked[who] ??= []);
+    const lines: string[] = [];
+    if (parsed.found.length) lines.push(W.privateAck(parsed.found));
+    else if (asked.length) lines.push("Got it.");
+    if (!asked.includes("spend") && entry.budget === null && parsed.entry.budget === undefined) { asked.push("spend"); lines.push(W.askSpend); }
+    else if (!asked.includes("food") && !entry.avoid.length && !entry.diet.length) { asked.push("food"); if (!asked.includes("spend")) asked.push("spend"); lines.push(W.askFood); }
+    else if (!lines.length) lines.push(W.privateAck([]));
+    p.followedUp[who] = true;
+    for (const l of lines.slice(0, 2)) reply(l);
     if (p.status === "voting") {
       p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
       reply(W.privateAckLate);

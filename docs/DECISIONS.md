@@ -24,10 +24,22 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **Security review applied** (`docs/reviews/SECURITY-REVIEW.md`, CHANGES 14). Private links are checked before they are kept (B1). No cap on answers (M1). The "would update change the places" flag was removed, a first showing needs 3 answers in groups over 3, and **an update needs at least two people's answers to have changed** (M2): a single late answer waits for a second, which members are told. Avoid words are cleaned and labels no longer decide a whole-plan failure (M3). All ten minors fixed or documented (m6 and m11 documented in `docs/PRIVACY.md`). Reverse the two-change rule: `MIN_CHANGES_TO_UPDATE` in `src/core/service.ts`.
 - **The shared time is shown at every group size.** It is the one pooled value the group sees; `docs/PRIVACY.md` row 17.
 
+- **Group-chat agent (F8, `IMESSAGE.md`): I2 changed per `docs/PSYCH-IMESSAGE.md`.** Private texts follow the group intro by a minute, staggered; the first asks only about time, then spending, then food, one each, only after a reply; no tapbacks in the group (receipts only in private threads); stop is confirmed privately; "Options updated." waits 10 minutes, needs two changed answers, and is dropped in groups of 3 or fewer. A private message that names another member is not used. Full list in `docs/SPEC-IMESSAGE.md` section 9.
+- **Agent wording is fixed templates** (`src/agent/words.ts`); a model, when configured, only reads free text into a validated entry.
+
 ## Not done as worded
 
 - **Step 6, real-flow test in a browser.** No Convex deployment exists, and `npx convex dev` in local mode could not download its backend (GitHub's API is blocked from this session). The real backend functions are tested on convex-test's mock backend (`test/backend.test.ts`); the browser flow is tested in sample mode, which runs the same `src/core/service.ts`. The Convex client wiring in `web/src/backend.ts` has not run against a live deployment.
 
 ## Needs Ryan
 
-(see below as it fills in)
+- **A Convex project** for the live site. On your machine, in the repo:
+  ```
+  npm ci
+  npx convex login
+  npx convex deploy            # first run creates the project; copy the deployment URL it prints (https://<name>.convex.cloud)
+  ```
+  Then in the Convex dashboard: Settings → Deploy keys → generate a **production deploy key**. On GitHub (repo Settings → Secrets and variables → Actions): add the secret `CONVEX_DEPLOY_KEY` with that key, and the variable `PUBLIC_CONVEX_URL` with the deployment URL. The next push to `finish` deploys the backend and builds the site in live mode.
+- **A real test with a real group** of friends who agreed to it (web link first; then the group-chat agent).
+- **For the group-chat agent:** a line (a relay account, see `docs/IMESSAGE-COSTS.md`, or a Mac and an Apple ID that can stay on), a model key in the backend environment if you want free-text reading beyond the plain parser, and the first real group test.
+- **Venue facts:** check each place's current hours and a typical price, and Moffitt's status (`data/VENUES-SOURCES.md`). This session could not reach any venue site.

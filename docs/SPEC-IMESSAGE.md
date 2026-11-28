@@ -1,0 +1,78 @@
+# Defuse in the group chat: decision record
+
+Status: v1, 2026-11-28. Built from `IMESSAGE.md` (I1-I7) and `docs/PSYCH-IMESSAGE.md`. Everything is a decision unless marked **OPEN**. Code: `src/agent/`. Tests: `test/agent.test.ts`.
+
+**What is real today:** the agent runs in the simulator (`#/sim` on the site) and in tests. It has not sent a real iMessage. Until a real send is recorded, the only allowed wording is "runs in the simulator; iMessage hookup needs a line".
+
+## 1. One agent, two kinds of thread
+
+- **Group thread:** plans out loud. Posts the intro, the places, and the plan with the web link. Never comments on anyone's silence, lateness or choices. Never reacts (no tapbacks) in the group (PSYCH-IMESSAGE finding 4).
+- **Private thread** (a 1:1 text with the same number): collects what to plan around, one question at a time. Nothing said there is repeated, quoted, summarised or hinted at anywhere else.
+- Between them sits the same pooled record and the same leak check as the web product (`src/core/service.ts`). Every iMessage plan is a web plan: the agent holds the organiser key and one member key per person.
+
+## 2. State machine for a plan
+
+```
+(no plan) --"defuse plan <what> <day>" in group--> collecting
+collecting --everyone answered, or organiser "go" (needs ≥2 answers, ≥3 if group > 3)--> voting
+voting --private change × 2 people, 10 min later--> voting (round + 1, "Options updated." in groups of 4+)
+voting --everyone voted | organiser "lock [n]" | vote closes--> final (plan bubble + web link bubble)
+any --organiser "cancel plan"--> cancelled (all answers deleted)
+```
+Vote closes 24 hours after the places are posted, or two hours before the meetup, whichever is sooner (the options bubble says when). One plan per group at a time.
+
+## 3. Message shapes
+
+All wording lives in `src/agent/words.ts` so it can be reviewed in one place.
+
+| Moment | Thread | Bubbles |
+|---|---|---|
+| Plan started | group | 2: who asked + "I'll text each of you separately"; "what you tell me stays with me… skip it if you like… say stop" |
+| First private text | private, 60 s after the intro, staggered 7 s apart | 2: "Hi {name}, it's Defuse, a bot. {organiser} added me to "{title}", which is how I have your number."; one easy question (time), "No reply is fine, I won't nag. Say stop and I'm gone." |
+| Each reply | private | ✅ tapback (iMessage only) + "Got it: {what I understood}." + the next single question (spend, then food) only if not yet asked |
+| Places | group | up to 3: "{time}. 1) {place}, {$}, {generic reason}" … last ends "Vote with a number or a tapback. Closes {when}." |
+| Late change | private | "The places already posted don't include this yet. I'll update them once another answer changes too…" |
+| Update | group | the new list, prefixed "Options updated." only in groups of 4 or more |
+| Plan | group | 2: "Plan: {place}, {time}. {address}."; the web link alone |
+| Limit said in the group | private only | "Hey {name}, you can tell me things like that here instead…" (never repeats it; nothing in the group) |
+| stop | private | "Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it." (once) |
+
+Generic reasons come from `SPEC.md` section 5 in a fixed order, never chosen per place, and never "fits the group's budget" (PSYCH-RESEARCH finding 5).
+
+## 4. Transport interface
+
+```ts
+interface Transport { tapbacks: boolean; send(a: Action): Promise<void> }
+type Action = { type: "text"; thread; text; ref? } | { type: "tapback"; thread; messageId; emoji: "👀" | "✅" }
+interface Inbound { id; thread: { kind: "group" | "private"; id }; from; text; at; members?; reaction?: { targetRef; emoji }; sms? }
+```
+The agent is `new Agent(deps).handle(inbound) → Action[]`, plus `tick() → Action[]` every minute for held messages, batched updates and vote closing. Transports: the simulator (`web/src/Sim.tsx`), the Mac bridge (`imessage/mac/`), the relay adapter (`imessage/relay/`).
+
+## 5. Consent rules (tested in `test/agent.test.ts`)
+
+1. One private message per person per plan unless they reply. No second nudge, ever.
+2. "stop" in any thread stops private texts to that person and deletes their answers in every plan; confirmed once, privately.
+3. No message between 10 PM and 8 AM Berkeley time unless that person (or, for the group, someone in it) texted in that window; held messages go out at 8 AM.
+4. Never texts anyone who isn't in a group it was added to, except to answer someone who texted it.
+5. Limits come only from the person they belong to: a private message naming another member is not used, and nothing said in the group is used.
+
+## 6. What a model sees
+
+Nothing, unless `OPENAI_API_KEY` is set. Then one person's single message and the plan's days and hours go to an OpenAI-compatible endpoint, which returns a JSON entry. The output is validated by the same `validateEntry` as the web form; the plain reader's findings win where both found something. The model never sees another person's answers, never writes a group message, and never decides what is allowed. Caps: 40 calls per plan, 500 per day (`modelCaps`). If the model is down or returns junk, the plain reader is used. Reply wording is fixed templates, not model output, so every message a person can receive is reviewable.
+
+## 7. Costs
+
+See `docs/IMESSAGE-COSTS.md`. Free with a Mac that stays on; about $100 a month for a relay line that supports group threads (unconfirmed details marked there).
+
+## 8. Open questions
+
+- **OPEN:** whether the relay's group API is on the plan priced there, and whether tapbacks arrive on its webhook (`docs/IMESSAGE-RELAY-API.md`).
+- **OPEN:** whether a private text from a number that is already in a shared group is filtered as an unknown sender.
+- **OPEN:** reply rate to the first private text (target ≥ 60% within a day, block rate < 2%; PSYCH-IMESSAGE finding 2).
+- **OPEN:** whether naming the organiser in the intro backfires for organisers who'd rather not be named.
+
+## 9. Decision log
+
+- 2026-11-28 Psych findings applied to I2: intro carries the permission and says skipping is fine; private texts follow a minute later, staggered; the first private text asks only about time, then spend, then food, one each, only after a reply; no tapbacks in the group; stop is confirmed privately; "Options updated." is delayed and batched, and dropped in groups of 3 or fewer.
+- 2026-11-28 From the web security review: an update needs at least two people's answers to have changed, so the iMessage flow waits for a second change too, and says so privately.
+- 2026-11-28 Wording is templates, not model output (I4 allows a model to write wording; v1 doesn't, so the voice check and psych review cover every message).

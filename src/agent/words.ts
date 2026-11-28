@@ -13,7 +13,8 @@ export const W = {
     `Hi ${name}, it's Defuse, a bot. ${organiser} added me to "${title}", which is how I have your number.`,
     `Quick one: what time works ${day}, before 7, after 7, or either? Only I see your answer. No reply is fine, I won't nag. Say stop and I'm gone.`,
   ],
-  privateFollowUp: "Thanks. Anything else I should plan around? A budget, foods you avoid, how far you'll walk. Only I see it, and \"nothing\" is a fine answer.",
+  askSpend: "Roughly how much would you like to spend? Up to $10, $15, $20, $30, or no limit. Only I see it.",
+  askFood: "Anything you can't or won't eat? Allergies, diet, foods you avoid. \"Nothing\" is a fine answer.",
   privateAck: (found: string[]) =>
     found.length
       ? `Got it: ${found.join("; ")}. Only I know that. Text me anytime to change it.`
@@ -21,6 +22,7 @@ export const W = {
   privateAckLate: "The places already posted don't include this yet. I'll update them once another answer changes too, so nobody's answer stands out, and I won't say why.",
   needMore: (n: number) => `Not yet: I post places once at least ${n} more ${n === 1 ? "person has" : "people have"} answered, so nobody's answers stand out.`,
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${organiser} or the group.`,
+  onlyYou: "I only plan around what you tell me about yourself. If someone else needs something, they can text me.",
   privateUnclear: "I didn't catch a budget, food or time in that. Something like \"up to $15, no dairy, free after 6\" works.",
   stopDone: "Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.",
   movedToPrivate: (name: string) => `Hey ${name}, you can tell me things like that here instead. It stays with me, and the group only sees places that work for everyone. Want me to plan around it? Just tell me here.`,
