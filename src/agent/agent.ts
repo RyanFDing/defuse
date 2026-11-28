@@ -110,7 +110,7 @@ export class Agent {
   private plansOf(handle: string) {
     return this.state.plans.filter((p) => p.status !== "cancelled" && p.members.some((m) => m.handle === handle)).sort((a, b) => Number(b.id.split("-")[1]) - Number(a.id.split("-")[1]));
   }
-  private nameOf(p: AgentPlan, handle: string) { return p.members.find((m) => m.handle === handle)?.name ?? "Someone"; }
+  private nameOf(p: AgentPlan, handle: string) { return p.members.find((m) => m.handle === handle)?.name ?? ""; }
   private activeMembers(p: AgentPlan) { return p.members.filter((m) => !this.state.stopped[m.handle]); }
 
   async handle(msg: Inbound): Promise<Action[]> {
@@ -131,7 +131,17 @@ export class Agent {
   private async onGroup(msg: Inbound, out: Action[]) {
     const g = msg.thread.id;
     let p = this.activePlan(g);
-    if (p && msg.members) p.members = msg.members.slice(0, 12);
+    if (p && msg.members) {
+      // Someone new in the group (or newly seen, on a relay that only reports people who speak): one private text, like everyone else.
+      for (const m of msg.members.slice(0, 12)) {
+        if (p.members.some((x) => x.handle === m.handle) || p.members.length >= 12) continue;
+        p.members.push(m);
+        if (this.state.stopped[m.handle] || p.contacted[m.handle]) continue;
+        p.contacted[m.handle] = this.deps.now();
+        const at = this.deps.now() + 60_000;
+        for (const t of W.privateFirst(m.name, this.nameOf(p, p.organiser), p.title, "for this plan")) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
+      }
+    }
 
     if (msg.reaction) {
       if (p?.status === "voting" && p.optionRefs[msg.reaction.targetRef]) await this.vote(p, msg.from, p.optionRefs[msg.reaction.targetRef], msg, out, false);
@@ -208,9 +218,9 @@ export class Agent {
 
   private async startPlan(msg: Inbound, title: string, dayHint: string | null, out: Action[]) {
     const members = (msg.members ?? []).slice(0, 12);
-    const organiser = members.find((m) => m.handle === msg.from) ?? { handle: msg.from, name: "Someone" };
+    const organiser = members.find((m) => m.handle === msg.from) ?? { handle: msg.from, name: "" };
     if (!members.some((m) => m.handle === organiser.handle)) members.unshift(organiser);
-    const settings = { title, organiser_name: organiser.name, size: Math.max(2, Math.min(12, members.length)), days: daysFor(dayHint, new Date(this.deps.now()), this.tz), from_hour: 10, to_hour: 22, session_hours: 2 };
+    const settings = { title, organiser_name: organiser.name || "Someone", size: Math.max(2, Math.min(12, members.length)), days: daysFor(dayHint, new Date(this.deps.now()), this.tz), from_hour: 10, to_hour: 22, session_hours: 2 };
     try {
       validateSettings(settings);
     } catch {

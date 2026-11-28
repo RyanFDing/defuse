@@ -334,3 +334,19 @@ describe("the plain reader", () => {
     expect(parseLimits("I'm vegan", plan).entry.diet).toEqual(["vegan"]);
   });
 });
+
+describe("late joiners", () => {
+  it("someone who joins the group mid-plan gets the one private text, a minute later", async () => {
+    const h = harness(PEOPLE.slice(0, 3));
+    await h.group(ALEX, "defuse plan dinner friday");
+    await h.advance(2 * 60_000);
+    const mark = h.sent.length;
+    await h.group(DREW, "hey all, just got added", { members: PEOPLE });
+    expect(texts(h.sent.slice(mark))).toHaveLength(0);
+    const later = await h.advance(2 * 60_000);
+    expect(texts(later, "private", DREW)).toHaveLength(2);
+    await h.group(DREW, "ok", { members: PEOPLE });
+    expect(texts(await h.advance(60 * 60_000), "private", DREW)).toHaveLength(0); // still only once
+  });
+});
+

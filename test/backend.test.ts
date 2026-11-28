@@ -207,3 +207,18 @@ describe("the flow", () => {
   });
 });
 
+
+describe("group-chat agent on Convex (relay transport)", () => {
+  it("a webhook message runs the agent against the same database and is handled once", async () => {
+    const t = convexTest(schema, modules);
+    const keys = () => Array.from({ length: 16 }, newKey);
+    const msg = (from: string, content: string, handle: string, group = "grp-1") => ({ content, from_number: from, is_outbound: false, message_handle: handle, group_id: group });
+    const out = await t.mutation(anyApi.agent.handleWebhook, { body: msg("+15105550001", "defuse plan dinner friday", "h1"), keys: keys() });
+    expect(out.map((a: { text?: string }) => a.text)[0]).toMatch(/^Hi, I'm Defuse, a bot\./);
+    expect(await t.mutation(anyApi.agent.handleWebhook, { body: msg("+15105550001", "defuse plan dinner friday", "h1"), keys: keys() })).toEqual([]); // relay retry
+    const plans = await t.run(async (ctx) => ctx.db.query("plans").collect());
+    expect(plans).toHaveLength(1); // the same plan the web page reads
+    const state = await t.run(async (ctx) => ctx.db.query("agentState").collect());
+    expect(JSON.stringify(state)).not.toMatch(/organiserHash/);
+  });
+});

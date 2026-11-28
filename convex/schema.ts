@@ -28,6 +28,9 @@ export default defineSchema({
   })
     .index("by_member", ["memberHash"])
     .index("by_plan", ["planId"]),
+  // The group-chat agent's own state (one row): which plans it runs, member keys per handle, held messages.
+  // Off unless the relay is configured (docs/IMESSAGE-SETUP.md).
+  agentState: defineTable({ key: v.string(), state: v.any(), seen: v.any(), handled: v.array(v.string()) }).index("by_key", ["key"]),
   votes: defineTable({
     planId: v.id("plans"),
     memberHash: v.string(),
