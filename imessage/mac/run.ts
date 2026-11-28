@@ -12,6 +12,7 @@ import { appleScriptFor, readNew, type MacConfig } from "../../src/agent/transpo
 import type { Action } from "../../src/agent/types";
 import { newKey } from "../../src/core/keys";
 import { emptyTables, memoryStore, type Tables } from "../../src/core/memoryStore";
+import { purgeExpired } from "../../src/core/service";
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry-run");
@@ -19,17 +20,19 @@ const once = args.includes("--once");
 const configPath = resolve(args[args.indexOf("--config") + 1] && args.includes("--config") ? args[args.indexOf("--config") + 1] : "imessage/mac/config.json");
 const cfg = JSON.parse(readFileSync(configPath, "utf8")) as MacConfig & { siteUrl: string; chatDb?: string; stateDir?: string };
 const stateDir = resolve(dirname(configPath), cfg.stateDir ?? "state");
-mkdirSync(stateDir, { recursive: true });
+mkdirSync(stateDir, { recursive: true, mode: 0o700 }); // only this account can read the state (SECURITY-REVIEW-2 m9)
 const file = (n: string) => join(stateDir, n);
 const readJson = <T,>(n: string, d: T): T => (existsSync(file(n)) ? JSON.parse(readFileSync(file(n), "utf8")) : d);
 
 const tables: Tables = readJson("store.json", emptyTables());
-const saveStore = () => writeFileSync(file("store.json"), JSON.stringify(tables));
+const saveStore = () => writeFileSync(file("store.json"), JSON.stringify(tables), { mode: 0o600 });
 const agentState: AgentState = readJson("agent.json", newAgentState());
 const cursor = readJson("cursor.json", { lastRowid: -1, refs: {} as Record<string, string>, pending: [] as { text: string; chat: string; ref: string }[] });
 
+const store = memoryStore(tables, saveStore);
+let lastPurge = 0;
 const agent = new Agent({
-  store: memoryStore(tables, saveStore), now: () => Date.now(), newKey, tapbacks: false, siteUrl: cfg.siteUrl,
+  store, now: () => Date.now(), newKey, tapbacks: false, siteUrl: cfg.siteUrl,
   model: modelFromEnv(process.env), modelCaps: { perPlan: 40, perDay: 300 },
 }, agentState);
 
@@ -61,8 +64,9 @@ async function cycle() {
     for (const a of await agent.handle(m)) await send(a);
   }
   for (const a of await agent.tick()) await send(a);
-  writeFileSync(file("agent.json"), JSON.stringify(agent.state));
-  writeFileSync(file("cursor.json"), JSON.stringify(cursor));
+  writeFileSync(file("agent.json"), JSON.stringify(agent.state), { mode: 0o600 });
+  writeFileSync(file("cursor.json"), JSON.stringify(cursor), { mode: 0o600 });
+  if (Date.now() - lastPurge > 3600000) { lastPurge = Date.now(); await purgeExpired(store); } // plans and answers delete after 7 days here too
 }
 
 console.log(`Defuse agent on this Mac${dry ? " (dry run: nothing is sent)" : ""}. Groups: ${cfg.groups.length}. Model: ${process.env.OPENAI_API_KEY ? "on" : "off (plain reader)"}.`);

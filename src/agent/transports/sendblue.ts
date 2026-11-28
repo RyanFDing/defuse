@@ -24,7 +24,8 @@ export function parseWebhook(body: unknown, seen: SeenMembers, names: Record<str
   // UNCONFIRMED which field carries the sender: newer docs show from_number for the sender, older ones number.
   const from = String(b.from_number || b.number || "").trim();
   if (!from || from === b.sendblue_number || from === b.to_number && !b.from_number) return null;
-  const id = String(b.message_handle || `${from}-${b.date_sent ?? Date.now()}`);
+  // Dedupe on the relay's handle; without one, on the message's own fields, so a retry is recognised (SECURITY-REVIEW-2 m6).
+  const id = String(b.message_handle || `${from}|${b.group_id ?? ""}|${b.date_sent ?? ""}|${content.slice(0, 200)}`);
   const at = Date.parse(String(b.date_sent ?? "")) || Date.now();
   const groupId = typeof b.group_id === "string" && b.group_id ? b.group_id : null;
   const me: Person = { handle: from, name: names[from] ?? "" };

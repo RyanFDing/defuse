@@ -40,8 +40,9 @@ def main():
     if a.cmd == "create":
         r = call("/api/plans", {"title": a.title, "organiser_name": a.name, "size": a.size})
         if "error" in r: sys.exit(r["error"])
-        json.dump({"organiser_key": r["organiser_key"], "group_link": r["group_link"]}, open(STATE, "w"))
-        os.chmod(STATE, 0o600)
+        fd = os.open(STATE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # private from the first byte
+        with os.fdopen(fd, "w") as f:
+            json.dump({"organiser_key": r["organiser_key"], "group_link": r["group_link"]}, f)
         print("Paste this in the group chat:", r["group_link"])
     elif a.cmd == "status":
         print(json.dumps(call("/api/plans/status", {"organiser_key": key()}), indent=2))

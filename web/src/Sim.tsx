@@ -99,7 +99,7 @@ export function SimPage() {
     const id = `u${++nextId.current}`;
     const thread = to === "group" ? GROUP : from;
     if (!reaction) setBubbles((b) => [...b, { id, thread, from, text, reactions: [], at: Date.now() + offset.current }]);
-    const msg: Inbound = { id, thread: { kind: to, id: thread }, from, text, at: Date.now() + offset.current, ...(to === "group" ? { members: PEOPLE } : {}), ...(reaction ? { reaction } : {}) };
+    const msg: Inbound = { id, thread: { kind: to, id: thread }, from, text, at: Date.now() + offset.current, ...(to === "group" ? { members: PEOPLE, membersComplete: true } : {}), ...(reaction ? { reaction } : {}) };
     apply(await agent.handle(msg));
   };
 

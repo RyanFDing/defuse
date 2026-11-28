@@ -30,7 +30,7 @@ function harness(people = PEOPLE, start = noon, opts: Partial<ConstructorParamet
   return {
     agent, tables, sent,
     get now() { return now; },
-    group: async (from: string, text: string, extra: object = {}) => record(await agent.handle({ id: `m${++n}`, thread: { kind: "group", id: GROUP }, from, text, at: now, members: people, ...extra })),
+    group: async (from: string, text: string, extra: object = {}) => record(await agent.handle({ id: `m${++n}`, thread: { kind: "group", id: GROUP }, from, text, at: now, members: people, membersComplete: true, ...extra })),
     dm: async (from: string, text: string) => record(await agent.handle({ id: `m${++n}`, thread: { kind: "private", id: from }, from, text, at: now })),
     advance: async (ms: number) => { now += ms; return record(await agent.tick()); },
   };
@@ -122,8 +122,24 @@ describe("consent and silence", () => {
     expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: 1 of 4 have answered\. I post once 3 have, so no single answer stands out\./);
     await h.dm(CASEY, "after 5");
     await h.dm(ALEX, "nothing");
+    const m2 = h.sent.length;
     await h.group(ALEX, "go");
+    expect(texts(h.sent.slice(m2), "group")).toHaveLength(0); // 3 answers: the organiser confirms first, privately
+    expect(texts(h.sent.slice(m2), "private", ALEX)[0]).toMatch(/^Only 3 people have answered\. With this few, the places can hint/);
+    await h.group(ALEX, "go anyway");
     expect(texts(h.sent, "group").some((t) => /1\) /.test(t))).toBe(true);
+  });
+
+  it("on a relay (members known only as they speak) the plan is never treated as smaller than 4 (SECURITY-REVIEW-2 M1)", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner friday", { members: PEOPLE.slice(0, 2), membersComplete: false });
+    await h.advance(2 * 60_000);
+    await h.dm(ALEX, "nothing");
+    await h.dm(BLAKE, "up to $10");
+    const mark = h.sent.length;
+    await h.group(ALEX, "go anyway", { members: PEOPLE.slice(0, 2), membersComplete: false });
+    expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // 2 answers in a group of unknown size: never posted
+    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet/);
   });
 
   it("stop works in any thread, is confirmed once, privately, and deletes the entry", async () => {

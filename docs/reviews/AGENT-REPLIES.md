@@ -144,13 +144,10 @@ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Che
 - **to Drew:** Quick one: what time works for you Saturday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
 
 ### 37. Casey → Defuse privately: "nope"
-- **to Casey:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
-- (tapback ✅ in private)
+- **to Casey:** The plan is already locked. If something doesn't work for you, tell Alex or the group.
 
 ### 38. Casey → Defuse privately: "$0, I'm broke this week"
-- **to Casey:** Got it: free spots only.
-- **to Casey:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
-- (tapback ✅ in private)
+- **to Casey:** The plan is already locked. If something doesn't work for you, tell Alex or the group.
 
 ### 39. Casey → group: "stop"
 - **to Casey:** Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.

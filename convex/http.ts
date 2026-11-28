@@ -3,13 +3,21 @@ import { httpActionGeneric as httpAction, httpRouter, makeFunctionReference } fr
 // Relay webhook: POST /relay/sendblue?secret=<SENDBLUE_WEBHOOK_SECRET>. Off (404) unless the relay is configured.
 // The relay's docs show no signing header, so a long random secret in the URL is the check (docs/IMESSAGE-RELAY-API.md).
 const http = httpRouter();
+
+/** Constant-time comparison, so response timing doesn't reveal how much of a guess was right. */
+function sameSecret(a: string, b: string): boolean {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
 http.route({
   path: "/relay/sendblue",
   method: "POST",
   handler: httpAction(async (ctx, req) => {
     const secret = process.env.SENDBLUE_WEBHOOK_SECRET;
-    if (!secret || !process.env.SENDBLUE_API_KEY_ID) return new Response("not configured", { status: 404 });
-    if (new URL(req.url).searchParams.get("secret") !== secret) return new Response("forbidden", { status: 403 });
+    // A short secret is as good as none: require 24+ characters, or stay off (SECURITY-REVIEW-2 M4).
+    if (!secret || secret.length < 24 || !process.env.SENDBLUE_API_KEY_ID) return new Response("not configured", { status: 404 });
+    if (!sameSecret(new URL(req.url).searchParams.get("secret") ?? "", secret)) return new Response("forbidden", { status: 403 });
     let body: unknown;
     try { body = await req.json(); } catch { return new Response("bad json", { status: 400 }); }
     // Answer the relay at once (it waits 45 s and retries on errors); the agent runs right after.
@@ -22,6 +30,8 @@ http.route({
 // Keys are made here, in an action, where randomness is real.
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 async function readJson(req: Request): Promise<Record<string, unknown> | null> {
+  // JSON only: a cross-site form can't send application/json without a preflight (SECURITY-REVIEW-2 m7).
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return null;
   try { const b = await req.json(); return b && typeof b === "object" ? (b as Record<string, unknown>) : null; } catch { return null; }
 }
 const errorOf = (e: unknown) => ({ error: (e as { data?: string })?.data ?? "Something went wrong. Try again." });

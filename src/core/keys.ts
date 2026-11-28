@@ -15,3 +15,15 @@ export async function hashKey(key: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("defuse:" + key));
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
+
+/**
+ * A key derived from a server-side secret: HMAC-SHA256(secret, label), first 128 bits, base64url.
+ * The group-chat agent uses this so its stored state never holds keys next to phone numbers (SECURITY-REVIEW-2 M2):
+ * a copy of the database alone can't open anyone's answers or tie them to a number.
+ */
+export async function deriveKey(secret: string, label: string): Promise<string> {
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(label))).slice(0, 16);
+  return btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}

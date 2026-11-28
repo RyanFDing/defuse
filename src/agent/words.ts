@@ -51,7 +51,10 @@ export const W = {
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
-  needMore: (answered: number, size: number, need: number) => `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
+  needMore: (answered: number, size: number, need: number) => size <= 3 ? "Not enough answers yet. Say \"go\" again in a while." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
+  planCap: "No, that's enough new plans for this chat today. Try again tomorrow.",
+  confirmFew: (n: number) => `Only ${n} ${n === 1 ? "person has" : "people have"} answered. With this few, the places can hint at what people said. Say "go anyway" in the group to post them.`,
+  smallGroup: "With only a few of you, someone could sometimes guess an answer from which places show up.",
   alreadyUp: "The places are up. I update them in batches when answers change.",
   status: (n: number, size: number) => `${n} of ${size} answered so far. Say "go" in the group when you want the places posted.`,
   options: (when: string | null, opts: PublicOption[], closes: string): string[] => {

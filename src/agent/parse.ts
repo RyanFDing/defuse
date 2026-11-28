@@ -10,7 +10,7 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 export type Intent =
   | { kind: "stop" }
   | { kind: "plan"; title: string; dayHint: string | null }
-  | { kind: "go" }
+  | { kind: "go"; anyway: boolean }
   | { kind: "cancel" }
   | { kind: "lock"; choice: number | null }
   | { kind: "vote"; choice: number }
@@ -36,7 +36,7 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
     const title = rest.replace(/\b(today|tonight|tomorrow|tmrw|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/, "").replace(/\s+/g, " ").replace(/\b(on|for|this|next)\s*$/, "").trim();
     return { kind: "plan", title: title ? title[0].toUpperCase() + title.slice(1) : "Meetup", dayHint: day?.[1] ?? null };
   }
-  if (/^(go|ready|post (the )?(places|options)|show (the )?(places|options))\W*$/.test(t)) return { kind: "go" };
+  if (/^(go|ready|post (the )?(places|options)|show (the )?(places|options))( anyway)?\W*$/.test(t)) return { kind: "go", anyway: /anyway/.test(t) };
   if (/^cancel( the)? plan\W*$/.test(t)) return { kind: "cancel" };
   const lock = /^lock(?: it)?(?: in)?\s*(\d)?\W*$/.exec(t);
   if (lock) return { kind: "lock", choice: lock[1] ? Number(lock[1]) : null };

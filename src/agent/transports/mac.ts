@@ -68,7 +68,7 @@ export function readNew(db: Db, after: number, cfg: MacConfig): ReadResult {
     const at = APPLE_EPOCH_MS + Number(r.date_ms);
     const base = { id: r.guid, from: r.handle, at, text };
     if (isGroup) {
-      const msg: Inbound = { ...base, thread: { kind: "group", id: r.chat_guid }, members: membersOf(r.chat_id) };
+      const msg: Inbound = { ...base, thread: { kind: "group", id: r.chat_guid }, members: membersOf(r.chat_id), membersComplete: true };
       // Tapbacks: associated_message_type 2000-2005 add a reaction; the target guid follows "p:N/" or "bp:".
       if (r.associated_message_type && r.associated_message_type >= 2000 && r.associated_message_type <= 2005 && r.associated_message_guid) {
         msg.reaction = { targetRef: r.associated_message_guid.replace(/^(p:\d+\/|bp:)/, ""), emoji: "👍" };

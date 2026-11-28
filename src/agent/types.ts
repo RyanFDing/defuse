@@ -15,6 +15,8 @@ export interface Inbound {
   at: number; // ms since epoch
   /** For group messages: everyone in the group, as the transport knows them. */
   members?: Person[];
+  /** True when `members` is the whole group (the Mac reads it from Messages); false on a relay, which only reports people who speak. */
+  membersComplete?: boolean;
   /** A tapback on one of the agent's own messages. `targetRef` is the ref the agent gave that message. */
   reaction?: { targetRef: string; emoji: string };
   /** The transport is plain SMS for this person (no tapbacks, green bubbles). */

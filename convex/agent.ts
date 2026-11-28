@@ -26,6 +26,7 @@ async function save(ctx: Ctx, rowId: unknown, state: AgentState, seen: SeenMembe
 function agentWith(ctx: Ctx, state: AgentState, keys: string[]) {
   return new Agent({
     store: convexStore(ctx.db), now: () => Date.now(), tapbacks: true,
+    keySecret: process.env.AGENT_KEY_SECRET, // keys are derived, never stored in agentState (SECURITY-REVIEW-2 M2)
     newKey: () => { const k = keys.shift(); if (!k) throw new Error("out of keys"); return k; },
     siteUrl: process.env.SITE_URL ?? "https://www.rding.dev/defuse/",
   }, state);
@@ -59,8 +60,9 @@ export const tick = internalMutation({
 });
 
 export function relayConfig() {
-  const { SENDBLUE_API_KEY_ID: apiKeyId, SENDBLUE_API_SECRET: apiSecret, SENDBLUE_FROM_NUMBER: fromNumber } = process.env;
-  return apiKeyId && apiSecret && fromNumber ? { apiKeyId, apiSecret, fromNumber } : null;
+  const { SENDBLUE_API_KEY_ID: apiKeyId, SENDBLUE_API_SECRET: apiSecret, SENDBLUE_FROM_NUMBER: fromNumber, AGENT_KEY_SECRET: keySecret } = process.env;
+  // The agent stays off unless keys can be derived from a long secret, so its stored state never holds keys.
+  return apiKeyId && apiSecret && fromNumber && keySecret && keySecret.length >= 32 ? { apiKeyId, apiSecret, fromNumber } : null;
 }
 
 const freshKeys = () => Array.from({ length: 16 }, newKey);
