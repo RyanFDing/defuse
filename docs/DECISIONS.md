@@ -41,6 +41,7 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 ## Not done as worded
 
+- **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.
 - **IMESSAGE.md I6, relay:** the docs and pricing pages couldn't be fetched from this session (only search snippets), so the adapter is written against quoted field names, with the unconfirmed ones marked. A live sandbox send must confirm them.
 - **IMESSAGE.md I6, Mac bridge:** ported to Node (`src/agent/transports/mac.ts`, `imessage/mac/run.ts`) instead of patching `imessage/bridge.py`, so it runs the shared agent (I3). Tested against a fake `chat.db`; only a real Mac can verify AppleScript sending, Full Disk Access and tapback guids. The Python bridge is left as it was.
 
