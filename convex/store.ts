@@ -1,0 +1,32 @@
+// The Store interface from src/core/service.ts, on Convex's database.
+import type { GenericDatabaseReader, GenericDatabaseWriter, GenericDataModel } from "convex/server";
+import type { EntryRow, PlanRow, Store, VoteRow } from "../src/core/service";
+
+type Db = GenericDatabaseReader<GenericDataModel> & Partial<GenericDatabaseWriter<GenericDataModel>>;
+
+export function convexStore(db: Db): Store {
+  const w = () => {
+    if (!db.insert) throw new Error("read-only");
+    return db as GenericDatabaseWriter<GenericDataModel>;
+  };
+  const one = async <T,>(table: string, index: string, field: string, value: string) =>
+    (await db.query(table).withIndex(index, (q) => q.eq(field, value)).unique()) as T | null;
+  return {
+    now: () => Date.now(),
+    planByGroup: (h) => one<PlanRow>("plans", "by_group", "groupHash", h),
+    planByOrganiser: (h) => one<PlanRow>("plans", "by_organiser", "organiserHash", h),
+    getPlan: async (id) => ((await db.get(id as never)) as PlanRow | null),
+    insertPlan: async (row) => (await w().insert("plans", row as never)) as string,
+    patchPlan: async (id, patch) => w().patch(id as never, patch as never),
+    entriesOf: async (planId) => (await db.query("entries").withIndex("by_plan", (q) => q.eq("planId", planId)).collect()) as unknown as EntryRow[],
+    entryByMember: (h) => one<EntryRow>("entries", "by_member", "memberHash", h),
+    insertEntry: async (row) => void (await w().insert("entries", row as never)),
+    patchEntry: async (id, patch) => w().patch(id as never, patch as never),
+    votesOf: async (planId) => (await db.query("votes").withIndex("by_plan", (q) => q.eq("planId", planId)).collect()) as unknown as VoteRow[],
+    insertVote: async (row) => void (await w().insert("votes", row as never)),
+    patchVote: async (id, patch) => w().patch(id as never, patch as never),
+    remove: async (_table, id) => w().delete(id as never),
+    expiredPlans: async (now, limit) =>
+      (await db.query("plans").withIndex("by_expires", (q) => q.lte("expiresAt", now)).take(limit)) as unknown as PlanRow[],
+  };
+}

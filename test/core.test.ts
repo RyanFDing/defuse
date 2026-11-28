@@ -118,12 +118,12 @@ describe("publishing", () => {
     expect(before.ok && after.ok).toBe(true);
     if (!before.ok || !after.ok) return;
     expect(before.published.options.map((o) => o.id)).not.toEqual(after.published.options.map((o) => o.id));
-    expect(Object.keys(after.published).sort()).toEqual(["empty", "options", "round", "window_label"]);
+    expect(Object.keys(after.published).sort()).toEqual(["empty", "options", "round", "window", "window_label"]);
   });
 
   it("nothing fits → empty, never a reason", () => {
     const r = computePublish(plan, [e({ budget: 10, walk_min: 5, diet: ["halal"], avoid: ["coffee"] }), e({ slots: { "2026-12-03": [10] } })], VENUES.filter((v) => v.kind !== "free"), 1);
-    expect(r).toEqual({ ok: true, published: { round: 1, options: [], window_label: null, empty: true } });
+    expect(r).toEqual({ ok: true, published: { round: 1, options: [], window: null, window_label: null, empty: true } });
   });
 
   it("drops an option whose own text would leak (an organiser-added place named after someone's limit)", () => {

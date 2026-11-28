@@ -1,0 +1,38 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+// Keys are stored as SHA-256 hashes only (src/core/keys.ts).
+export default defineSchema({
+  plans: defineTable({
+    groupHash: v.string(),
+    organiserHash: v.string(),
+    settings: v.any(), // PlanSettings, checked by validateSettings
+    status: v.union(v.literal("collecting"), v.literal("voting"), v.literal("final")),
+    round: v.number(),
+    published: v.any(), // Published | null: the only thing the group link can read
+    publishedAt: v.number(),
+    final: v.any(), // { option_id, window } | null
+    customVenues: v.any(), // Venue[], never sent to any browser
+    createdAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_group", ["groupHash"])
+    .index("by_organiser", ["organiserHash"])
+    .index("by_expires", ["expiresAt"]),
+  entries: defineTable({
+    planId: v.id("plans"),
+    memberHash: v.string(),
+    entry: v.any(), // Entry, checked by validateEntry; readable only with the member's own key
+    updatedAt: v.number(),
+  })
+    .index("by_member", ["memberHash"])
+    .index("by_plan", ["planId"]),
+  votes: defineTable({
+    planId: v.id("plans"),
+    memberHash: v.string(),
+    optionId: v.string(),
+    round: v.number(),
+  })
+    .index("by_plan", ["planId"])
+    .index("by_plan_member", ["planId", "memberHash"]),
+});

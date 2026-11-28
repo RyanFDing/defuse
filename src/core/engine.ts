@@ -19,6 +19,7 @@ export interface PlanSettings extends PlanShape {
 export interface Published {
   round: number;
   options: PublicOption[];
+  window: Window | null; // the shared time, also shown as window_label; needed for the calendar file
   window_label: string | null;
   empty: boolean; // nothing fits: the group sees a neutral message, never a reason
 }
@@ -102,7 +103,7 @@ export function computePublish(settings: PlanSettings, entries: Entry[], venues:
     const ctx = (shown: PublicOption[]) =>
       contextFromEntries(entries, excluded.map((v) => v.name), shown.map((o) => o.name), pooled.budget_cap ? [pooled.budget_cap] : []);
     options = options.filter((o) => leakCheck(publishedText({ options: [o], window_label: null }), ctx([o])).pass);
-    const published: Published = { round, options, window_label, empty: options.length === 0 };
+    const published: Published = { round, options, window: pooled.window, window_label, empty: options.length === 0 };
     if (!leakCheck(publishedText(published), ctx(options)).pass) return { ok: false };
     return { ok: true, published };
   } catch {
