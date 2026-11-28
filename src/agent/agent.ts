@@ -47,6 +47,7 @@ export interface AgentPlan {
   optionOrder: string[];
   voteClosesAt: number | null;
   postDueAt?: number | null; // everyone answered: places go up a few minutes later
+  changers?: string[]; // people who changed answers after the places went up; told privately once an update includes them
   updateDueAt: number | null; // a private change waits here, so the group never sees options move the moment someone texts
   modelCalls: number;
 }
@@ -300,6 +301,7 @@ export class Agent {
     for (const l of lines.slice(0, 2)) reply(l);
     if (p.status === "voting") {
       p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
+      p.changers = [...new Set([...(p.changers ?? []), who])];
       reply(parsed.entry.avoid?.length || parsed.entry.diet?.length ? W.lateFood : W.lateOther);
     } else if (this.activeMembers(p).every((m) => p.answered[m.handle])) {
       // Everyone has answered: post a few minutes later, so the post doesn't point at whoever answered last.
@@ -429,9 +431,12 @@ export class Agent {
     const before = p.round;
     const r = await svc.showOptions(this.deps.store, { organiserKey: p.organiserKey, confirmFew: true });
     if (!r.ok) return;
+    // The update ran: everyone whose late answer it now includes hears so privately, whether or not the list changed.
+    const told = (p.changers ?? []).filter((h) => !this.state.stopped[h]);
+    p.changers = [];
+    this.deliver(out, told.map((h) => text("private", h, W.nowIncluded)));
     const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
-    if (!view || (view.round === before && !force)) return; // nothing changed: say nothing
-    if (view.round === before) return;
+    if (!view || view.round === before) return; // the list didn't change: say nothing in the group
     const { bubbles, ok } = await this.groupBubbles(p, p.members.length > 3 ? W.updated + " " : "");
     if (!ok) { this.log("leak-check-blocked"); return; }
     this.log("options-updated");

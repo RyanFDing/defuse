@@ -189,6 +189,8 @@ describe("the wall between private and group", () => {
     await h.dm(BLAKE, "make that up to $15");
     const later = await h.advance(11 * 60_000);
     const upd = texts(later, "group");
+    expect(texts(later, "private", DREW)).toEqual(["The places in the group now account for what you told me."]);
+    expect(texts(later, "private", BLAKE)).toEqual(["The places in the group now account for what you told me."]);
     expect(upd[0]).toMatch(/^Options updated\. /);
     expect(upd.join(" ")).not.toMatch(/Drew|Blake|coffee|5 min|\$15/i);
   });

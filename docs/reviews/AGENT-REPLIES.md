@@ -106,7 +106,8 @@ These fit the answers I have. Check menus for allergies. $ means under $12 each,
 - (tapback ✅ in private)
 
 ### 27. (clock) → eleven minutes later: ""
-- (no reply)
+- **to Casey:** The places in the group now account for what you told me.
+- **to Blake:** The places in the group now account for what you told me.
 
 ### 28. Blake → group: "2"
 - (no reply)

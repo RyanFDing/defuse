@@ -31,6 +31,7 @@ export const W = {
   privateAck: (found: string[]) => (found.length ? `Got it: ${found.join(", ")}.` : "Got it, nothing to plan around."),
   lateFood: "The places already posted may not fit this, so please check the menu. I update the list in batches once two answers have changed, so a change can't be traced to one person.",
   lateOther: "The posted places don't reflect this yet. I update them in batches once two answers have changed.",
+  nowIncluded: "The places in the group now account for what you told me.",
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${org(organiser, false)} or the group.`,
   privateUnclear: "Sorry, I didn't catch a budget, food or time in that. Something like \"up to $15, no dairy, free after 6\" works.",
   onlyYou: "No, I only plan around what you tell me about yourself. If someone else needs something, they can text me.",
