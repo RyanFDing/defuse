@@ -138,7 +138,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Add to calendar" }).click()]);
   const ics = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
   ok(ics.includes("BEGIN:VEVENT") && ics.includes("TZID=America/Los_Angeles"), "calendar file downloads");
-  await page.getByText("More").click();
+  await page.locator("summary", { hasText: /^More$/ }).click();
   await page.getByRole("button", { name: "Delete this plan" }).click();
   await page.getByRole("button", { name: "Delete everything" }).click();
   await page.getByRole("heading", { name: /Plan the meetup/ }).waitFor();
