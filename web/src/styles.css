@@ -202,3 +202,6 @@ details.more > * + * { margin-top: 8px; }
   .landing .lcol { grid-column: 1; }
   .landing .showcase { grid-column: 2; grid-row: 1 / span 2; margin-top: 14px; }
 }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; color: var(--muted); margin: 0 0 16px; }
+.check input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.final .next { margin-top: 16px; width: 100%; justify-content: center; }

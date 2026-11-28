@@ -30,9 +30,31 @@ export function saveKeys(groupKey: string, patch: Partial<DeviceKeys>): DeviceKe
 /** "Forget this plan on this phone": removes the keys, not the answers on the server. */
 export function forget(groupKey: string) {
   memory.delete(groupKey);
+  rememberAnswers(null);
   try {
     localStorage.removeItem(K(groupKey));
   } catch {
     /* nothing stored */
+  }
+}
+
+// "Use my answers from last time" (PRO-BAR step 8): only if the person ticked "Remember", only on this phone, and without
+// times (they're per plan) or the note. Forgetting any plan on this phone clears it too.
+const LAST = "defuse.lastAnswers";
+export interface LastAnswers { budget: unknown; avoid: string[]; diet: string[]; walk_min: unknown }
+export function rememberAnswers(a: LastAnswers | null) {
+  try {
+    if (a) localStorage.setItem(LAST, JSON.stringify(a));
+    else localStorage.removeItem(LAST);
+  } catch {
+    /* not remembered */
+  }
+}
+export function lastAnswers(): LastAnswers | null {
+  try {
+    const raw = localStorage.getItem(LAST);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
 }

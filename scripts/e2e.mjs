@@ -95,6 +95,31 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await ctx.close();
 }
 
+// 3b. "Use my answers from last time": only after ticking Remember, and only on this phone (PRO-BAR step 8)
+{
+  const { ctx, page } = await newPage();
+  await page.goto(base + "#/new");
+  await page.getByLabel("What's it for?").fill("Lunch");
+  await page.getByLabel("Your first name").fill("Kit");
+  await page.getByRole("button", { name: "Make the link" }).click();
+  await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
+  await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
+  ok(!(await page.getByRole("button", { name: "Use my answers from last time" }).count()), "nothing to reuse before anything was remembered");
+  for (let i = 0; i < 3; i++) { if (i === 1) await page.getByRole("button", { name: "$15 or less", exact: true }).click(); await page.getByRole("button", { name: /^(Next|Skip)$/ }).click(); }
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Save my answers" }).click();
+  await page.getByText("Your answers are saved").waitFor();
+  await page.goto(base + "#/new");
+  await page.getByLabel("What's it for?").fill("Dinner");
+  await page.getByLabel("Your first name").fill("Kit");
+  await page.getByRole("button", { name: "Make the link" }).click();
+  await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
+  await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
+  await page.getByRole("button", { name: "Use my answers from last time" }).click();
+  ok(await page.getByRole("button", { name: "$15 or less" }).getAttribute("aria-pressed") === "true", "last time's answers prefill the next plan");
+  await ctx.close();
+}
+
 // 4. Organiser flow: create → answer → show (few) → vote → lock → calendar → delete
 {
   const { ctx, page } = await newPage();

@@ -4,6 +4,7 @@ import type { Diet } from "../../src/core/lexicon";
 import { canonical, type Budget, type Entry, type Walk } from "../../src/core/pool";
 import type { GroupView } from "../../src/core/service";
 import { Chip } from "./ui";
+import { lastAnswers, rememberAnswers } from "./device";
 
 // PRO-BAR M3: an honest answer for someone who can spend nothing, and no word like "cheap". "or less" because a place
 // priced exactly at the band still fits it.
@@ -43,6 +44,16 @@ export function MemberForm(p: {
   const [other, setOther] = useState(init.avoid.filter((a) => !AVOID_CHIPS.some((c) => c.v === a)).join(", "));
   const [note, setNote] = useState(init.note ?? "");
   const [step, setStep] = useState(0);
+  const last = p.initial ? null : lastAnswers();
+  const [remember, setRemember] = useState(!!lastAnswers());
+  const useLast = () => {
+    if (!last) return;
+    if (last.budget !== undefined) setBudget(last.budget as Budget);
+    setAvoid(last.avoid ?? []);
+    setDiet((last.diet ?? []) as Diet[]);
+    if (last.walk_min !== undefined) setWalk(last.walk_min as Walk);
+    setOther((last.avoid ?? []).filter((a) => !AVOID_CHIPS.some((c) => c.v === a)).join(", "));
+  };
   const hours = Array.from({ length: v.to_hour - v.from_hour }, (_, i) => v.from_hour + i);
 
   const toggleHour = (day: string, h: number) => {
@@ -58,10 +69,12 @@ export function MemberForm(p: {
     ev.preventDefault();
     const typed = other.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).map(canonical);
     const chipAvoid = avoid.filter((a) => AVOID_CHIPS.some((c) => c.v === a));
+    const allAvoid = [...new Set([...chipAvoid, ...typed])].slice(0, 30);
+    rememberAnswers(remember ? { budget: budget === undefined ? null : budget, avoid: allAvoid, diet, walk_min: walk === undefined ? null : walk } : null);
     p.onSave({
       slots,
       budget: budget === undefined ? null : budget,
-      avoid: [...new Set([...chipAvoid, ...typed])].slice(0, 30),
+      avoid: allAvoid,
       diet,
       walk_min: walk === undefined ? null : walk,
       ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}),
@@ -75,12 +88,15 @@ export function MemberForm(p: {
     { title: "I can't or won't eat", skip: "Skip means there's nothing to filter for." },
     { title: "From campus, I'll walk up to", skip: "Skip means any distance." },
   ]; // no free-text note step: the one free-text field the operator could read, and it stretched "about a minute" (PSYCH-PROBAR-1 #5)
-  const last = step === steps.length - 1;
+  const lastStep = step === steps.length - 1;
   const answered = [slots !== null, budget !== undefined, avoid.length + diet.length > 0 || !!other.trim(), walk !== undefined][step];
   const go = (n: number) => { setStep(n); requestAnimationFrame(() => document.getElementById("step-h")?.focus()); };
 
   return (
     <form class="form steps" onSubmit={submit}>
+      {last && step === 0 && (
+        <button type="button" class="btn quiet" onClick={() => { useLast(); setStep(1); }}>Use my answers from last time</button>
+      )}
       <div class="progress" aria-hidden="true">{steps.map((_, i) => <span key={i} class={i === step ? "on" : i < step ? "done" : ""} />)}</div>
       <fieldset>
         <legend id="step-h" tabIndex={-1} class="sentence"><span class="sr-only">Question {step + 1} of {steps.length}: </span>{steps[step].title}</legend>
@@ -128,15 +144,21 @@ export function MemberForm(p: {
         <p class="hint">{steps[step].skip}</p>
       </fieldset>
 
+      {lastStep && (
+        <label class="check">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember((e.target as HTMLInputElement).checked)} />
+          <span>Remember these on this phone for next time (not your times). Anyone using this phone could see them.</span>
+        </label>
+      )}
       <div class="actions">
-        {last ? (
+        {lastStep ? (
           <button key="save" class="btn primary big" type="submit" disabled={p.saving}>{p.saving ? "Saving…" : "Save my answers"}</button>
         ) : (
           <button key="next" class="btn primary big" type="button" onClick={() => go(step + 1)}>{answered ? "Next" : "Skip"}</button>
         )}
         <div class="row">
           {step > 0 && <button class="btn quiet" type="button" onClick={() => go(step - 1)}>Back</button>}
-          {p.initial && !last && <button class="btn quiet" type="submit" disabled={p.saving}>Save now</button>}
+          {p.initial && !lastStep && <button class="btn quiet" type="submit" disabled={p.saving}>Save now</button>}
           {p.onCancel && <button class="btn quiet" type="button" onClick={p.onCancel}>Cancel</button>}
         </div>
       </div>

@@ -335,9 +335,6 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
 
       {view.status !== "final" && <AddPlace be={be} organiserKey={p.organiserKey} left={ov.custom_places_left} />}
 
-      {view.status === "final" && (
-        <a class="btn" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Plan again</a>
-      )}
 
       <details class="more">
         <summary>More</summary>
@@ -467,6 +464,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
             <a class="btn quiet" href={gcal!} target="_blank" rel="noopener noreferrer">Google Calendar</a>
           </div>
         )}
+        <a class="btn outline next" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Plan the next one</a>
       </section>
     );
   }
