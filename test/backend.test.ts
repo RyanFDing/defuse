@@ -117,7 +117,8 @@ describe("the flow", () => {
     expect(await t.query(api.myStatus, { memberKey: people[3] })).toEqual({ counted: false });
     // The update waits for the next full hour, so when the list changes doesn't follow when an answer came in (PRO-BAR B2).
     const hour = Date.UTC(2026, 11, 1, 21);
-    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true, updateAt: hour });
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true, updateAt: hour, scheduled: true });
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true, updateAt: hour }); // a second tap queues nothing new
     expect((await t.query(api.groupView, { groupKey: g })).round).toBe(1);
     expect(await t.query(api.organiserView, { organiserKey: o })).toMatchObject({ update_at: hour, can_update: false });
     await t.finishAllScheduledFunctions(vi.runAllTimers);

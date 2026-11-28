@@ -251,7 +251,7 @@ function samePlaces(a: Published, b: Published): boolean {
 }
 
 export type ShowResult =
-  | { ok: true; updateAt?: number } // updateAt: the update is waiting for the next full hour
+  | { ok: true; updateAt?: number; scheduled?: boolean } // updateAt: the update waits for the next full hour; scheduled: newly set by this call
   | { ok: false; needsConfirm: number } // few answers: ask the organiser first
   | { ok: false; needMore: number } // not enough answers (or changes) yet
   | { ok: false; error: string };
@@ -275,7 +275,7 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
     if (!a.immediate) {
       const updateAt = nextFullHour(s.now());
       await s.patchPlan(p._id, { updateAt });
-      return { ok: true, updateAt };
+      return { ok: true, updateAt, scheduled: true };
     }
   }
   return publish(s, p, entries);

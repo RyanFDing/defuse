@@ -43,8 +43,8 @@ export const showOptions = mutation({
   handler: (ctx, a) =>
     run(async () => {
       const r = await svc.showOptions(convexStore(ctx.db), a);
-      // An update publishes on the hour, not now (PRO-BAR B2). Scheduling twice is harmless: the second run finds nothing due.
-      if (r.ok && r.updateAt) await ctx.scheduler.runAt(r.updateAt, makeFunctionReference<"mutation">("plans:publishScheduled"), { planId: await planIdOf(ctx, a.organiserKey) });
+      // An update publishes on the hour, not now (PRO-BAR B2). Only the call that set the hour schedules it, so repeated taps queue nothing.
+      if (r.ok && r.scheduled && r.updateAt) await ctx.scheduler.runAt(r.updateAt, makeFunctionReference<"mutation">("plans:publishScheduled"), { planId: await planIdOf(ctx, a.organiserKey) });
       return r;
     }),
 });
