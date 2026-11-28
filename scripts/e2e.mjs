@@ -146,6 +146,41 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await ctx.close();
 }
 
+// 4c. No shared time: places still show, the page says to pick a time, and the locked plan has no calendar file
+{
+  const { ctx, page } = await newPage();
+  await page.goto(base + "#/new");
+  await page.getByLabel("What's it for?").fill("Problem set");
+  await page.getByLabel("Your first name").fill("Rae");
+  await page.getByRole("button", { name: "Fewer" }).click();
+  await page.getByRole("button", { name: "Fewer" }).click();
+  await page.getByRole("button", { name: "Make the link" }).click();
+  await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
+  const answerAt = async (hourLabel) => {
+    await page.getByRole("button", { name: "Start (about a minute)" }).click();
+    for (const chip of await page.getByRole("button", { name: new RegExp(`, ${hourLabel} to `) }).all()) await chip.click();
+    await page.getByRole("button", { name: "Save my answers" }).click();
+    await page.getByText("Your answers are saved").waitFor();
+  };
+  await answerAt("10:00 AM");
+  const g = page.url().split("#/g/")[1];
+  const keys = await page.evaluate((g) => localStorage.getItem("defuse.plan." + g), g);
+  await page.evaluate((g) => localStorage.removeItem("defuse.plan." + g), g);
+  await page.reload();
+  await answerAt("8:00 PM");
+  await page.evaluate(([g, k]) => localStorage.setItem("defuse.plan." + g, k), [g, keys]);
+  await page.reload();
+  await page.getByRole("button", { name: "Show places to the group" }).click();
+  await page.getByRole("button", { name: "Show anyway" }).click();
+  await page.getByText("Pick a time in the chat.").first().waitFor();
+  ok(true, "no shared time: places shown with 'Pick a time in the chat.'");
+  await page.getByRole("button", { name: /^Lock .+ as the plan$/ }).first().click();
+  await page.getByRole("button", { name: "Lock it" }).click();
+  await page.getByText("The plan", { exact: true }).waitFor();
+  ok((await page.getByRole("button", { name: "Add to calendar" }).count()) === 0, "no calendar file without a time");
+  await ctx.close();
+}
+
 // 4b. Group-chat simulator: the scripted conversation runs the real agent
 {
   const { ctx, page } = await newPage();
