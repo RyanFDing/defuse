@@ -432,3 +432,13 @@ describe("QA-PASS-3 minors", () => {
     expect(daysFor("this weekend", new Date(Date.parse("2026-12-05T20:00:00Z")))).toEqual(["2026-12-05", "2026-12-06"]);
   });
 });
+
+describe("QA-PASS-3 m1", () => {
+  it("a plan that would pass the hourly first-text cap isn't started, so the intro never promises texts that won't come", async () => {
+    const h = harness();
+    h.agent.state.firstTexts = { hour: Math.floor(h.now / 3600000), count: 38 };
+    const out = await h.group(ALEX, "defuse plan dinner thursday");
+    expect(texts(out, "group").join(" ")).toMatch(/as many first texts as I can this hour/);
+    expect(h.agent.state.plans).toHaveLength(0);
+  });
+});

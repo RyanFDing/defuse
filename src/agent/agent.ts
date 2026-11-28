@@ -191,6 +191,11 @@ export class Agent {
         if (p) return reply(W.onePlanAtATime(p.title, this.nameOf(p, p.organiser)));
         const today = this.state.plans.filter((x) => x.group === g && (x.createdAt ?? 0) > this.deps.now() - 86400000).length;
         if (today >= PLANS_PER_GROUP_PER_DAY) { this.log("plan-cap"); return reply(W.planCap); }
+        // Check the hourly first-text cap before the intro promises private texts, not after (QA-PASS-3 m1).
+        const hour = Math.floor(this.deps.now() / 3600000);
+        const used = this.state.firstTexts?.hour === hour ? this.state.firstTexts.count : 0;
+        const needed = (msg.members ?? []).filter((m) => !this.state.stopped[m.handle]).length;
+        if (used + needed > FIRST_TEXTS_PER_HOUR) { this.log("first-text-cap"); return reply(W.busy); }
         return this.startPlan(msg, intent.title, intent.dayHint, out);
       }
     }
