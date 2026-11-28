@@ -1,5 +1,7 @@
 # Venue sources
 
+**Scope note (2026-11-28):** WebFetch was blocked, so every new entry rests on search-result text only (not the venue's own page); the free outdoor spaces are weakly sourced (see below), and no new venue has a price list beyond the snippets noted. The original 9 entries are unchanged and still unverified (no search showed any closed; Caffè Strada appeared on a campus coffee list).
+
 **Status: estimates, not verified.** This session's network reaches package registries and GitHub only; map data (OpenStreetMap), the library hours pages and venue sites did not resolve, so nothing could be confirmed from a fetched source. The app labels every price, opening time and walk time from this file as an estimate.
 
 | Place | Kind | Where the values come from | Uncertain |
@@ -13,6 +15,25 @@
 | Imm Thai Street Food | restaurant | hackathon list ("peanut" tag) | all values |
 | MLK Jr. Student Union | free | campus building with open seating | hours not listed; check before you go |
 | Memorial Glade | free | open lawn on campus | outdoors; weather |
+
+## Added 2026-11-28 (search-result evidence; "checked" = 2026-11-28)
+
+| Place | Confirmed (by search-result text) | Source | Estimates / caveats |
+|---|---|---|---|
+| Gold Bean Cafe | name; 2131 Durant Ave (several listings; one directory said 2503 Hearst Ave, unresolved); hours Mon-Fri 7-18, Sat 8-18, Sun 9-18; bagels, coffee | https://order.online/store/-23128161/ | no prices seen -> null; hours may differ; walk estimated from the address |
+| Northside Cafe | name; 1878 Euclid Ave; breakfast wrap from $7.95 | https://places.singleplatform.com/northside-cafe-9/menu | price 10 = wrap plus a drink, estimate; hours null; walk estimated |
+| Mezzo | name; 2442 Telegraph Ave (listings also say 2438); breakfast burrito $9.00, house coffee $3.50, chef's salad $15.95; salads, sandwiches, soups | https://www.toasttab.com/local/order/mezzo | price 13 = burrito + coffee, estimate; hours conflicted (8-20 vs 11-21) -> null; walk estimated |
+| Bongo Burger (Dwight) | name; 2505 Dwight Way; Bongo Salad $6.95, hummus sandwich $7.45, mushroom burger $7.45 (older listing), Persian plate $15.45; Persian (lamb) burger, black bean burger, falafel wrap; Kabab Wrap labelled halal | https://www.visitberkeley.com/directory/bongo-burger/ (address/$ also in Berkeley Law guide, https://www.law.berkeley.edu/wp-content/uploads/archive/2023/08/places-to-eat-2023.pdf) | price 10 estimated from those items; hours conflicted -> null; only the wrap is stated halal, so "halal" not tagged; "meat" tag from the lamb burger; walk estimated |
+| iniBurger | name; 2114 Center St; all proteins halal, vegetarian/vegan/gluten-free options; hours 10:30-21 daily, to 22 Fri/Sat (listings differ slightly) | https://startpage.mapquest.com/us/california/iniburger-778148951 (hours also https://www.ezcater.com/catering/iniburger-5) | no item prices seen -> null; hours rounded to whole hours (11-21, Fri/Sat 11-22); "beef" tag from the smash-burger description; walk estimated |
+| Sliver Pizzeria (Telegraph) | name; 2468 Telegraph Ave; separate vegan menu; online ordering 11:00-22:10, one listing 11-22:30; Berkeley Law guide level "$" | https://order.online/store/-518599/ | price 10 from "$" level (no slice price seen; whole pizza $21 on an old listing); hours 11-22 estimate; vegetarian inferred from vegan menu; walk estimated |
+| Muracci's Japanese Curry & Grill | name; 2428 Telegraph Ave; curry/katsu/ramen; Berkeley Law guide level "$$" | https://visitberkeley.com/directory/muraccis | price 18 from "$$" level; hours conflicted (Tue-Sun 12-20 vs daily 11-21) -> null; walk estimated |
+| Steve's Korean BBQ | name; 2521 Durant Ave; level "$" | Berkeley Law guide (link above), 2023 | price 10 from "$"; guide is from 2023, may be closed; hours null; walk estimated |
+| Thai Basil | name; 2519 Durant Ave; level "$$" | Berkeley Law guide (link above), 2023 | price 18 from "$$"; the guide gives 2519 Durant to two restaurants, so the address may be a typo; guide marks "V" (probably vegetarian options) but not confirmed, so no diet tag; hours null |
+| McLaughlin Hall West Plaza | outdoor area with tables, "pleasant dining environment" | https://life.berkeley.edu/outdoor-dining-spots (via search summary) | no source says outside food is allowed or gives hours; walk and exact location estimated |
+| Stanley Hall Patio | listed as an outdoor dining spot | same | same caveats |
+| Tables outside Wurster Hall | "tables outside Wurster Library" listed as an outdoor dining spot | same | same caveats; name inferred from "Wurster Library" |
+
+**Not added:** Reyna's Vegan Pizzeria (2518 Durant; only one Uber Eats mention, not found again), Cafe Durant (page looked like filler), Gypsy's Trattoria (same 2519 Durant address as Thai Basil), Jaffa Coffee Roasters (1701 University Ave, too far), Belmo Cafe (1160 University), Fava, Delah, Mind, V&A (no address in results). Library spaces: Doe/Main Stacks now allow lidded drinks only (Feb 2025 announcement, https://ue.berkeley.edu/node/682), Moffitt's reopening and food rules not found, so none were added as free spaces. MLK Student Union food rules also not found (existing entry unchanged).
 
 Walk times are estimates from Sather Gate by street distance, not measured.
 
