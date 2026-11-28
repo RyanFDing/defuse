@@ -41,6 +41,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **A product name in the briefs.** `HANDOFF.md` (F8) and `IMESSAGE.md` quote Ryan's own words, which name another product. Rule 9 covers what judges and the public see (deck, site, README, write-up); these briefs are Ryan's, so I left his words as written. The repo is public: remove the name from both briefs if you want it gone (flagged by `docs/reviews/CONSISTENCY.md` #7).
 
+- **Built the organiser half of the "both" version** (`docs/next/grok-bot-both.md`): an organiser HTTP API on the backend, a stdlib `defuse_api.py`, and a sixth template `bots/6-organiser.md`. It lets the hackathon's bot platform drive the web product without seeing any answers. Not published as a template; needs the Convex deployment.
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.

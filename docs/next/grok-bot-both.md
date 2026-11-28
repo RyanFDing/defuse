@@ -1,6 +1,6 @@
 # Next: the version that serves a Grok Bot hackathon and a real product
 
-Design note only; nothing is built. Status 2026-11-28. From `launch/VERDICT.md` section 2.
+Status 2026-11-28: the organiser half is built (organiser HTTP API in `convex/http.ts`, `defuse_api.py`, `bots/6-organiser.md`, tested in `test/backend.test.ts`); the Venue Scout rewrite is not. From `launch/VERDICT.md` section 2.
 
 ## Rule
 Grok Bot works only with the organiser and with public data. Code handles everything that touches a private limit. No model output ever reaches the group.

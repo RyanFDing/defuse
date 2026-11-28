@@ -7,3 +7,4 @@ __pycache__/
 imessage/mac/dist/
 imessage/mac/state/
 imessage/mac/config.json
+.defuse_plan.json

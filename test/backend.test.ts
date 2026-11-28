@@ -242,3 +242,30 @@ describe("two people at once", () => {
     expect((await t.query(api.groupView, { groupKey: g })).votes[view.options[0].id]).toBe(9);
   });
 });
+
+describe("organiser HTTP API (for a Grok Bot organiser)", () => {
+  it("creates a plan, reports status without answers, shows places and locks one", async () => {
+    const t = convexTest(schema, modules);
+    const post = async (path: string, body: object) => {
+      const r = await t.fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      return { status: r.status, body: await r.json() };
+    };
+    const made = await post("/api/plans", { title: "CS 61B session", organiser_name: "Sam", size: 4 });
+    expect(made.status).toBe(200);
+    expect(made.body.group_link).toMatch(/#\/g\/[A-Za-z0-9_-]{22}$/);
+    const g = made.body.group_link.split("#/g/")[1];
+    const o = made.body.organiser_key;
+    for (const entry of [{ budget: 10 }, { avoid: ["peanut"] }, {}]) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry });
+    const st = await post("/api/plans/status", { organiser_key: o });
+    expect(st.body).toMatchObject({ title: "CS 61B session", size: 4, answered: 3, status: "collecting", places: [] });
+    expect(JSON.stringify(st.body)).not.toMatch(/peanut|budget|avoid/);
+    expect((await post("/api/plans/show", { organiser_key: o })).body).toEqual({ ok: false, needsConfirm: 3 });
+    expect((await post("/api/plans/show", { organiser_key: o, confirm_few: true })).body).toEqual({ ok: true });
+    const st2 = await post("/api/plans/status", { organiser_key: o });
+    expect(st2.body.places.length).toBeGreaterThan(0);
+    const lock = await post("/api/plans/lock", { organiser_key: o, place: 1 });
+    expect(lock.body).toMatchObject({ ok: true, place: st2.body.places[0].name });
+    expect((await post("/api/plans/status", { organiser_key: g })).status).toBe(404); // the group key is not an organiser key
+    expect((await post("/api/plans", { title: "Cheap eats", organiser_name: "Sam", size: 3 })).status).toBe(400);
+  });
+});

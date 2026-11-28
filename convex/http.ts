@@ -17,4 +17,82 @@ http.route({
     return new Response("ok", { status: 200 });
   }),
 });
+// Organiser API, for a Grok Bot "Defuse Organiser" (bots/6-organiser.md, defuse_api.py) or any script.
+// It only ever acts with the organiser's key and only returns what the organiser page shows: never anyone's answers.
+// Keys are made here, in an action, where randomness is real.
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+async function readJson(req: Request): Promise<Record<string, unknown> | null> {
+  try { const b = await req.json(); return b && typeof b === "object" ? (b as Record<string, unknown>) : null; } catch { return null; }
+}
+const errorOf = (e: unknown) => ({ error: (e as { data?: string })?.data ?? "Something went wrong. Try again." });
+const site = () => (process.env.SITE_URL ?? "https://www.rding.dev/defuse/").replace(/\/?$/, "/");
+
+http.route({
+  path: "/api/plans",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const b = await readJson(req);
+    if (!b) return json({ error: "Send JSON." }, 400);
+    const { newKey } = await import("../src/core/keys");
+    const { pacific } = await import("../src/core/time");
+    const day = (offset: number) => pacific(Date.now() + offset * 86400000).date;
+    const settings = {
+      title: b.title, organiser_name: b.organiser_name, size: b.size,
+      days: Array.isArray(b.days) && b.days.length ? b.days : [day(0), day(1), day(2)],
+      from_hour: b.from_hour ?? 10, to_hour: b.to_hour ?? 22, session_hours: b.session_hours ?? 2,
+    };
+    const groupKey = newKey(), organiserKey = newKey();
+    try {
+      await ctx.runMutation(makeFunctionReference<"mutation">("plans:createPlan"), { groupKey, organiserKey, settings });
+    } catch (e) {
+      return json(errorOf(e), 400);
+    }
+    return json({ group_link: `${site()}#/g/${groupKey}`, organiser_link: `${site()}#/o/${groupKey}.${organiserKey}`, organiser_key: organiserKey });
+  }),
+});
+
+http.route({
+  path: "/api/plans/status",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const b = await readJson(req);
+    try {
+      const v = await ctx.runQuery(makeFunctionReference<"query">("plans:organiserView"), { organiserKey: String(b?.organiser_key ?? "") });
+      if (!v) return json({ error: "This plan has ended or the key is wrong." }, 404);
+      return json({ title: v.title, size: v.size, answered: v.answered, status: v.status, can_update: v.can_update,
+        when: v.window_label, places: v.options.map((o: { name: string; address: string; price_label: string }, i: number) => ({ n: i + 1, name: o.name, address: o.address, price: o.price_label, votes: v.votes[(o as { id: string } & typeof o).id] ?? 0 })),
+        final: v.final?.option ? { name: v.final.option.name, when: v.final.window_label } : null });
+    } catch (e) { return json(errorOf(e), 400); }
+  }),
+});
+
+http.route({
+  path: "/api/plans/show",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const b = await readJson(req);
+    try {
+      return json(await ctx.runMutation(makeFunctionReference<"mutation">("plans:showOptions"), { organiserKey: String(b?.organiser_key ?? ""), confirmFew: b?.confirm_few === true }));
+    } catch (e) { return json(errorOf(e), 400); }
+  }),
+});
+
+http.route({
+  path: "/api/plans/lock",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const b = await readJson(req);
+    const organiserKey = String(b?.organiser_key ?? "");
+    try {
+      const v = await ctx.runQuery(makeFunctionReference<"query">("plans:organiserView"), { organiserKey });
+      if (!v) return json({ error: "This plan has ended or the key is wrong." }, 404);
+      const pick = Number(b?.place);
+      const option = v.options[pick - 1];
+      if (!option) return json({ error: `Pick a place number from 1 to ${v.options.length}.` }, 400);
+      await ctx.runMutation(makeFunctionReference<"mutation">("plans:lockPlan"), { organiserKey, optionId: option.id });
+      return json({ ok: true, place: option.name, when: v.window_label, group_link: null });
+    } catch (e) { return json(errorOf(e), 400); }
+  }),
+});
+
 export default http;

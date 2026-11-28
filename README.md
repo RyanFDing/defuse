@@ -103,6 +103,8 @@ Defuse started at the Berkeley x Stanford Grok Bot Hackathon (Nov 19, 2026, trac
 | Defuse Scheduler | [x.ai/bot/_ExVWIJd7JkV0F2JdZUhW](https://x.ai/bot/_ExVWIJd7JkV0F2JdZUhW) |
 | Defuse Leak Checker | [x.ai/bot/uEsQrxJg7LTdtOZ8ZeQeQ](https://x.ai/bot/uEsQrxJg7LTdtOZ8ZeQeQ) |
 
+New since the event: **Defuse Organiser** ([`bots/6-organiser.md`](bots/6-organiser.md), not yet published as a template). Only the organiser uses Grok Bot: it starts a web plan through the backend's organiser API with [`defuse_api.py`](defuse_api.py) and posts the link; members just use the link, and the bot never sees anyone's answers.
+
 Setup: [`INSTALL.md`](INSTALL.md). Prompts: `bots/`. The hackathon demo page is [`demo/index.html`](demo/index.html) (a recorded sample run) and the video is [here](https://youtu.be/kzFrdj0pZvY). In that setting the bots write free text, so the leak check matters more and is weaker; see `docs/AUDIT.md`.
 
 ```bash
