@@ -10,7 +10,7 @@ export function About() {
       <ul>
         <li><strong>You</strong> see and change your own answers, from this phone or your private link.</li>
         <li><strong>The group</strong>, including the organiser, sees the places, the time, the votes and the final plan. No names next to answers, no budgets, no counts of who needed what, nothing about what was left out.</li>
-        <li><strong>The organiser</strong> also sees how many people have answered, not who or what.</li>
+        <li><strong>The organiser</strong> also sees how many people have answered, and whether answers changed since the places were shown, not who or what.</li>
         <li><strong>The site's operator</strong>, whoever runs this copy of Defuse, can read answers in its database. Nothing is encrypted so that only you can read it. Don't put anything in a note you wouldn't want a stranger to read.</li>
       </ul>
 
