@@ -20,7 +20,7 @@ The finished product probably would not have won a Grok Bot hackathon (it no lon
 - Privacy: built and reviewed twice (security review by a fresh opus agent, fixed). Not protected, and said in the product: the site's operator can read answers; groups of two or three can infer; a hidden allergy can't be filtered. Full table: `docs/PRIVACY.md`.
 - Leak check: on adversarial text it hadn't seen, it caught about two thirds on first pass. On the web page it's a second line of defence; group text comes only from place names and fixed labels.
 - Venues: 21 near campus, many with estimates; this session couldn't open venue sites.
-- Tests: `npm test` (unit, parity, red team, backend, agent, relay, Mac transport) and `npm run e2e` (a headless walk of every flow at phone size, about 50 checks). 92 unit and integration tests. All green at the last push, on a mock backend and in sample mode.
+- Tests: `npm test` (unit, parity, red team, backend, agent, relay, Mac transport) and `npm run e2e` (a headless walk of every flow at phone size, about 50 checks). 99 unit and integration tests. All green at the last push, on a mock backend and in sample mode.
 
 ## For the next projects
 
