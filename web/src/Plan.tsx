@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { MAX_CUSTOM_VENUES } from "../../src/core/engine";
 import { makeIcs } from "../../src/core/ics";
 import { newKey } from "../../src/core/keys";
@@ -81,6 +81,13 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e) setMode("saved"); }, (e) => setError(errorText(e)));
   }, [be, p.memberKey]);
 
+  // Move focus to the new section's heading when the mode changes (start, save, edit, cancel, delete), not on first load.
+  const firstMode = useRef(true);
+  useEffect(() => {
+    if (firstMode.current) { firstMode.current = false; return; }
+    document.getElementById(mode === "saved" ? "mine-h" : mode === "form" ? "form-h" : "intro-h")?.focus();
+  }, [mode]);
+
   if (entry === undefined) return <Spinner label="Opening your answers…" />;
 
   const save = async (e: Entry) => {
@@ -133,7 +140,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   if (mode === "saved" && entry) {
     return (
       <section class="card mine" aria-labelledby="mine-h">
-        <h2 id="mine-h">Your answers are saved</h2>
+        <h2 id="mine-h" tabIndex={-1}>Your answers are saved</h2>
         {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
         {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. If it matters, tell the group directly.</Notice>}
         <p class="small">Only you can see or change them, from this phone or your private link.</p>
@@ -176,7 +183,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   if (mode === "intro" || mode === "later") {
     return (
       <section class="card intro" aria-labelledby="intro-h">
-        <h2 id="intro-h">{p.isOrganiser ? "Now add your own answers" : "Answer privately"}</h2>
+        <h2 id="intro-h" tabIndex={-1}>{p.isOrganiser ? "Now add your own answers" : "Answer privately"}</h2>
         {two ? (
           <p class="lead">
             {p.isOrganiser
@@ -207,7 +214,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
 
   return (
     <section class="card" aria-labelledby="form-h">
-      <h2 id="form-h">Your answers</h2>
+      <h2 id="form-h" tabIndex={-1}>Your answers</h2>
       <p class="small">Only you see this. Every part is optional.</p>
       {error && <Notice tone="warn">{error}</Notice>}
       <MemberForm view={view} initial={entry} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
@@ -416,7 +423,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         <p class="eyebrow">The plan</p>
         <h2 id="final-h">{o?.name ?? "Place to be decided"}</h2>
         <p class="when">{f.window_label ?? "Pick a time in the chat."}</p>
-        {o && <p>{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer">Map</a></p>}
+        {o && <p>{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></p>}
         {o?.hours_label && <p class="small">{o.hours_label}</p>}
         {ics && (
           <div class="row">
@@ -448,19 +455,19 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         <ol class="options">
           {view.options.map((o) => (
             <li key={o.id} class={`option${myVote === o.id ? " voted" : ""}`}>
-              <div class="oname">{o.name}</div>
-              <div class="small">{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer">Map</a></div>
+              <h3 class="oname">{o.name}</h3>
+              <div class="small">{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></div>
               <div class="tags">
                 <span>{o.price_label}</span>
                 <span>{o.walk_label}</span>
                 {o.hours_label && <span>{o.hours_label}</span>}
               </div>
               <div class="row">
-                <button class={`btn${myVote === o.id ? " primary" : ""}`} disabled={!!busy} aria-pressed={myVote === o.id} onClick={() => vote(o)}>
+                <button class={`btn${myVote === o.id ? " primary" : ""}`} disabled={!!busy} aria-pressed={myVote === o.id} aria-label={myVote === o.id ? `Your vote: ${o.name}` : `Vote for ${o.name}`} onClick={() => vote(o)}>
                   {myVote === o.id ? "Your vote" : "Vote"}
                 </button>
                 <span class="votes">{view.votes[o.id] ?? 0} {view.votes[o.id] === 1 ? "vote" : "votes"}</span>
-                {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} onClick={() => setConfirmLock(o.id)}>Lock this place…</button>}
+                {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} aria-label={`Lock ${o.name} as the plan`} onClick={() => setConfirmLock(o.id)}>Lock this place…</button>}
               </div>
               {confirmLock === o.id && (
                 <div class="confirm">

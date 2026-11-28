@@ -42,7 +42,13 @@ function App() {
   const [route, setRoute] = useState<Route>(parse);
   const [be, setBe] = useState<Backend | null>(null);
   useEffect(() => {
-    const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
+    // Each screen gets its own title, and focus moves to the new content, so screen readers announce the change.
+    const titles: Record<Route["name"], string> = { home: "Defuse: plan the meetup, keep the awkward part private", new: "Start a plan · Defuse", plan: "Plan · Defuse",
+      claim: "Private link · Defuse", sample: "Sample run · Defuse", sim: "Group-chat simulator · Defuse", about: "Privacy · Defuse", bad: "Link not complete · Defuse" };
+    document.title = titles[route.name];
+  }, [route.name]);
+  useEffect(() => {
+    const on = () => { setRoute(parse()); window.scrollTo(0, 0); requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true })); };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
@@ -50,7 +56,7 @@ function App() {
 
   return (
     <>
-      <a class="skip" href="#main">Skip to content</a>
+      <button class="skip" onClick={() => document.getElementById("main")?.focus()}>Skip to content</button>
       <nav class="top">
         <a class="brand" href="#/">defuse<span>.</span></a>
         <a href="#/about">Privacy</a>
@@ -65,7 +71,7 @@ function App() {
           This copy of Defuse has no server yet, so plans only open on the phone that made them.
         </div>
       )}
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         {route.name === "home" && <Landing />}
         {route.name === "about" && <About />}
         {route.name === "sample" && <SamplePage />}

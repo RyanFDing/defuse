@@ -143,10 +143,10 @@ export function SimPage() {
         <button class="btn quiet" disabled={playing} onClick={() => skip(10 * 60_000, "Ten minutes later")}>Skip 10 minutes</button>
         <button class="btn quiet" disabled={playing} onClick={() => location.reload()}>Start over</button>
       </div>
-      <div class="tabs simtabs" role="tablist" aria-label="Which thread">
-        <button role="tab" aria-selected={view === "group"} class={`tab${view === "group" ? " on" : ""}`} onClick={() => setView("group")}>Group chat</button>
+      <div class="tabs simtabs" role="group" aria-label="Which thread">
+        <button aria-pressed={view === "group"} class={`tab${view === "group" ? " on" : ""}`} onClick={() => setView("group")}>Group chat</button>
         {PEOPLE.map((p) => (
-          <button key={p.handle} role="tab" aria-selected={view === "private" && privateOf === p.handle} class={`tab${view === "private" && privateOf === p.handle ? " on" : ""}`} onClick={() => { setPrivateOf(p.handle); setView("private"); }}>
+          <button key={p.handle} aria-pressed={view === "private" && privateOf === p.handle} class={`tab${view === "private" && privateOf === p.handle ? " on" : ""}`} onClick={() => { setPrivateOf(p.handle); setView("private"); }}>
             {p.name} ↔ Defuse
           </button>
         ))}

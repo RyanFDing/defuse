@@ -37,15 +37,15 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(!(await page.getByText("Answer privately").count()), "group view has no answer form");
   await shot(page, "sample-group");
   for (const tab of ["Alex, privately", "Blake, privately", "Casey, privately", "Alex as organiser"]) {
-    await page.getByRole("tab", { name: tab }).click();
+    await page.getByRole("button", { name: tab }).click();
     await page.getByText(/Your answers are saved|You're the organiser/).first().waitFor();
     await noHScroll(page, tab);
   }
-  await page.getByRole("tab", { name: "Blake, privately" }).click();
+  await page.getByRole("button", { name: "Blake, privately" }).click();
   await page.getByRole("button", { name: "Edit" }).click();
   ok(await page.getByRole("button", { name: "Up to $10" }).getAttribute("aria-pressed") === "true", "Blake's private view shows Blake's own answer");
   await shot(page, "sample-private");
-  await page.getByRole("tab", { name: "What the group sees" }).click();
+  await page.getByRole("button", { name: "What the group sees" }).click();
   await page.getByRole("button", { name: "They answer, then Alex taps Update places" }).click();
   await page.getByText("Alex tapped Update places").waitFor();
   const after = await page.locator(".oname").allTextContents();
@@ -131,7 +131,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByText("Places that work for everyone").waitFor();
   await page.getByRole("button", { name: "Vote" }).first().click();
   await page.getByText("1 vote", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Lock this place…" }).first().click();
+  await page.getByRole("button", { name: /^Lock .+ as the plan$/ }).first().click();
   await page.getByRole("button", { name: "Lock it" }).click();
   await page.getByText("The plan", { exact: true }).waitFor();
   await shot(page, "final");
@@ -154,7 +154,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("button", { name: "Play the sample conversation" }).click();
   await page.getByRole("button", { name: "Play the sample conversation" }).waitFor();
   await page.waitForFunction(() => !document.querySelector(".sim button.primary")?.textContent?.includes("Playing"), null, { timeout: 60000 });
-  await page.getByRole("tab", { name: "Group chat" }).click();
+  await page.getByRole("button", { name: "Group chat" }).click();
   const group = (await page.locator(".phone.active .bubble").allTextContents()).join("\n");
   ok(/Hi, I'm Defuse, a bot\./.test(group), "sim: group intro");
   ok(/1\) /.test(group), "sim: places posted in the group");
@@ -163,11 +163,11 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(!/peanut|\bnuts?\b|vegetarian|dairy|\$10|\$15|\$20|walk more/i.test(group.replace(/These fit the answers I have\. Check menus for allergies\. \$ means under \$12 each, \$\$ under \$20\./g, "")), "sim: nothing private in the group thread");
   await noHScroll(page, "sim");
   await shot(page, "sim-group");
-  await page.getByRole("tab", { name: "Blake ↔ Defuse" }).click();
+  await page.getByRole("button", { name: "Blake ↔ Defuse" }).click();
   const blake = (await page.locator(".phone.active .bubble").allTextContents()).join("\n");
   ok(/Hi Blake, it's Defuse, the bot/.test(blake) && /peanut/.test(blake), "sim: Blake's private thread shows only Blake's answers");
   await shot(page, "sim-private");
-  await page.getByRole("tab", { name: "Group chat" }).click();
+  await page.getByRole("button", { name: "Group chat" }).click();
   const link = page.locator(".phone.active .linkcard").first();
   await link.click();
   await page.getByText("The plan", { exact: true }).waitFor();
@@ -181,6 +181,12 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.goto(base + "#/g/not-a-key");
   await page.getByText("That link doesn't look complete").waitFor();
   ok(true, "broken link message");
+  // Keyboard: the skip link moves focus to the content without changing the route (A11Y-REVIEW B1); each route has its own title.
+  await page.goto(base + "#/about");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  ok(await page.evaluate(() => document.activeElement?.id === "main" && location.hash === "#/about"), "skip link focuses the content and keeps the route");
+  ok((await page.title()).startsWith("Privacy"), "route-specific page title");
   // A made-up private link is refused and nothing is kept (SECURITY-REVIEW B1).
   await page.goto(base + "#/sample");
   await page.getByText("Places that work for everyone").waitFor();

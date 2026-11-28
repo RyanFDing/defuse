@@ -37,9 +37,9 @@ export function SamplePage() {
       <div class="banner strong" role="note">
         Sample run with a fictional group. Alex, Blake, Casey and Drew are made up, and so are their answers. Prices and walk times are estimates.
       </div>
-      <div class="tabs" role="tablist" aria-label="Whose screen">
+      <div class="tabs" role="group" aria-label="Whose screen">
         {tabs.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={tab === t} class={`tab${tab === t ? " on" : ""}`} onClick={() => setTab(t)}>{label}</button>
+          <button key={t} aria-pressed={tab === t} class={`tab${tab === t ? " on" : ""}`} onClick={() => setTab(t)}>{label}</button>
         ))}
       </div>
       {person && (
