@@ -10,7 +10,7 @@ export function Landing() {
     <div class="landing">
       <div class="lcol">
       <section class="hero">
-        <h1>Plan the meetup. Keep the awkward part private.</h1>
+        <h1>Plan the meetup. Keep the awkward part out of the group chat.</h1>
         <p class="lead">One link for your group chat. Everyone adds their free times and anything to plan around: budget, food, distance. The group only sees places that work for everyone.</p>
         <div class="stack">
           <a class="btn primary big" href="#/new">Start a plan</a>

@@ -84,8 +84,8 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await shot(page, "member-intro");
   await fillAnswers(page, { 1: ["$15 or less"], 2: ["Shellfish"] });
   ok(true, "member answers one question at a time");
-  await page.getByText("may not include your answers yet").waitFor();
-  ok(true, "late answer gets the 'may not include your answers yet' confirmation");
+  await page.getByText("may still show places that don't fit your answers").waitFor();
+  ok(true, "late answer gets the may-still-show confirmation");
   await page.getByRole("button", { name: "Vote" }).first().click();
   await page.getByRole("button", { name: "Your vote" }).waitFor();
   ok(true, "member can vote");
@@ -105,7 +105,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("button", { name: "Make the link" }).click();
   await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
   await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
-  ok(!(await page.getByRole("button", { name: "Use my answers from last time" }).count()), "nothing to reuse before anything was remembered");
+  ok(!(await page.getByRole("button", { name: "Use my budget, food and distance from last time" }).count()), "nothing to reuse before anything was remembered");
   for (let i = 0; i < 3; i++) { if (i === 1) await page.getByRole("button", { name: "$15 or less", exact: true }).click(); await page.getByRole("button", { name: /^(Next|Skip)$/ }).click(); }
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save my answers" }).click();
@@ -116,7 +116,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("button", { name: "Make the link" }).click();
   await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
   await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
-  await page.getByRole("button", { name: "Use my answers from last time" }).click();
+  await page.getByRole("button", { name: "Use my budget, food and distance from last time" }).click();
   ok(await page.getByRole("button", { name: "$15 or less" }).getAttribute("aria-pressed") === "true", "last time's answers prefill the next plan");
   await ctx.close();
 }

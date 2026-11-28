@@ -4,9 +4,9 @@ export function About() {
   return (
     <article class="card prose">
       <h1>How Defuse keeps answers private</h1>
-      <p class="lead">Each person answers on their own phone. The group page only ever shows places that work for everyone, a vote, and the final plan.</p>
+      <p class="lead">The group can't see your answers. Whoever runs Defuse can. The group page only ever shows places that work for everyone, a vote, and the final plan.</p>
 
-      <h2>Who sees what</h2>
+      <h2>Who can see your answers</h2>
       <div class="tablewrap">
         <table class="who">
           <thead>
@@ -16,7 +16,7 @@ export function About() {
             <tr><th scope="row">You</th><td data-label="Your answers">Yes, and you can change or delete them</td><td data-label="The places">Yes</td><td data-label="Votes">Your own, and which place leads</td></tr>
             <tr><th scope="row">The group</th><td data-label="Your answers">No</td><td data-label="The places">Yes: only places that work for everyone, never why</td><td data-label="Votes">Which place leads, no counts</td></tr>
             <tr><th scope="row">The organiser</th><td data-label="Your answers">No. Only how many have answered</td><td data-label="The places">Yes</td><td data-label="Votes">The counts</td></tr>
-            <tr><th scope="row">Whoever runs this copy</th><td data-label="Your answers">Yes, in the database. Nothing is encrypted so that only you can read it</td><td data-label="The places">Yes</td><td data-label="Votes">Yes</td></tr>
+            <tr><th scope="row">Whoever runs Defuse</th><td data-label="Your answers">Yes. Stored as plain data, not locked so only you can read it</td><td data-label="The places">Yes</td><td data-label="Votes">Yes</td></tr>
           </tbody>
         </table>
       </div>

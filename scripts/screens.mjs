@@ -11,6 +11,10 @@ const browser = await chromium.launch();
 
 for (const [tag, viewport] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 800 }]]) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: tag === "phone" ? 2 : 1, colorScheme: "light" });
+  // Shoot what the live site shows: hide only the "no server" banner a sample-mode build adds (the sample page's own label stays).
+  await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => {
+    const st = document.createElement("style"); st.textContent = ".banner:not(.strong) { display: none !important; }"; document.head.append(st);
+  }));
   const page = await ctx.newPage();
   const snap = async (name) => { await page.waitForTimeout(300); await page.screenshot({ path: `${out}${tag}-${name}.png` }); };
   await page.goto(base); await page.getByRole("heading", { name: /Plan the meetup/ }).waitFor(); await snap("01-landing");

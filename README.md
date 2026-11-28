@@ -1,7 +1,7 @@
 <h1 align="center">defuse.</h1>
 
 <p align="center">
-  <b>Plan the meetup. Keep the awkward part private.</b><br>
+  <b>Plan the meetup. Keep the awkward part out of the group chat.</b><br>
   One link for your group chat. Everyone says privately what to plan around: budget, food, time.<br>
   The group only sees places that work for everyone. Nobody has to announce their budget or the foods they skip.<br>
   <i>If an allergy is serious, still tell the group or the restaurant: Defuse can only filter what you tell it.</i>

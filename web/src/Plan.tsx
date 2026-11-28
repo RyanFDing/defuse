@@ -154,7 +154,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
       <section class="card mine" aria-labelledby="mine-h">
         <h2 id="mine-h" tabIndex={-1}>Your answers are saved</h2>
         {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
-        {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. You never have to vote for a place that doesn't suit you, and for a serious allergy, check the menu.</Notice>}
+        {justSaved === "voting" && <Notice tone="warn">Saved. The list below may still show places that don't fit your answers. They count the next time {org} updates the places. You never have to vote for a place that doesn't suit you, and for a serious allergy, check the menu.</Notice>}
         <p class="small">The group can't see them. You can see or change them from this phone or your private link.</p>
         {view.status === "voting" && !justSaved && counted !== null && (
           <p class="small">{counted ? "The places on the page include your answers." : "The places on the page don't include your latest answers yet."}</p>
@@ -390,7 +390,7 @@ function AddPlace(p: { be: Backend; organiserKey: string; left: number }) {
         <label class="field"><span>Address</span><input maxLength={100} value={address} onInput={(e) => setAddress((e.target as HTMLInputElement).value)} /></label>
         <label class="field"><span>Typical price per person in $ (leave empty if you don't know)</span><input inputMode="decimal" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>
         <label class="field"><span>What they serve (comma-separated)</span><input maxLength={200} value={serves} placeholder="e.g. coffee, sandwiches" onInput={(e) => setServes((e.target as HTMLInputElement).value)} /></label>
-        <p class="small">A place with no price won't be shown if anyone set a spending limit. Places are checked when you show options. {p.left} left.</p>
+        <p class="small">Add a typical price if you know it, so Defuse can check the place against everyone's answers. Places are checked when you show options. {p.left} left.</p>
         <button class="btn" disabled={busy || !name.trim()}>{busy ? "Adding…" : "Add place"}</button>
         {msg && <p class="small" role="status">{msg}</p>}
       </form>
@@ -464,7 +464,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
             <a class="btn quiet" href={gcal!} target="_blank" rel="noopener noreferrer">Google Calendar</a>
           </div>
         )}
-        <a class="btn outline next" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Plan the next one</a>
+        <a class="btn outline next" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}${p.organiserKey ? `&name=${encodeURIComponent(org)}` : ""}`}>Plan the next one</a>
       </section>
     );
   }

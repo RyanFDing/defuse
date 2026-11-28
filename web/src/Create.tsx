@@ -8,7 +8,7 @@ import { Chip, Notice } from "./ui";
 
 export function Create({ be, params }: { be: Backend; params: URLSearchParams }) {
   const [title, setTitle] = useState(params.get("title") ?? "");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(params.get("name") ?? "");
   const [size, setSize] = useState(Math.min(MAX_SIZE, Math.max(MIN_SIZE, Number(params.get("size")) || 4)));
   // Six days: plans delete themselves 7 days after they're made, so a later day could vanish before it happens (PRO-BAR M4).
   const nextDays = Array.from({ length: 6 }, (_, i) => isoDay(i));
@@ -19,8 +19,9 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // A fourth tap swaps out the earliest pick instead of doing nothing (PSYCH-PROBAR-2 #9).
   const toggleDay = (d: string) =>
-    setDays(days.includes(d) ? days.filter((x) => x !== d) : days.length >= 3 ? days : [...days, d].sort());
+    setDays(days.includes(d) ? days.filter((x) => x !== d) : [...(days.length >= 3 ? days.slice(1) : days), d].sort());
 
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -39,7 +40,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
 
   const hours = Array.from({ length: 19 }, (_, i) => i + 6);
   const chipDay = (d: string, i: number) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : dayLabel(d));
-  const summary = [days.map((d) => dayLabel(d).split(",")[0]).join(", ") || "No days yet", `${len} h`, `${size} people`].join(" · ");
+  const summary = [days.map((d) => { const i = nextDays.indexOf(d); return i < 2 ? chipDay(d, i) : dayLabel(d).split(",")[0]; }).join(", ") || "No days yet", `${len} h`, `${size} people`].join(" · ");
   return (
     <form class="create" onSubmit={submit}>
       <h1 class="sr-only">Start a plan</h1>
@@ -47,7 +48,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
       <section class="card invite" aria-label="The plan">
         <label class="field">
           <span>What's it for?</span>
-          <input class="title-input" required maxLength={80} value={title} placeholder="CS 61B study session" onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
+          <input class="title-input" onFocus={(e) => (e.target as HTMLInputElement).select()} required maxLength={80} value={title} placeholder="CS 61B study session" onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
         </label>
         <label class="field">
           <span>Your first name</span>
@@ -62,7 +63,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
           <div class="chips" role="group" aria-labelledby="days-l">
             {nextDays.map((d, i) => <Chip key={d} on={days.includes(d)} onClick={() => toggleDay(d)} label={dayLabel(d)}>{chipDay(d, i)}</Chip>)}
           </div>
-          <span class="hint">The next six days only: plans delete themselves 7 days after they're made.</span>
+          <span class="hint">Three days is the most; tapping a fourth swaps out the earliest. The next six days only: plans delete themselves 7 days after they're made.</span>
         </div>
         <div class="field">
           <span id="len-l">How long?</span>

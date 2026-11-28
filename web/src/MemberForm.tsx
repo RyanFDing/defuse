@@ -45,7 +45,9 @@ export function MemberForm(p: {
   const [note, setNote] = useState(init.note ?? "");
   const [step, setStep] = useState(0);
   const last = p.initial ? null : lastAnswers();
-  const [remember, setRemember] = useState(!!lastAnswers());
+  const wasKept = !!lastAnswers();
+  const [remember, setRemember] = useState(wasKept);
+  const [filled, setFilled] = useState(false);
   const useLast = () => {
     if (!last) return;
     if (last.budget !== undefined) setBudget(last.budget as Budget);
@@ -84,7 +86,7 @@ export function MemberForm(p: {
   // One question per screen, written as a sentence; free times first so the money step doesn't stand out (PRO-BAR gap 6, M3).
   const steps = [
     { title: "I'm free", skip: "Skip if any time works for you." },
-    { title: "Per person, I'd rather keep it to", skip: "Skip means any price is fine for you. The group doesn't see what you pick." },
+    { title: "Per person, I'd rather keep it to", skip: `Skip means any price is fine for you. The group doesn't see what you pick${p.smallGroup ? ", but with 3 or fewer of you they may guess from the places that show up" : ""}.` },
     { title: "I can't or won't eat", skip: "Skip means there's nothing to filter for." },
     { title: "From campus, I'll walk up to", skip: "Skip means any distance." },
   ]; // no free-text note step: the one free-text field the operator could read, and it stretched "about a minute" (PSYCH-PROBAR-1 #5)
@@ -95,7 +97,7 @@ export function MemberForm(p: {
   return (
     <form class="form steps" onSubmit={submit}>
       {last && step === 0 && (
-        <button type="button" class="btn quiet" onClick={() => { useLast(); setStep(1); }}>Use my answers from last time</button>
+        <button type="button" class="btn quiet" onClick={() => { useLast(); setFilled(true); setStep(1); }}>Use my budget, food and distance from last time</button>
       )}
       <div class="progress" aria-hidden="true">{steps.map((_, i) => <span key={i} class={i === step ? "on" : i < step ? "done" : ""} />)}</div>
       <fieldset>
@@ -119,6 +121,7 @@ export function MemberForm(p: {
             ))}
           </div>
         )}
+        {step === 1 && filled && <p class="hint">Filled in from last time. Change anything you like.</p>}
         {step === 1 && budget === 0 && <p class="hint strong">With Free, every place shown is free, so the group may guess someone picked it.</p>}
         {step === 2 && (
           <>
@@ -147,7 +150,7 @@ export function MemberForm(p: {
       {lastStep && (
         <label class="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember((e.target as HTMLInputElement).checked)} />
-          <span>Remember these on this phone for next time (not your times). Anyone using this phone could see them.</span>
+          <span>Keep my budget, food and distance on this phone for next time (not my times). Anyone who uses this phone could see them.{wasKept && " Ticked because you kept them last time."}</span>
         </label>
       )}
       <div class="actions">

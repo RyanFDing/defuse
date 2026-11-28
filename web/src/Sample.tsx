@@ -71,11 +71,11 @@ export function SamplePage() {
           {!joined ? (
             <div class="card">
               <p class="eyebrow">Later that day</p>
-              <p>Two people add or change their answers privately. Alex taps Update places, and the list changes at the next full hour, so when it changes doesn't follow anyone's answer.</p>
+              <p>Later, Alex updates the places. The list changes at the next full hour.</p>
               <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "Skip ahead to the hour"}</button>
             </div>
           ) : (
-            <Notice tone="ok">The list changed on the hour. The page doesn't say who changed an answer, what it was, or why a place came or went. In a group this small, people can sometimes still guess.</Notice>
+            <Notice tone="ok">The list changed on the hour. The page doesn't say why a place came or went. In a group this small, people can sometimes still guess.</Notice>
           )}
         </>
       )}
