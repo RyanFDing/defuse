@@ -183,6 +183,8 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(true, "broken link message");
   // Keyboard: the skip link moves focus to the content without changing the route (A11Y-REVIEW B1); each route has its own title.
   await page.goto(base + "#/about");
+  await page.reload();
+  await page.getByText("How Defuse keeps answers private").waitFor();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   ok(await page.evaluate(() => document.activeElement?.id === "main" && location.hash === "#/about"), "skip link focuses the content and keeps the route");

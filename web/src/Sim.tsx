@@ -190,7 +190,7 @@ function Phone(p: { title: string; sub: string; bubbles: Bubble[]; me: string; a
             <div key={b.id} class={`msg ${b.from === "defuse" ? "bot" : mine ? "mine" : "them"}`}>
               {!mine && <span class="who">{nameOf(b.from)}</span>}
               <div class="bubble">
-                {isLink ? <a href={b.text} class="linkcard">{b.text.replace(/^https?:\/\//, "").slice(0, 60)}<small>Open the plan: place, time, calendar file</small></a> : b.text}
+                {isLink ? <a href={b.text} class="linkcard">{b.text.replace(/^https?:\/\/[^/]+\//, "").slice(0, 60)}<small>Open the plan: place, time, calendar file</small></a> : b.text}
                 {b.reactions.length > 0 && <span class="reactions" aria-label="Reactions">{b.reactions.join("")}</span>}
               </div>
               {b.ref && p.onReact && <button class="react" onClick={() => p.onReact!(b)} aria-label={`React 👍 to option`}>👍</button>}
