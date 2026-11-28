@@ -1,0 +1,438 @@
+import { useCallback, useEffect, useState } from "preact/hooks";
+import { MAX_CUSTOM_VENUES } from "../../src/core/engine";
+import { makeIcs } from "../../src/core/ics";
+import { newKey } from "../../src/core/keys";
+import type { Entry } from "../../src/core/pool";
+import type { GroupView, OrganiserView } from "../../src/core/service";
+import type { PublicOption } from "../../src/core/venues";
+import { errorText, type Backend } from "./backend";
+import { forget, keysFor, saveKeys } from "./device";
+import { MemberForm } from "./MemberForm";
+import { CopyButton, Notice, Spinner } from "./ui";
+import { download, link } from "./util";
+
+export interface PlanProps {
+  be: Backend;
+  groupKey: string;
+  /** Sample run: fixed keys instead of this phone's, and which part of the page to show. */
+  as?: { viewer: "group" | "member" | "organiser"; memberKey?: string; organiserKey?: string };
+  onAfterDelete?: () => void;
+}
+
+export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
+  const [view, setView] = useState<GroupView | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState("");
+  const [tick, bump] = useState(0);
+  const device = as ? { memberKey: as.memberKey, organiserKey: as.organiserKey } : keysFor(groupKey);
+
+  useEffect(() => {
+    setView(undefined);
+    return be.watchGroup(groupKey, (v) => { setView(v); setLoadError(""); }, (e) => setLoadError(errorText(e)));
+  }, [be, groupKey]);
+
+  if (loadError && view === undefined) return <Notice tone="warn">{loadError}</Notice>;
+  if (view === undefined) return <Spinner label="Opening the plan…" />;
+  if (view === null)
+    return (
+      <section class="card">
+        <h1>This plan has ended</h1>
+        <p>Plans delete themselves 7 days after they're made, or when the organiser deletes them. The link may also be incomplete: check you copied all of it.</p>
+        <a class="btn primary" href="#/new">Start a new plan</a>
+      </section>
+    );
+
+  const showMember = !as || as.viewer !== "group";
+  const isOrganiser = !!device.organiserKey && (!as || as.viewer === "organiser");
+  return (
+    <div class="plan">
+      <header class="planhead">
+        <p class="eyebrow">{view.organiser_name} started a plan</p>
+        <h1>{view.title}</h1>
+        <p class="sub">Near UC Berkeley campus · {view.size} people</p>
+      </header>
+      {loadError && <Notice tone="warn">{loadError} Showing what we had.</Notice>}
+      {isOrganiser && <OrganiserPanel tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
+      {showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
+      <Results be={be} groupKey={groupKey} view={view} memberKey={showMember ? device.memberKey : undefined} organiserKey={isOrganiser ? device.organiserKey : undefined} />
+      <p class="footnote">Before anything goes to the group, we check it doesn't include anyone's private answers. <a href="#/about">How Defuse keeps answers private</a></p>
+    </div>
+  );
+}
+
+// ---------------- member ----------------
+
+function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; memberKey?: string; isOrganiser: boolean; sample: boolean; onKey: (k: string) => void; onChanged: () => void }) {
+  const { view, be } = p;
+  const [entry, setEntry] = useState<Entry | null | undefined>(p.memberKey ? undefined : null);
+  const [mode, setMode] = useState<"intro" | "later" | "form" | "saved">("intro");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [justSaved, setJustSaved] = useState<"" | "collecting" | "voting">("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const org = view.organiser_name;
+
+  useEffect(() => {
+    if (!p.memberKey) return;
+    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e) setMode("saved"); }, (e) => setError(errorText(e)));
+  }, [be, p.memberKey]);
+
+  if (entry === undefined) return <Spinner label="Opening your answers…" />;
+
+  const save = async (e: Entry) => {
+    setSaving(true);
+    setError("");
+    const key = p.memberKey ?? newKey();
+    try {
+      const r = await be.saveEntry({ groupKey: p.groupKey, memberKey: key, entry: e });
+      if (!p.memberKey) p.onKey(key);
+      setEntry(e);
+      setMode("saved");
+      setJustSaved(r.status === "voting" ? "voting" : "collecting");
+      p.onChanged();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const del = async () => {
+    if (!p.memberKey) return;
+    setSaving(true);
+    try {
+      await be.deleteEntry(p.memberKey);
+      setEntry(null);
+      setMode("intro");
+      setConfirmDelete(false);
+      setJustSaved("");
+      p.onChanged();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (view.status === "final" && !entry) {
+    return (
+      <section class="card">
+        <p>{org} has locked the plan. If something doesn't work for you, tell the group.</p>
+      </section>
+    );
+  }
+
+  if (mode === "saved" && entry) {
+    return (
+      <section class="card mine" aria-labelledby="mine-h">
+        <h2 id="mine-h">Your answers are saved</h2>
+        {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
+        {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. If it matters, tell the group directly.</Notice>}
+        <p class="small">Only you can see or change them, from this phone or your private link.</p>
+        {view.status !== "final" && (
+          <div class="row">
+            <button class="btn" onClick={() => { setMode("form"); setJustSaved(""); }}>Edit</button>
+            {!confirmDelete && <button class="btn quiet" onClick={() => setConfirmDelete(true)}>Delete my answers</button>}
+          </div>
+        )}
+        {confirmDelete && (
+          <div class="confirm">
+            <p>Delete your answers? The places on the page won't change until {org} updates them.</p>
+            <div class="row">
+              <button class="btn danger" disabled={saving} onClick={del}>Delete</button>
+              <button class="btn quiet" onClick={() => setConfirmDelete(false)}>Keep them</button>
+            </div>
+          </div>
+        )}
+        {p.memberKey && !p.sample && !p.isOrganiser && (
+          <details class="more">
+            <summary>Your private link</summary>
+            <p class="small">Anyone with it can read and change your answers. Don't send it to the group.</p>
+            <CopyButton kind="quiet" text={link(`/me/${p.groupKey}.${p.memberKey}`)}>Copy my private link</CopyButton>
+          </details>
+        )}
+        {error && <Notice tone="warn">{error}</Notice>}
+      </section>
+    );
+  }
+
+  const two = view.size === 2;
+  const three = view.size === 3;
+  if (mode === "intro" || mode === "later") {
+    return (
+      <section class="card intro" aria-labelledby="intro-h">
+        <h2 id="intro-h">{p.isOrganiser ? "Now add your own answers" : "Answer privately"}</h2>
+        {two ? (
+          <p class="lead">
+            {p.isOrganiser
+              ? "With just two of you, the places on the page may hint at the other person's answers, and yours. You can answer anyway, skip anything, or just tell each other."
+              : `With just two of you, ${org} may be able to guess your answers from which places show up. You can answer anyway, skip anything, or just tell each other.`}
+          </p>
+        ) : (
+          <p class="lead">{p.isOrganiser ? "Nobody in the group sees what you type." : `Nobody in the group sees what you type, not even ${org}.`}</p>
+        )}
+        {!two && (
+          <p>
+            The group only sees places that work for everyone. No names, no numbers.
+            {three && " With only three of you, someone could sometimes guess an answer from which places show up."}
+          </p>
+        )}
+        <div class="row">
+          <button class="btn primary big" onClick={() => setMode("form")}>Start (about a minute)</button>
+          {mode === "intro" && !p.isOrganiser && <button class="btn quiet" onClick={() => setMode("later")}>Not now</button>}
+        </div>
+        {mode === "later" && <p class="small">No problem. This link keeps working until the plan ends.</p>}
+        <p class="small">No account. This plan deletes itself after 7 days. You can delete your answers any time. The site's operator can read answers. <a href="#/about">See About.</a></p>
+      </section>
+    );
+  }
+
+  return (
+    <section class="card" aria-labelledby="form-h">
+      <h2 id="form-h">Your answers</h2>
+      <p class="small">Only you see this. Every part is optional.</p>
+      {error && <Notice tone="warn">{error}</Notice>}
+      <MemberForm view={view} initial={entry} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
+    </section>
+  );
+}
+
+// ---------------- organiser ----------------
+
+function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organiserKey: string; memberKey?: string; view: GroupView; sample: boolean; onDeleted: () => void }) {
+  const { be, view } = p;
+  const [ov, setOv] = useState<OrganiserView | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "info" | "warn" | "ok"; text: string } | null>(null);
+  const [confirmFew, setConfirmFew] = useState<number | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const groupLink = link(`/g/${p.groupKey}`);
+
+  // Read on page load and after each action, not live (AUDIT M4).
+  const refresh = useCallback(() => be.organiserView(p.organiserKey).then(setOv, (e) => setMsg({ tone: "warn", text: errorText(e) })), [be, p.organiserKey]);
+  useEffect(() => { refresh(); }, [refresh, view.round, view.status, p.tick]);
+
+  if (ov === undefined) return <Spinner label="Opening your organiser view…" />;
+  if (ov === null) return null;
+
+  const show = async (force = false) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await be.showOptions({ organiserKey: p.organiserKey, confirmFew: force });
+      if (r.ok) { setConfirmFew(null); await refresh(); }
+      else if ("needsConfirm" in r) setConfirmFew(r.needsConfirm);
+      else setMsg({ tone: "warn", text: r.error });
+    } catch (e) {
+      setMsg({ tone: "warn", text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const del = async () => {
+    setBusy(true);
+    try {
+      await be.deletePlan(p.organiserKey);
+      p.onDeleted();
+    } catch (e) {
+      setMsg({ tone: "warn", text: errorText(e) });
+      setBusy(false);
+    }
+  };
+
+  const nudge = `Still need a few answers for ${view.title}. Takes about a minute: ${groupLink}`;
+  return (
+    <section class="card organiser" aria-labelledby="org-h">
+      <h2 id="org-h">You're the organiser</h2>
+      {view.status === "collecting" && <p>Paste this link in your group chat. Everyone answers privately on their own phone.</p>}
+      <CopyButton text={groupLink} done="Copied. Paste it in the group chat.">Copy link for the group chat</CopyButton>
+      {p.sample && <p class="small">Sample mode: this link only works in this browser.</p>}
+
+      <div class="count">
+        <strong>{ov.answered} of {view.size} answered</strong>
+        <button class="btn quiet small" onClick={() => refresh()} disabled={busy}>Refresh</button>
+      </div>
+
+      {view.status === "collecting" && (
+        <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Show places to the group"}</button>
+      )}
+      {view.status === "voting" && ov.new_answers && (
+        <>
+          <p class="small">There are new or changed answers since you showed the places.</p>
+          <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Update places"}</button>
+        </>
+      )}
+      {view.status === "voting" && !ov.new_answers && <p class="small">When the group has voted, tap "Lock this place" on the winner.</p>}
+
+      {confirmFew !== null && (
+        <div class="confirm" role="alertdialog" aria-label="Few answers">
+          <p>Only {confirmFew} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway.</p>
+          <div class="row">
+            <button class="btn" disabled={busy} onClick={() => show(true)}>Show anyway</button>
+            <button class="btn quiet" onClick={() => setConfirmFew(null)}>Wait</button>
+          </div>
+        </div>
+      )}
+      {view.status === "voting" && view.empty && <Notice>Nothing on our list fits everyone. You can add a place you know, or pick a place in the chat.</Notice>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+
+      {view.status !== "final" && <AddPlace be={be} organiserKey={p.organiserKey} left={ov.custom_places_left} />}
+
+      {view.status === "final" && (
+        <a class="btn" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Plan again</a>
+      )}
+
+      <details class="more">
+        <summary>More</summary>
+        {view.status === "collecting" && <CopyButton kind="quiet" text={nudge}>Copy a nudge for the chat</CopyButton>}
+        {!p.sample && (
+          <>
+            <p class="small">Keep this to yourself. Anyone with it can change or delete your plan.</p>
+            <CopyButton kind="quiet" text={link(`/o/${p.groupKey}.${p.organiserKey}${p.memberKey ? "." + p.memberKey : ""}`)}>Copy my private link</CopyButton>
+          </>
+        )}
+        {!confirmDelete ? (
+          <button class="btn quiet danger-text" onClick={() => setConfirmDelete(true)}>Delete this plan</button>
+        ) : (
+          <div class="confirm">
+            <p>Delete the plan and everyone's answers now? This can't be undone.</p>
+            <div class="row">
+              <button class="btn danger" disabled={busy} onClick={del}>Delete everything</button>
+              <button class="btn quiet" onClick={() => setConfirmDelete(false)}>Keep it</button>
+            </div>
+          </div>
+        )}
+      </details>
+    </section>
+  );
+}
+
+function AddPlace(p: { be: Backend; organiserKey: string; left: number }) {
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [price, setPrice] = useState("");
+  const [serves, setServes] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (p.left <= 0) return <p class="small">You've added {MAX_CUSTOM_VENUES} places, the most a plan can have.</p>;
+  const add = async (e: Event) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const r = await p.be.addPlace({ organiserKey: p.organiserKey, place: { name, address, typical_usd: price === "" ? null : Number(price), serves: serves.split(",").map((s) => s.trim()).filter(Boolean) } });
+      setMsg(r.message);
+      setName(""); setAddress(""); setPrice(""); setServes("");
+    } catch (err) {
+      setMsg(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details class="more">
+      <summary>Add a place you know</summary>
+      <form class="form compact" onSubmit={add}>
+        <label class="field"><span>Name</span><input required maxLength={60} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label>
+        <label class="field"><span>Address</span><input maxLength={100} value={address} onInput={(e) => setAddress((e.target as HTMLInputElement).value)} /></label>
+        <label class="field"><span>Typical price per person in $ (leave empty if you don't know)</span><input inputMode="decimal" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>
+        <label class="field"><span>What they serve (comma-separated)</span><input maxLength={200} value={serves} placeholder="e.g. coffee, sandwiches" onInput={(e) => setServes((e.target as HTMLInputElement).value)} /></label>
+        <p class="small">A place with no price won't be shown if anyone set a spending limit. Places are checked when you show options. {p.left} left.</p>
+        <button class="btn" disabled={busy || !name.trim()}>{busy ? "Adding…" : "Add place"}</button>
+        {msg && <p class="small" role="status">{msg}</p>}
+      </form>
+    </details>
+  );
+}
+
+// ---------------- results (everyone) ----------------
+
+function Results(p: { be: Backend; groupKey: string; view: GroupView; memberKey?: string; organiserKey?: string }) {
+  const { view } = p;
+  const org = view.organiser_name;
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const myVoteKey = `defuse.vote.${p.groupKey}.${view.round}`;
+  const [myVote, setMyVote] = useState<string | null>(() => { try { return localStorage.getItem(myVoteKey); } catch { return null; } });
+  useEffect(() => { try { setMyVote(localStorage.getItem(myVoteKey)); } catch { setMyVote(null); } }, [myVoteKey]);
+
+  const vote = async (o: PublicOption) => {
+    if (!p.memberKey) { setErr("Answer first (you can skip everything), then vote."); return; }
+    setBusy(o.id); setErr("");
+    try {
+      await p.be.vote({ groupKey: p.groupKey, memberKey: p.memberKey, optionId: o.id });
+      setMyVote(o.id);
+      try { localStorage.setItem(myVoteKey, o.id); } catch { /* fine */ }
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
+  };
+  const lock = async (o: PublicOption) => {
+    if (!p.organiserKey) return;
+    setBusy(o.id); setErr("");
+    try { await p.be.lockPlan({ organiserKey: p.organiserKey, optionId: o.id }); } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
+  };
+
+  if (view.status === "final" && view.final) {
+    const f = view.final;
+    const o = f.option;
+    const w = f.window;
+    const ics = o && w ? makeIcs({ uid: `${p.groupKey.slice(0, 8)}-${view.round}`, title: view.title, location: `${o.name}, ${o.address}`, day: w.day, start: w.start, end: w.end }) : null;
+    const gcal = o && w ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(view.title)}&dates=${w.day.replace(/-/g, "")}T${String(w.start).padStart(2, "0")}0000/${w.day.replace(/-/g, "")}T${String(w.end % 24).padStart(2, "0")}0000&ctz=America/Los_Angeles&location=${encodeURIComponent(`${o.name}, ${o.address}`)}` : null;
+    return (
+      <section class="card final" aria-labelledby="final-h">
+        <p class="eyebrow">The plan</p>
+        <h2 id="final-h">{o?.name ?? "Place to be decided"}</h2>
+        <p class="when">{f.window_label ?? "Pick a time in the chat."}</p>
+        {o && <p>{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer">Map</a></p>}
+        {o?.hours_label && <p class="small">{o.hours_label}</p>}
+        {ics && (
+          <div class="row">
+            <button class="btn primary" onClick={() => download("defuse-plan.ics", ics, "text/calendar")}>Add to calendar</button>
+            <a class="btn quiet" href={gcal!} target="_blank" rel="noopener noreferrer">Google Calendar</a>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (view.status === "collecting") {
+    return (
+      <section class="card muted" aria-labelledby="places-h">
+        <h2 id="places-h">Places</h2>
+        <p>Places show up here when {org} is ready.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section class="card" aria-labelledby="places-h">
+      <h2 id="places-h">Places that work for everyone</h2>
+      {view.round > 1 && <Notice>{org} updated the places. Please vote again.</Notice>}
+      <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
+      {view.empty ? (
+        <p>No places match yet. {org} is sorting it out.</p>
+      ) : (
+        <ol class="options">
+          {view.options.map((o) => (
+            <li key={o.id} class={`option${myVote === o.id ? " voted" : ""}`}>
+              <div class="oname">{o.name}</div>
+              <div class="small">{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer">Map</a></div>
+              <div class="tags">
+                <span>{o.price_label}</span>
+                <span>{o.walk_label}</span>
+                {o.hours_label && <span>{o.hours_label}</span>}
+              </div>
+              <div class="row">
+                <button class={`btn${myVote === o.id ? " primary" : ""}`} disabled={!!busy} aria-pressed={myVote === o.id} onClick={() => vote(o)}>
+                  {myVote === o.id ? "Your vote" : "Vote"}
+                </button>
+                <span class="votes">{view.votes[o.id] ?? 0} {view.votes[o.id] === 1 ? "vote" : "votes"}</span>
+                {p.organiserKey && <button class="btn quiet" disabled={!!busy} onClick={() => lock(o)}>Lock this place</button>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {err && <Notice tone="warn">{err}</Notice>}
+      <p class="small">Prices and walk times marked "estimate" are not confirmed. Check before you go.</p>
+    </section>
+  );
+}

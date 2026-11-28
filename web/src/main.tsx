@@ -1,0 +1,83 @@
+import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import { KEY_RE } from "../../src/core/keys";
+import { About } from "./About";
+import { backend, CONVEX_URL, type Backend } from "./backend";
+import { Create } from "./Create";
+import { saveKeys } from "./device";
+import { Landing } from "./Landing";
+import { PlanPage } from "./Plan";
+import { SamplePage } from "./Sample";
+import { Spinner } from "./ui";
+import "./styles.css";
+
+type Route =
+  | { name: "home" } | { name: "new"; params: URLSearchParams } | { name: "plan"; groupKey: string }
+  | { name: "sample" } | { name: "about" } | { name: "bad" };
+
+/** Private links (#/me/…, #/o/…) store their keys on this phone, then the key is taken out of the address bar. */
+function parse(): Route {
+  const h = location.hash.replace(/^#/, "") || "/";
+  const [path, query = ""] = h.split("?");
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length === 0) return { name: "home" };
+  if (parts[0] === "new") return { name: "new", params: new URLSearchParams(query) };
+  if (parts[0] === "sample") return { name: "sample" };
+  if (parts[0] === "about") return { name: "about" };
+  if (parts[0] === "g" && KEY_RE.test(parts[1] ?? "")) return { name: "plan", groupKey: parts[1] };
+  if ((parts[0] === "me" || parts[0] === "o") && parts[1]) {
+    const [g, k, m] = parts[1].split(".");
+    if (KEY_RE.test(g) && KEY_RE.test(k) && (!m || KEY_RE.test(m))) {
+      saveKeys(g, parts[0] === "me" ? { memberKey: k } : { organiserKey: k, ...(m ? { memberKey: m } : {}) });
+      history.replaceState(null, "", `#/g/${g}`);
+      return { name: "plan", groupKey: g };
+    }
+  }
+  return { name: "bad" };
+}
+
+function App() {
+  const [route, setRoute] = useState<Route>(parse);
+  const [be, setBe] = useState<Backend | null>(null);
+  useEffect(() => {
+    const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  useEffect(() => { backend().then(setBe); }, []);
+
+  return (
+    <>
+      <a class="skip" href="#main">Skip to content</a>
+      <nav class="top">
+        <a class="brand" href="#/">defuse<span>.</span></a>
+        <a href="#/about">Privacy</a>
+      </nav>
+      {!CONVEX_URL && route.name !== "sample" && (
+        <div class="banner" role="note">
+          Sample mode. This copy has no server yet, so a plan you start here lives only in this browser and can't be opened on another phone. <a href="#/sample">See the sample run</a>
+        </div>
+      )}
+      <main id="main">
+        {route.name === "home" && <Landing />}
+        {route.name === "about" && <About />}
+        {route.name === "sample" && <SamplePage />}
+        {route.name === "bad" && (
+          <section class="card">
+            <h1>That link doesn't look complete</h1>
+            <p>Ask whoever sent it to copy it again, or start your own plan.</p>
+            <a class="btn primary" href="#/new">Start a plan</a>
+          </section>
+        )}
+        {(route.name === "new" || route.name === "plan") && !be && <Spinner />}
+        {route.name === "new" && be && <Create be={be} params={route.params} />}
+        {route.name === "plan" && be && <PlanPage be={be} groupKey={route.groupKey} onAfterDelete={() => (location.hash = "#/")} />}
+      </main>
+      <footer class="foot">
+        <p>Near UC Berkeley campus only, for now. No account, no app. <a href="#/about">About and privacy</a> · <a href="https://github.com/RyanFDing/defuse" target="_blank" rel="noopener noreferrer">Source</a></p>
+      </footer>
+    </>
+  );
+}
+
+render(<App />, document.getElementById("app")!);

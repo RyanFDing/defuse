@@ -87,3 +87,5 @@ Commit and push after each milestone. Update "Progress" each time. When blocked 
 ## Progress
 
 - 2026-11-28: branch `finish` created from `main`; this file, `.claude/agents/psychologist.md` and `.github/workflows/site.yml` added. No product code changed yet.
+- 2026-11-28 04:2x PST (cloud session): Steps 1-3 done (`docs/AUDIT.md`, `docs/PSYCH-RESEARCH.md`, `docs/SPEC-WEB.md` with psych audit applied, `docs/DECISIONS.md`). Slice 1 done: `src/core/` with parity tests against the Python and a 4-set leak-check red team (results in `docs/AUDIT.md`). Slice 3 backend done: `convex/` over `src/core/service.ts`, tested with convex-test. Slice 2 site done in `web/` (Preact + Vite, builds to `site/`), sample mode e2e passing (`scripts/e2e.mjs`). Pushing to `finish` works.
+

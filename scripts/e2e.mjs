@@ -1,0 +1,146 @@
+// Walks every flow of the built site in headless Chromium at 390x844 under /defuse, in sample mode.
+// Usage: node scripts/serve-site.mjs & node scripts/e2e.mjs [baseUrl] [screenshotDir]
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const base = process.argv[2] ?? "http://localhost:4173/defuse/";
+const shots = process.argv[3];
+const errors = [];
+const browser = await chromium.launch();
+const ok = (cond, msg) => { if (!cond) throw new Error("FAILED: " + msg); console.log("ok -", msg); };
+
+async function newPage(viewport = { width: 390, height: 844 }) {
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true });
+  const page = await ctx.newPage();
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  return { ctx, page };
+}
+const shot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); };
+const noHScroll = async (page, where) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no horizontal scroll: ${where}`);
+
+// 1. Landing
+{
+  const { ctx, page } = await newPage();
+  await page.goto(base);
+  await page.getByRole("heading", { name: /Plan the meetup/ }).waitFor();
+  ok(await page.getByText("Sample mode.").isVisible(), "sample-mode banner shows");
+  await noHScroll(page, "landing");
+  await shot(page, "landing");
+  // 2. Sample run
+  await page.getByRole("link", { name: "See a sample" }).click();
+  await page.getByText("Sample run with a fictional group").waitFor();
+  await page.getByText("Places that work for everyone").waitFor();
+  const before = await page.locator(".oname").allTextContents();
+  ok(before.length >= 2, `sample shows places: ${before.join(", ")}`);
+  ok(!(await page.getByText("Answer privately").count()), "group view has no answer form");
+  await shot(page, "sample-group");
+  for (const tab of ["Alex, privately", "Blake, privately", "Casey, privately", "Alex as organiser"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await page.getByText(/Your answers are saved|You're the organiser/).first().waitFor();
+    await noHScroll(page, tab);
+  }
+  await page.getByRole("tab", { name: "Blake, privately" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  ok(await page.getByRole("button", { name: "Up to $10" }).getAttribute("aria-pressed") === "true", "Blake's private view shows Blake's own answer");
+  await shot(page, "sample-private");
+  await page.getByRole("tab", { name: "What the group sees" }).click();
+  await page.getByRole("button", { name: "Drew joins and answers privately" }).click();
+  await page.getByText("The places changed.").waitFor();
+  const after = await page.locator(".oname").allTextContents();
+  ok(JSON.stringify(after) !== JSON.stringify(before), `places changed after Drew: ${after.join(", ")}`);
+  ok(await page.getByText("updated the places. Please vote again.").isVisible(), "re-vote banner shows");
+  const body = await page.locator("main").innerText();
+  ok(!/dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew joins.*|What .* told Defuse.*|"No dairy.*"/g, "")), "group page shows no private value");
+  await shot(page, "sample-after-drew");
+  await ctx.close();
+}
+
+// 3. A visitor opens the sample plan link as a new member
+{
+  const { ctx, page } = await newPage();
+  await page.goto(base + "#/sample"); // seeds the sample in this browser
+  await page.getByText("Places that work for everyone").waitFor();
+  await page.goto(base + "#/g/SAMPLE-group-000000001");
+  await page.getByRole("heading", { name: "Answer privately" }).waitFor();
+  ok(await page.getByText("not even Alex").isVisible(), "member sees 'not even Alex'");
+  ok(await page.getByText("With only three of you").isVisible(), "group-of-three warning shows before any field");
+  await shot(page, "member-intro");
+  await page.getByRole("button", { name: "Start (about a minute)" }).click();
+  await page.getByRole("button", { name: "Up to $15" }).click();
+  await page.getByRole("button", { name: "Shellfish" }).click();
+  await shot(page, "member-form");
+  await page.getByRole("button", { name: "Save my answers" }).click();
+  await page.getByText("may not include your answers yet").waitFor();
+  ok(true, "late answer gets the 'may not include your answers yet' confirmation");
+  await page.getByRole("button", { name: "Vote" }).first().click();
+  await page.getByRole("button", { name: "Your vote" }).waitFor();
+  ok(true, "member can vote");
+  await page.getByRole("button", { name: "Delete my answers" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("heading", { name: "Answer privately" }).waitFor();
+  ok(true, "member can delete their answers");
+  await ctx.close();
+}
+
+// 4. Organiser flow: create → answer → show (few) → vote → lock → calendar → delete
+{
+  const { ctx, page } = await newPage();
+  await page.goto(base + "#/new");
+  await page.getByLabel("What's it for?").fill("Cheap eats");
+  await page.getByLabel("Your first name").fill("Sam");
+  await page.getByRole("button", { name: "Make the link" }).click();
+  await page.getByText("can't mention them").waitFor();
+  ok(true, "plan name with a limit word is refused");
+  await page.getByLabel("What's it for?").fill("Stats 20 review");
+  await page.getByRole("button", { name: "Fewer" }).click();
+  await page.getByRole("button", { name: "Fewer" }).click();
+  ok(await page.getByText("With two people").isVisible(), "two-person note on create");
+  await page.getByRole("button", { name: "Make the link" }).click();
+  await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
+  ok(/#\/g\/[A-Za-z0-9_-]{22}$/.test(page.url()), "address bar holds only the group link");
+  ok(await page.getByText("may hint at the other person's answers").isVisible(), "organiser of two gets the two-person warning");
+  ok(await page.getByText("Places show up here when Sam is ready.").isVisible(), "group sees no count while collecting");
+  await shot(page, "organiser-start");
+  await page.getByRole("button", { name: "Start (about a minute)" }).click();
+  await page.getByRole("button", { name: "Save my answers" }).click();
+  await page.getByText("Saved. The group can't see your answers.").waitFor();
+  await page.getByText("1 of 2 answered").waitFor();
+  ok(true, "organiser sees the answered count");
+  await page.getByRole("button", { name: "Show places to the group" }).click();
+  await page.getByText("Only 1 answered.").waitFor();
+  ok(true, "few-answers warning before showing");
+  await page.getByRole("button", { name: "Show anyway" }).click();
+  await page.getByText("Places that work for everyone").waitFor();
+  await page.getByRole("button", { name: "Vote" }).first().click();
+  await page.getByText("1 vote").waitFor();
+  await page.getByRole("button", { name: "Lock this place" }).first().click();
+  await page.getByText("The plan", { exact: true }).waitFor();
+  await shot(page, "final");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Add to calendar" }).click()]);
+  const ics = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
+  ok(ics.includes("BEGIN:VEVENT") && ics.includes("TZID=America/Los_Angeles"), "calendar file downloads");
+  await page.getByText("More").click();
+  await page.getByRole("button", { name: "Delete this plan" }).click();
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await page.getByRole("heading", { name: /Plan the meetup/ }).waitFor();
+  ok(true, "organiser can delete the plan");
+  await ctx.close();
+}
+
+// 5. Desktop width and a broken link
+{
+  const { ctx, page } = await newPage({ width: 1280, height: 800 });
+  await page.goto(base + "#/g/not-a-key");
+  await page.getByText("That link doesn't look complete").waitFor();
+  ok(true, "broken link message");
+  await page.goto(base + "#/g/AAAAAAAAAAAAAAAAAAAAAA");
+  await page.getByText("This plan has ended").waitFor();
+  ok(true, "unknown plan message");
+  await ctx.close();
+}
+
+await browser.close();
+if (errors.length) { console.error("Console errors:\n" + errors.join("\n")); process.exit(1); }
+console.log("PASS: no console errors");

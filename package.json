@@ -7,7 +7,9 @@
     "test": "vitest run",
     "dev": "vite web",
     "build:site": "vite build web",
-    "preview": "vite preview web"
+    "preview": "vite preview web",
+    "serve:site": "node scripts/serve-site.mjs",
+    "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "convex": "1.49.0",

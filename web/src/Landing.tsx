@@ -1,0 +1,21 @@
+export function Landing() {
+  return (
+    <div class="landing">
+      <section class="hero">
+        <h1>Plan the meetup. Keep the awkward part private.</h1>
+        <p class="lead">One link for your group chat. Everyone says privately what to plan around: budget, food, time. The group only sees places that work for everyone.</p>
+        <div class="row">
+          <a class="btn primary big" href="#/new">Start a plan</a>
+          <a class="btn" href="#/sample">See a sample</a>
+        </div>
+        <p class="small">Near UC Berkeley campus only, for now. No account, no app.</p>
+      </section>
+      <ol class="steps">
+        <li><strong>Start a plan</strong> and paste the link in your group chat.</li>
+        <li><strong>Everyone answers privately</strong> on their own phone. Nobody sees anyone else's answers.</li>
+        <li><strong>The group votes</strong> on places that already fit everyone, and gets a calendar file.</li>
+      </ol>
+      <p class="small">Nobody has to say "I can't afford that" or "I can't eat that". The page never says why a place is or isn't on the list.</p>
+    </div>
+  );
+}
