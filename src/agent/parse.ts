@@ -60,6 +60,8 @@ export function daysFor(hint: string | null, now: Date, tz = "America/Los_Angele
   if (hint === "today" || hint === "tonight") return [day(0)];
   if (hint === "tomorrow" || hint === "tmrw") return [day(1)];
   if (hint === "this weekend") {
+    // Said on a Sunday, "this weekend" is today, not today and next Saturday (QA-PASS-3 m6).
+    if (new Date(day(0) + "T12:00:00Z").getUTCDay() === 0) return [day(0)];
     const out: string[] = [];
     for (let i = 0; i < 7 && out.length < 2; i++) {
       const wd = new Date(day(i) + "T12:00:00Z").getUTCDay();

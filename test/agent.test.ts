@@ -417,3 +417,18 @@ describe("QA-PASS-3 regressions", () => {
     expect(h.agent.state.plans[0].status).toBe("voting"); // Casey hasn't voted; Drew's vote doesn't count
   });
 });
+
+describe("QA-PASS-3 minors", () => {
+  it("m3: a name that is also a word only counts when capitalised", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner thursday");
+    await h.advance(2 * 60_000);
+    expect(texts(await h.dm(ALEX, "i drew a blank, after 6 works"), "private", ALEX).join(" ")).toMatch(/Got it/);
+    expect(texts(await h.dm(BLAKE, "Drew can't eat nuts"), "private", BLAKE).join(" ")).not.toMatch(/Got it: .*nut/);
+  });
+  it("m6: 'this weekend' said on a Sunday means today", async () => {
+    const { daysFor } = await import("../src/agent/parse");
+    expect(daysFor("this weekend", new Date(Date.parse("2026-12-06T20:00:00Z")))).toEqual(["2026-12-06"]);
+    expect(daysFor("this weekend", new Date(Date.parse("2026-12-05T20:00:00Z")))).toEqual(["2026-12-05", "2026-12-06"]);
+  });
+});

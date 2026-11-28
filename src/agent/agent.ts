@@ -74,6 +74,7 @@ export const newAgentState = (): AgentState => ({ plans: [], stopped: {}, lastIn
 export const FIRST_TEXTS_PER_HOUR = 40;
 export const PLANS_PER_GROUP_PER_DAY = 4;
 
+const WORD_NAMES = new Set(["will", "mark", "may", "june", "april", "bill", "pat", "rob", "sue", "grace", "hope", "joy", "faith", "art", "jack", "dawn", "rose", "summer", "max", "chase", "drew", "sky", "rich", "frank", "gene", "guy", "sandy", "penny", "ray", "reed", "skip", "sunny", "ivy", "jade", "holly", "lane"]);
 const UPDATE_DELAY_MS = 10 * 60 * 1000; // a private change reaches the group at the first full hour at least 10 minutes later (PRO-BAR B2)
 const POST_DELAY_MS = 4 * 60 * 1000;
 const VOTE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -319,7 +320,9 @@ export class Agent {
     }
     // Limits come only from the person they belong to; a message about someone else is not used.
     const others = p.members.filter((m) => m.handle !== who && m.name.length >= 2);
-    if (others.some((m) => new RegExp(`\\b${m.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(msg.text))) return reply(W.onlyYou);
+    // Names that are also everyday words ("I will", "drew a blank") only count when capitalised (QA-PASS-3 m3).
+    const named = (n: string) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, WORD_NAMES.has(n.toLowerCase()) ? "" : "i").test(msg.text);
+    if (others.some((m) => named(m.name))) return reply(W.onlyYou);
     // Without names (a relay may not know them), a statement about someone else is still not used (SECURITY-REVIEW-2 m1).
     if (/^\s*(he|she|they|my (friend|roommate|partner|gf|bf))\b|\b(he|she|they)('s| is| are| can't| cant| doesn't| don't| hates?| is allergic)\b|^\s*[A-Z][a-z]+ (is|can't|doesn't|hates|is allergic|needs)\b/i.test(msg.text) && !/^\s*i\b/i.test(msg.text)) return reply(W.onlyYou);
     const nothing = /^(nothing|none|no|nope|nah|all good|i'?m good|either|any ?time|whenever|n\/a|skip)\W*$/i.test(msg.text.trim());
@@ -480,13 +483,14 @@ export class Agent {
    * Posts the places. With 3 or fewer answers the organiser must say "go anyway" first (SECURITY-REVIEW-2 M1), except when a
    * complete, small group has all answered (everyone was told the group is small).
    */
-  private async postOptions(p: AgentPlan, out: Action[], confirmed = false) {
+  private async postOptions(p: AgentPlan, out: Action[], confirmed = false, auto = false) {
     const answered = Object.values(p.answered).filter(Boolean).length;
     const everyone = p.membersComplete && this.activeMembers(p).every((m) => p.answered[m.handle]);
     const r = await svc.showOptions(this.deps.store, { organiserKey: await this.ok(p), confirmFew: confirmed || !!everyone });
     if (!r.ok && "needsConfirm" in r) return this.deliver(out, [text("private", p.organiser, W.confirmFew(answered))]);
     p.voteClosesAt = await this.closeTime(p);
     if (!r.ok && "needMore" in r) {
+      if (auto) { p.voteClosesAt = null; this.log("auto-post-waiting"); return; } // nobody asked: no unrequested "Not yet" (QA-PASS-3 m2)
       return this.deliver(out, [text("private", p.organiser, W.needMore(answered, p.settings.size, answered + r.needMore))]);
     }
     if (!r.ok) return this.deliver(out, [text("private", p.organiser, W.couldNot)]);
@@ -589,7 +593,7 @@ export class Agent {
           this.deliver(out, [text("group", p.group, W.daysOver(p.title))]); // held to 8 AM if it is night
           continue;
         }
-        if (p.status === "collecting" && p.postDueAt && p.postDueAt <= now) { p.postDueAt = null; await this.postOptions(p, out); }
+        if (p.status === "collecting" && p.postDueAt && p.postDueAt <= now) { p.postDueAt = null; await this.postOptions(p, out, false, true); }
         if (p.status === "voting" && p.updateDueAt !== null && p.updateDueAt <= now) await this.update(p, out);
         if (p.status === "voting" && p.voteClosesAt !== null && p.voteClosesAt <= now) await this.finish(p, await this.leader(p), out);
       } catch (e) {

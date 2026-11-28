@@ -69,7 +69,7 @@ export const W = {
     return lines;
   },
   nothingFits: (organiser: string) => `I couldn't find places to suggest this time. ${org(organiser)} can pick a place here in the chat.`,
-  updated: "Options updated.",
+  updated: "Options updated. Votes start again.",
   plan: (o: PublicOption, when: string | null, byVotes: boolean) => `${byVotes ? "Most votes" : "Going with"}: ${o.name}, ${when ?? "time to pick in the chat"}. ${o.address.replace(/, CA$/, "")}.`,
   couldNot: "I couldn't post the places this time. Nothing was shared. Try \"go\" again in a minute.",
   sayInGroup: "Say that in the group chat and I'll do it there.",
