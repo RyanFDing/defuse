@@ -238,11 +238,17 @@ describe("prices on the group page (PRO-BAR M2)", () => {
     for (const o of r.published.options) expect(o.price_label === null || o.kind === "free").toBe(true);
     expect(JSON.stringify(r.published)).not.toMatch(/\$/);
   });
-  it("groups of 4 or more see tiers, never an answer band", () => {
-    const r = computePublish({ ...plan, size: 4 }, entries, venuesJson as unknown as Venue[], 1, "seed");
-    if (!r.ok) throw new Error("publish failed");
-    const labels = r.published.options.map((o) => o.price_label);
-    expect(labels.some((l) => l && /^\$+$/.test(l))).toBe(true);
-    expect(JSON.stringify(r.published)).not.toMatch(/\$\s?\d|under|or less/i);
+  it("groups of 4 or more see tiers only when the food places span two or more, never an answer band", () => {
+    for (const seed of ["a", "b", "c", "d", "e", "f"]) {
+      const r = computePublish({ ...plan, size: 4 }, [{}, {}, {}, {}].map((e) => validateEntry(e, plan)), venuesJson as unknown as Venue[], 1, seed);
+      if (!r.ok) throw new Error("publish failed");
+      const food = r.published.options.filter((o) => o.kind !== "free").map((o) => o.price_label);
+      expect(food.every((l) => l === null) || new Set(food).size >= 2).toBe(true);
+      expect(JSON.stringify(r.published)).not.toMatch(/\$\s?\d|under|or less/i);
+    }
+    // A low limit makes every food place "$": then no tiers at all (PSYCH-PROBAR-1 #3).
+    const low = computePublish({ ...plan, size: 4 }, entries, venuesJson as unknown as Venue[], 1, "seed");
+    if (!low.ok) throw new Error("publish failed");
+    expect(low.published.options.every((o) => o.kind === "free" || o.price_label === null)).toBe(true);
   });
 });

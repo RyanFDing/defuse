@@ -20,12 +20,12 @@ async function newPage(viewport = { width: 390, height: 844 }) {
 /** Walks the private answers, one question per screen: picks[i] = chip names (or a RegExp for hour chips) on step i, then saves. */
 async function fillAnswers(page, picks = {}) {
   await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     for (const name of picks[i] ?? []) {
       if (name instanceof RegExp) for (const chip of await page.getByRole("button", { name }).all()) await chip.click();
       else await page.getByRole("button", { name, exact: true }).click();
     }
-    if (i < 4) await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+    if (i < 3) await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
   }
   await page.getByRole("button", { name: "Save my answers" }).click();
 }
@@ -77,9 +77,9 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.goto(base + "#/sample"); // seeds the sample in this browser
   await page.getByText("Places that work for everyone").waitFor();
   await page.goto(base + "#/g/SAMPLE-group-000000001");
-  await page.getByRole("heading", { name: "You haven't added yours. You still can." }).waitFor();
+  await page.getByRole("heading", { name: "Add your times and anything to plan around" }).waitFor();
   ok(await page.getByText("including Alex").isVisible(), "member sees the answers stay private from the group, including Alex");
-  ok(await page.getByText("These places are already shown.").isVisible(), "a late member is told before any field that the places are already shown");
+  ok(await page.getByText("These places are already up.").isVisible(), "a late member is told before any field that the places are already shown");
   await shot(page, "member-intro");
   await fillAnswers(page, { 1: ["$15 or less"], 2: ["Shellfish"] });
   ok(true, "member answers one question at a time");
@@ -90,7 +90,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(true, "member can vote");
   await page.getByRole("button", { name: "Delete my answers" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.getByRole("heading", { name: "You haven't added yours. You still can." }).waitFor();
+  await page.getByRole("heading", { name: "Add your times and anything to plan around" }).waitFor();
   ok(true, "member can delete their answers");
   await ctx.close();
 }

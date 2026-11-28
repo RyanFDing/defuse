@@ -74,7 +74,8 @@ export interface GroupView {
   change_notice: "votes_reset" | "changed" | null;
   /** The place with the most votes, once at least two votes are in and one place leads. No counts: they point at whoever hasn't voted (PRO-BAR minor). */
   leading: string | null;
-  final: { option: PublicOption | null; window: Window | null; window_label: string | null } | null;
+  /** by_majority: the locked place has votes from more than half the group. Otherwise the page says the organiser locked it (PSYCH-PROBAR-1 #1). */
+  final: { option: PublicOption | null; window: Window | null; window_label: string | null; by_majority: boolean } | null;
   expiresAt: number;
 }
 
@@ -140,7 +141,7 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
     empty: pub?.empty ?? false,
     change_notice: (pub?.round ?? 0) > 1 ? (p.votesReset ? "votes_reset" : "changed") : null,
     leading: leadingOf(votes),
-    final: p.final ? { option: finalOption, window: p.final.window, window_label: pub?.window_label ?? null } : null,
+    final: p.final ? { option: finalOption, window: p.final.window, window_label: pub?.window_label ?? null, by_majority: (votes[p.final.option_id] ?? 0) * 2 > p.settings.size } : null,
     expiresAt: p.expiresAt,
   };
 }

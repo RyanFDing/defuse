@@ -70,14 +70,13 @@ export function MemberForm(p: {
 
   // One question per screen, written as a sentence; free times first so the money step doesn't stand out (PRO-BAR gap 6, M3).
   const steps = [
-    { title: "I'm free", skip: "Skip means any time works for you, so the time may not suit you." },
-    { title: "I'd rather keep it to", skip: "Skip means any price is fine for you. The group doesn't see what you pick." },
+    { title: "I'm free", skip: "Skip if any time works for you." },
+    { title: "Per person, I'd rather keep it to", skip: "Skip means any price is fine for you. The group doesn't see what you pick." },
     { title: "I can't or won't eat", skip: "Skip means there's nothing to filter for." },
-    { title: "I'll walk up to", skip: "Skip means any distance." },
-    { title: "A note to yourself", skip: "Never shown to the group and not used for planning." },
-  ];
+    { title: "From campus, I'll walk up to", skip: "Skip means any distance." },
+  ]; // no free-text note step: the one free-text field the operator could read, and it stretched "about a minute" (PSYCH-PROBAR-1 #5)
   const last = step === steps.length - 1;
-  const answered = [slots !== null, budget !== undefined, avoid.length + diet.length > 0 || !!other.trim(), walk !== undefined, !!note.trim()][step];
+  const answered = [slots !== null, budget !== undefined, avoid.length + diet.length > 0 || !!other.trim(), walk !== undefined][step];
   const go = (n: number) => { setStep(n); requestAnimationFrame(() => document.getElementById("step-h")?.focus()); };
 
   return (
@@ -102,9 +101,9 @@ export function MemberForm(p: {
             {BUDGETS.map((b) => (
               <Chip key={String(b.v)} on={budget === b.v} onClick={() => setBudget(budget === b.v ? undefined : b.v)}>{b.label}</Chip>
             ))}
-            <span class="hint chipnote">a person</span>
           </div>
         )}
+        {step === 1 && budget === 0 && <p class="hint strong">With Free, every place shown is free, so the group may guess someone picked it.</p>}
         {step === 2 && (
           <>
             <div class="chips">
@@ -124,14 +123,7 @@ export function MemberForm(p: {
         {step === 3 && (
           <div class="chips">
             {WALKS.map((w) => <Chip key={String(w.v)} on={walk === w.v} onClick={() => setWalk(walk === w.v ? undefined : w.v)}>{w.label}</Chip>)}
-            <span class="hint chipnote">from campus</span>
           </div>
-        )}
-        {step === 4 && (
-          <label class="field">
-            <span class="sr-only">Note</span>
-            <textarea rows={2} maxLength={500} value={note} placeholder="Optional" onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
-          </label>
         )}
         <p class="hint">{steps[step].skip}</p>
       </fieldset>

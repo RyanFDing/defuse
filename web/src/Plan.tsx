@@ -205,7 +205,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   if (mode === "intro" || mode === "later") {
     return (
       <section class="card intro" aria-labelledby="intro-h">
-        <h2 id="intro-h" tabIndex={-1}>{p.isOrganiser ? "Now add your own" : view.status === "voting" ? "You haven't added yours. You still can." : "Add your times and anything to plan around"}</h2>
+        <h2 id="intro-h" tabIndex={-1}>{p.isOrganiser ? "Now add your own" : mode === "later" ? "You haven't added yours. You still can." : "Add your times and anything to plan around"}</h2>
         {two ? (
           <p class="lead">
             {p.isOrganiser
@@ -216,7 +216,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
           <p class="lead">{p.isOrganiser ? "Your answers stay private from the group." : `The group only sees places that fit everyone. Your answers stay private from the group, including ${org}.`}</p>
         )}
         {view.status === "voting" && (
-          <Notice tone="warn">These places are already shown. Your answers only count after {org} updates them, which can happen once at least two people's answers have changed. If something matters, like an allergy, tell the group directly.</Notice>
+          <Notice tone="warn">These places are already up. Yours count the next time {org} updates them. For an allergy, tell the group directly.</Notice>
         )}
         {three && <p>With only three of you, someone could sometimes guess an answer from which places show up.</p>}
         <div class="row">
@@ -292,7 +292,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
   return (
     <section class="card organiser" aria-labelledby="org-h">
       <h2 id="org-h">You're the organiser</h2>
-      {view.status === "collecting" && <p>Paste this link in your group chat. Everyone answers privately on their own phone.</p>}
+      {view.status === "collecting" && <p>Paste this message in your group chat. Everyone answers privately on their own phone.</p>}
       <CopyButton text={shareMessage(view.title, groupLink)} done="Copied. Paste it in the group chat.">Copy message for the group chat</CopyButton>
       <p class="small preview-line">“made a quick plan for {view.title}, add your times + anything to plan around (the group doesn't see your answers), takes a min → link”</p>
       <CopyButton kind="quiet" text={groupLink} done="Copied.">Copy just the link</CopyButton>
@@ -307,7 +307,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
         <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Show places to the group"}</button>
       )}
       {view.status === "voting" && ov.update_at && (
-        <p class="small">The places will update at {timeLabel(ov.update_at)}. Updates wait for the hour, so when the list changes isn't tied to when anyone answered.</p>
+        <p class="small">Update set for {timeLabel(ov.update_at)}. The list changes then.</p>
       )}
       {view.status === "voting" && ov.new_answers && !ov.update_at && (
         ov.can_update ? (
@@ -411,6 +411,10 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [confirmLock, setConfirmLock] = useState<string | null>(null);
+  // "The places changed" only for someone who saw the earlier list on this device, not for a first visit (PSYCH-PROBAR-1 #9).
+  const seenKey = `defuse.seen.${p.groupKey}`;
+  const [seenRound] = useState<number | null>(() => { try { const v = localStorage.getItem(seenKey); return v === null ? null : Number(v); } catch { return null; } });
+  useEffect(() => { if (view.round > 0) try { localStorage.setItem(seenKey, String(view.round)); } catch { /* fine */ } }, [seenKey, view.round]);
   // Vote counts are for the organiser only: a count points at whoever hasn't voted (PRO-BAR minor).
   // shortcut: a second organiserView read here, next to OrganiserPanel's; one shared read would be tidier.
   const [ov, setOv] = useState<OrganiserView | null>(null);
@@ -456,7 +460,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         <p class="when">{f.window_label ?? "Pick a time in the chat."}</p>
         {o && <p>{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></p>}
         {o?.hours_label && <p class="small">{o.hours_label}</p>}
-        {o && view.leading === o.id && <p class="small">Picked by the group's vote.</p>}
+        {o && <p class="small">{f.by_majority ? "Most votes in the group." : `Locked by ${org}.`}</p>}
         {ics && (
           <div class="row">
             <button class="btn primary" onClick={() => download("defuse-plan.ics", ics, "text/calendar")}>Add to calendar</button>
@@ -479,12 +483,12 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   return (
     <section class="card" aria-labelledby="places-h">
       <h2 id="places-h">Places that work for everyone</h2>
-      {view.change_notice && <Notice>{view.change_notice === "votes_reset" ? "The places changed, so votes were reset. Please vote again." : "The places changed."}</Notice>}
+      {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>{view.change_notice === "votes_reset" ? "The places changed, so votes were reset. Please vote again." : "The places changed."}</Notice>}
       {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · only you see this</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
       {!view.empty && (
         <p class="caption">
-          {view.size > 3
+          {view.options.some((o) => o.kind !== "free" && o.price_label)
             ? "Prices, walk times and hours are estimates. Check before you go. $ is under $12 a person, $$ under $20."
             : "Every place here fits everyone's answers so far. Walk times and hours are estimates. Check before you go."}
         </p>
@@ -511,7 +515,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
                 <div class="confirm">
                   {ov && ov.voted < view.size ? (
                     <>
-                      <p>{ov.voted} of {view.size} {ov.voted === 1 ? "has" : "have"} voted so far. Lock this place now? Answers can't be changed after this.</p>
+                      <p>{ov.voted} of {view.size} {ov.voted === 1 ? "has" : "have"} voted so far. Lock this place now? Nobody can vote after this.</p>
                       <div class="row">
                         <button class="btn primary" autoFocus onClick={() => setConfirmLock(null)}>Wait for votes</button>
                         <button class="btn" disabled={!!busy} onClick={() => lock(o)}>Lock it</button>
@@ -519,7 +523,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
                     </>
                   ) : (
                     <>
-                      <p>Lock {o.name} for everyone? Answers can't be changed after this.</p>
+                      <p>Lock {o.name} for everyone? Nobody can vote after this.</p>
                       <div class="row">
                         <button class="btn primary" disabled={!!busy} onClick={() => lock(o)}>Lock it</button>
                         <button class="btn quiet" onClick={() => setConfirmLock(null)}>Not yet</button>
