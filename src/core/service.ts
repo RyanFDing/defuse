@@ -324,6 +324,8 @@ export async function addPlace(s: Store, a: { organiserKey: string; place: unkno
   if (p.customVenues.length >= MAX_CUSTOM_VENUES) throw new UserError(`You can add up to ${MAX_CUSTOM_VENUES} places to a plan.`);
   // A random id, so option ids don't tell the group how many places were added (SECURITY-REVIEW m6).
   const venue = validateCustomVenue(a.place, `custom-${Math.random().toString(36).slice(2, 10)}`);
+  const same = (n: string) => n.toLowerCase().replace(/\s+/g, " ").trim();
+  if (p.customVenues.some((v) => same(v.name) === same(venue.name))) throw new UserError("You've already added a place with that name.");
   await s.patchPlan(p._id, { customVenues: [...p.customVenues, venue] });
   return { message: "Added. Places are checked when you show options." };
 }

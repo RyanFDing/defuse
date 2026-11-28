@@ -200,6 +200,7 @@ details.more > * + * { margin-top: 8px; }
   border-top: 1px solid var(--line); box-shadow: var(--shadow-raised); }
 .actionbar .summary { font-size: 0.9rem; color: var(--muted); min-width: 0; }
 .actionbar .btn { flex: none; }
+@media (max-height: 600px) { .actionbar { position: static; } } /* short screens or big text: don't cover the form (QA-PASS-2 m6) */
 .center { text-align: center; }
 /* Landing (PRO-BAR gaps 3-4) */
 .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }

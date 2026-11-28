@@ -44,10 +44,12 @@ export function Notice(p: { tone?: "info" | "warn" | "ok"; children: ComponentCh
 export function Spinner(p: { label?: string }) {
   const [shown, setShown] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setShown(true), 300);
     const s = setTimeout(() => setSlow(true), 8000); // a phone on bad wifi shouldn't see a spinner forever with no word (0700-review M2)
-    return () => { clearTimeout(t); clearTimeout(s); };
+    const o = setTimeout(() => setStuck(true), 30000); // and after 30 s, a way out (QA-PASS-2 m8)
+    return () => { clearTimeout(t); clearTimeout(s); clearTimeout(o); };
   }, []);
   if (!shown) return <p class="loading" aria-busy="true" />;
   return (
@@ -56,6 +58,7 @@ export function Spinner(p: { label?: string }) {
         <span class="dot" aria-hidden="true" /> {p.label ?? "Loading…"}
       </p>
       {slow && <p class="small center" role="status">Still loading. The connection may be slow. This page keeps trying.</p>}
+      {stuck && <p class="row center"><button class="btn" onClick={() => location.reload()}>Try again</button></p>}
     </>
   );
 }

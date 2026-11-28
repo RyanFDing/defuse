@@ -383,6 +383,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
         </div>
       )}
       {view.status === "voting" && view.empty && <Notice>Nothing on our list fits everyone. You can add a place you know, or pick a place in the chat.</Notice>}
+      {view.status === "voting" && !view.empty && !view.window_label && <p class="small">No time fits everyone's free hours, so the group is asked to pick one in the chat.</p>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       {view.status !== "final" && <AddPlace be={be} organiserKey={p.organiserKey} left={ov.custom_places_left} />}
