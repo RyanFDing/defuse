@@ -89,7 +89,7 @@ export function MemberForm(p: {
 
   // One question per screen, written as a sentence; free times first so the money step doesn't stand out (PRO-BAR gap 6, M3).
   const steps = [
-    { title: "I'm free", skip: "Skip if any time works for you." },
+    { title: "I'm free", skip: "Tap each hour you're free: 6 PM means 6 to 7. Skip if any time works for you." },
     { title: "Per person, I'd rather keep it to", skip: `Skip means any price is fine for you. The group doesn't see what you pick${p.smallGroup ? ", but with 3 or fewer of you they may guess from the places that show up" : ""}.` },
     { title: "I can't or won't eat", skip: "Skip means there's nothing to filter for." },
     { title: "From campus, I'll walk up to", skip: "Skip means any distance." },

@@ -43,11 +43,19 @@ export function Notice(p: { tone?: "info" | "warn" | "ok"; children: ComponentCh
 /** Shows only after 300 ms, so fast loads don't flash a loader (PRO-BAR gap 11). */
 export function Spinner(p: { label?: string }) {
   const [shown, setShown] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setShown(true), 300); return () => clearTimeout(t); }, []);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(true), 300);
+    const s = setTimeout(() => setSlow(true), 8000); // a phone on bad wifi shouldn't see a spinner forever with no word (0700-review M2)
+    return () => { clearTimeout(t); clearTimeout(s); };
+  }, []);
   if (!shown) return <p class="loading" aria-busy="true" />;
   return (
-    <p class="loading" role="status">
-      <span class="dot" aria-hidden="true" /> {p.label ?? "Loading…"}
-    </p>
+    <>
+      <p class="loading" role="status">
+        <span class="dot" aria-hidden="true" /> {p.label ?? "Loading…"}
+      </p>
+      {slow && <p class="small center" role="status">Still loading. Check your connection. This page keeps trying.</p>}
+    </>
   );
 }

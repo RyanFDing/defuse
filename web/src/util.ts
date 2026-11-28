@@ -16,6 +16,11 @@ export function shareMessage(title: string, url: string): string {
   return `made a quick plan for ${title}, add your times + anything to plan around (the group doesn't see your answers), takes a min → ${url}`;
 }
 
+/** After the plan is locked: where and when, for the organiser to paste (0700-review M3). Only what the group page already shows. */
+export function finalMessage(title: string, place: string | null, when: string | null, url: string): string {
+  return `${title} is set: ${[place ?? "place to be decided", when ?? "time to be decided"].join(", ")}. add it to your calendar → ${url}`;
+}
+
 export async function copy(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

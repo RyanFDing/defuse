@@ -9,7 +9,7 @@ import { errorText, type Backend } from "./backend";
 import { forget, keysFor, rememberAnswers, saveKeys } from "./device";
 import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
-import { download, link, shareLink, shareMessage } from "./util";
+import { download, finalMessage, link, shareLink, shareMessage } from "./util";
 import { timeLabel } from "../../src/core/time";
 import { dayRange } from "../../src/core/preview";
 
@@ -154,8 +154,9 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   if (mode === "saved" && entry && blank(entry)) {
     return (
       <section class="card mine" aria-labelledby="mine-h">
-        <h2 id="mine-h" tabIndex={-1}>You haven't added any times or limits</h2>
-        <p class="small">So far, any time and place works for you. {view.status === "voting" ? `If something should be planned around, add it. It counts the next time ${org} updates the places.` : "If something should be planned around, add it."}</p>
+        <h2 id="mine-h" tabIndex={-1}>Any time and place works for you</h2>
+        {justSaved && <Notice tone="ok">Saved. The group can't see your answers.</Notice>}
+        <p class="small">You haven't added any times or limits. {view.status === "voting" ? `If something should be planned around, add it. It counts the next time ${org} updates the places.` : "If something should be planned around, add it."}</p>
         {view.status !== "final" && (
           <div class="row">
             <button class="btn" onClick={() => { setMode("form"); setJustSaved(""); }}>Add mine</button>
@@ -312,8 +313,18 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
     <section class="card organiser" aria-labelledby="org-h">
       <h2 id="org-h">You're the organiser</h2>
       {view.status === "collecting" && <p>Paste this message in your group chat. Everyone answers privately on their own phone.</p>}
-      <CopyButton text={shareMessage(view.title, groupLink)} done="Copied. Paste it in the group chat.">Copy message for the group chat</CopyButton>
-      <p class="small preview-line">“made a quick plan for {view.title}, add your times + anything to plan around (the group doesn't see your answers), takes a min → link”</p>
+      {view.status === "final" ? (
+        <>
+          <p>The plan is locked. Tell the group where and when.</p>
+          <CopyButton text={finalMessage(view.title, view.final?.option?.name ?? null, view.final?.window_label ?? null, groupLink)} done="Copied. Paste it in the group chat.">Copy the plan for the group chat</CopyButton>
+          <p class="small preview-line">“{finalMessage(view.title, view.final?.option?.name ?? null, view.final?.window_label ?? null, "link")}”</p>
+        </>
+      ) : (
+        <>
+          <CopyButton text={shareMessage(view.title, groupLink)} done="Copied. Paste it in the group chat.">Copy message for the group chat</CopyButton>
+          <p class="small preview-line">“made a quick plan for {view.title}, add your times + anything to plan around (the group doesn't see your answers), takes a min → link”</p>
+        </>
+      )}
       <CopyButton kind="quiet" text={groupLink} done="Copied.">Copy just the link</CopyButton>
       {p.sample && <p class="small">Sample mode: this link only works in this browser.</p>}
 
@@ -323,7 +334,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
       </div>
 
       {view.status === "collecting" && (
-        <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Show places to the group"}</button>
+        <button class={`btn${ov.answered >= Math.min(3, view.size) ? " primary" : ""}`} disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Show places to the group"}</button>
       )}
       {view.status === "voting" && ov.update_at && (
         <p class="small">Update set for {timeLabel(ov.update_at)}. The list changes then.</p>
@@ -506,7 +517,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
       {!view.empty && (
         <p class="caption">
           {view.options.some((o) => o.kind !== "free" && o.price_label)
-            ? "Prices, walk times and hours are estimates. Check before you go. $ is under $12 a person, $$ under $20."
+            ? "Every place here fits everyone's answers so far. Prices, walk times and hours are estimates. Check before you go. $ is under $12 a person, $$ under $20."
             : "Every place here fits everyone's answers so far. Walk times and hours are estimates. Check before you go."}
         </p>
       )}

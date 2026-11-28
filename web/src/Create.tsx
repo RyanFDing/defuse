@@ -21,6 +21,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   const [len, setLen] = useState(2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [slow, setSlow] = useState(false);
 
   // A fourth tap swaps out the earliest pick instead of doing nothing (PSYCH-PROBAR-2 #9).
   const toggleDay = (d: string) =>
@@ -31,6 +32,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
     setBusy(true);
     setError("");
     const groupKey = newKey(), organiserKey = newKey(), memberKey = newKey();
+    const slowTimer = setTimeout(() => setSlow(true), 8000); // 0700-review M2
     try {
       await be.createPlan({ groupKey, organiserKey, settings: { title, organiser_name: name, size, days, from_hour: from, to_hour: to, session_hours: len } });
       saveKeys(groupKey, { organiserKey, memberKey });
@@ -38,6 +40,9 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
     } catch (err) {
       setError(errorText(err));
       setBusy(false);
+    } finally {
+      clearTimeout(slowTimer);
+      setSlow(false);
     }
   };
 
@@ -99,6 +104,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
         </div>
         {error && <Notice tone="warn">{error}</Notice>}
       </section>
+      {slow && <Notice tone="warn">Still making the link. Check your connection and keep this page open. It keeps trying.</Notice>}
 
       <div class="actionbar">
         <span class="summary" aria-live="polite">{summary}</span>
