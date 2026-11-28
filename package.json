@@ -6,7 +6,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev": "vite web",
-    "build:site": "vite build web",
+    "build:site": "vite build web && node scripts/copy-launch.mjs",
     "preview": "vite preview web",
     "serve:site": "node scripts/serve-site.mjs",
     "e2e": "node scripts/e2e.mjs",
