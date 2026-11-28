@@ -211,7 +211,7 @@ details.more > * + * { margin-top: 8px; }
 .showcase .sc-sub { color: var(--muted); margin: 0 0 12px; font-size: 0.9rem; }
 .showcase .sc-head { font-weight: 600; margin: 0 0 8px; }
 .sc-list { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
-.sc-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.sc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .sc-vote { border: 1px solid var(--line-strong); border-radius: 12px; padding: 6px 12px; font-size: 0.9rem; font-weight: 600; flex: none; }
 .sc-vote.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .how { padding-left: 22px; margin: 24px 0 16px; } .how li { margin-bottom: 8px; }
@@ -244,3 +244,4 @@ table.who tbody th { font-weight: 600; white-space: nowrap; }
 
 /* A long unbroken name or title wraps instead of scrolling the page sideways (QA-PASS-2). */
 h1, h2, h3, p, summary, label, .oname { overflow-wrap: anywhere; }
+.sc-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
