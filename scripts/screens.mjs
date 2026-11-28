@@ -16,6 +16,7 @@ for (const [tag, viewport] of [["phone", { width: 390, height: 844 }], ["desktop
   await page.goto(base); await page.getByRole("heading", { name: /Plan the meetup/ }).waitFor(); await snap("01-landing");
   await page.goto(base + "#/sample"); await page.getByText("Places that work for everyone").waitFor(); await snap("02-sample-group");
   await page.goto(base + "#/g/SAMPLE-group-000000001"); await page.getByRole("heading", { name: "Answer privately" }).waitFor(); await snap("03-member-first-screen");
+  await page.locator("section.card", { has: page.getByRole("heading", { name: "Places that work for everyone" }) }).screenshot({ path: `${out}${tag}-12-group-places.png` });
   await page.getByRole("button", { name: "Start (about a minute)" }).click();
   await page.getByRole("button", { name: "Up to $15" }).click(); await page.getByRole("button", { name: "Shellfish" }).click(); await snap("04-member-form");
   await page.getByRole("button", { name: "Save my answers" }).click(); await page.getByText("Your answers are saved").waitFor(); await page.evaluate(() => scrollTo(0, 0)); await snap("05-member-saved");
