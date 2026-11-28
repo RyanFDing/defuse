@@ -161,3 +161,17 @@ details.more > * + * { margin-top: 8px; }
 .composer .field { margin: 0; }
 .composer .grow { flex: 1 1 200px; }
 .composer select { width: auto; }
+
+/* PRO-BAR: one meta line per place, one caption over the list, sentence questions */
+.option .meta { margin: 4px 0 0; font-size: 0.95rem; color: var(--ink); }
+.option .addr { margin: 2px 0 8px; font-size: 0.85rem; color: var(--muted); }
+.caption { font-size: 0.85rem; color: var(--muted); margin: 4px 0 8px; }
+.steps .progress { display: flex; gap: 6px; margin: 0 0 16px; }
+.steps .progress span { width: 8px; height: 8px; border-radius: 999px; background: var(--line); }
+.steps .progress span.done { background: var(--accent-soft); outline: 1px solid var(--accent); }
+.steps .progress span.on { background: var(--accent); width: 24px; }
+.form legend.sentence { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: 12px; }
+.form legend.sentence:focus { outline: none; }
+.chipnote { align-self: center; }
+.preview-line { font-style: italic; margin: 6px 0 2px; }
+.steps .actions { display: flex; flex-direction: column; gap: 8px; }

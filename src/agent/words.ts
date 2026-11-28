@@ -14,6 +14,8 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 // The legend and caution under the places. Kept word for word in the leak check's allowed phrases (src/core/leakcheck.ts).
 export const OPTIONS_FOOTER = "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies.";
+/** Groups of 3 or fewer: no prices at all (PRO-BAR M2). */
+export const OPTIONS_FOOTER_SMALL = "These fit the answers I have. Check menus for allergies.";
 
 export const W = {
   groupIntro: (organiser: string, title: string) => [
@@ -58,9 +60,10 @@ export const W = {
   alreadyUp: "The places are up. I update them in batches when answers change.",
   status: (n: number, size: number) => `${n} of ${size} answered so far. Say "go" in the group when you want the places posted.`,
   options: (when: string | null, opts: PublicOption[], closes: string): string[] => {
-    const price = (o: PublicOption) => (o.kind === "free" ? "free" : o.price_label.replace(" (estimate)", "").replace("Price not listed", "price not listed"));
-    const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Time to pick in the chat"}. ` : ""}${i + 1}) ${o.name}, ${price(o)}`);
-    lines[lines.length - 1] += `\n${OPTIONS_FOOTER} Reply with a number to vote, or react 👍. Closes ${closes}.`;
+    const priced = opts.some((o) => o.kind !== "free" && o.price_label !== null);
+    const price = (o: PublicOption) => (o.kind === "free" ? ", free" : o.price_label === null ? "" : `, ${o.price_label.replace("Price not listed", "price not listed")}`);
+    const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Time to pick in the chat"}. ` : ""}${i + 1}) ${o.name}${price(o)}`);
+    lines[lines.length - 1] += `\n${priced ? OPTIONS_FOOTER : OPTIONS_FOOTER_SMALL} Reply with a number to vote, or react 👍. Closes ${closes}.`;
     return lines;
   },
   nothingFits: (organiser: string) => `I couldn't find places to suggest this time. ${org(organiser)} can pick a place here in the chat.`,

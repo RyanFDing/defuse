@@ -112,7 +112,7 @@ export function computePublish(settings: PlanSettings, entries: Entry[], venues:
   try {
     const pooled = pool(entries, settings);
     const { chosen, excluded } = chooseOptions(venues, pooled, 3, seed);
-    let options = chosen.map(toPublic);
+    let options = chosen.map((v) => toPublic(v, settings.size > 3)); // no price bands in groups of 3 or fewer (PRO-BAR M2)
     const window_label = pooled.window ? windowLabel(pooled.window) : null;
     const ctx = (shown: PublicOption[]) =>
       contextFromEntries(entries, excluded.map((v) => v.name), shown.map((o) => o.name), pooled.budget_cap ? [pooled.budget_cap] : []);

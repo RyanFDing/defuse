@@ -53,7 +53,7 @@ describe("venue filter", () => {
     expect(fits(v({ typical_usd: null }), p({ budget_cap: 30 }))).toBe(false);
     expect(fits(v({ typical_usd: null }), p({}))).toBe(true);
     expect(priceLabel(v({ typical_usd: null }))).toBe("Price not listed");
-    expect(priceLabel(v({ typical_usd: 9 }))).toBe("$ (estimate)");
+    expect(priceLabel(v({ typical_usd: 9 }))).toBe("$"); // estimates are said once, in the caption over the list
   });
 
   it("a $0 budget leaves only free spots", () => {
@@ -227,5 +227,22 @@ describe("Berkeley time without Intl", () => {
     }
     expect(new Date(pacificToUtc("2026-12-03", 18)).toISOString()).toBe("2026-12-04T02:00:00.000Z");
     expect(new Date(pacificToUtc("2026-07-03", 18)).toISOString()).toBe("2026-07-04T01:00:00.000Z");
+  });
+});
+
+describe("prices on the group page (PRO-BAR M2)", () => {
+  const entries = [{ budget: 10 }, { budget: 25 }, {}, {}].map((e) => validateEntry(e, plan));
+  it("groups of 3 or fewer see no price at all", () => {
+    const r = computePublish({ ...plan, size: 3 }, entries.slice(0, 3), venuesJson as unknown as Venue[], 1, "seed");
+    if (!r.ok) throw new Error("publish failed");
+    for (const o of r.published.options) expect(o.price_label === null || o.kind === "free").toBe(true);
+    expect(JSON.stringify(r.published)).not.toMatch(/\$/);
+  });
+  it("groups of 4 or more see tiers, never an answer band", () => {
+    const r = computePublish({ ...plan, size: 4 }, entries, venuesJson as unknown as Venue[], 1, "seed");
+    if (!r.ok) throw new Error("publish failed");
+    const labels = r.published.options.map((o) => o.price_label);
+    expect(labels.some((l) => l && /^\$+$/.test(l))).toBe(true);
+    expect(JSON.stringify(r.published)).not.toMatch(/\$\s?\d|under|or less/i);
   });
 });

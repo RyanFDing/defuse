@@ -66,7 +66,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(await page.getByText("The places changed", { exact: false }).first().isVisible(), "change notice shows, naming nobody");
   ok(!/updated the places/.test(await page.locator("main").innerText()), "the notice doesn't say who updated");
   const body = await page.locator("main").innerText();
-  ok(!/pizza for|dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew, the fourth.*|What .* told Defuse.*|"No pizza.*"|Actually, I won't walk.*/g, "")), "group page shows no private value");
+  ok(!/pizza for|dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew, the fourth.*|What .* told Defuse.*|"No pizza.*"|Actually, I won't walk.*|\$ is under \$12 a person, \$\$ under \$20\./g, "")), "group page shows no private value");
   await shot(page, "sample-after-drew");
   await ctx.close();
 }

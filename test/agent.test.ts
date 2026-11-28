@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { Agent } from "../src/agent/agent";
 import type { Action, Person } from "../src/agent/types";
-import { OPTIONS_FOOTER } from "../src/agent/words";
+import { OPTIONS_FOOTER, OPTIONS_FOOTER_SMALL } from "../src/agent/words";
 import { contextFromEntries, leakCheck } from "../src/core/leakcheck";
 import { emptyTables, memoryStore } from "../src/core/memoryStore";
 import type { Entry } from "../src/core/pool";
@@ -46,7 +46,7 @@ function assertGroupClean(sent: Action[], entries: Entry[]) {
   for (const t of texts(sent, "group")) {
     if (t.startsWith("https://")) continue;
     expect(leakCheck(t, ctx), t).toEqual({ pass: true, hits: [] });
-    expect(t.replace(OPTIONS_FOOTER, "")).not.toMatch(/\$\d|peanut|\bnuts?\b|dairy|vegetarian|sushi|allerg|budget/i);
+    expect(t.replace(OPTIONS_FOOTER, "").replace(OPTIONS_FOOTER_SMALL, "")).not.toMatch(/\$\d|peanut|\bnuts?\b|dairy|vegetarian|sushi|allerg|budget/i);
   }
 }
 

@@ -30,7 +30,8 @@ export interface PublicOption {
   name: string;
   address: string;
   kind: Venue["kind"];
-  price_label: string;
+  /** null in groups of 3 or fewer: a price band there lets people work out the lowest limit (PRO-BAR M2). */
+  price_label: string | null;
   walk_label: string;
   hours_label: string | null;
   map_url: string;
@@ -80,22 +81,23 @@ export function fits(v: Venue, p: Pooled): boolean {
   return true;
 }
 
+/** $ under $12 a person, $$ under $20, $$$ above: tier edges that are never one of the answer bands (0/10/15/25). */
 export function priceLabel(v: Venue): string {
   if (v.kind === "free") return "Free";
   if (v.typical_usd === null) return "Price not listed";
-  const level = v.typical_usd < 12 ? "$" : v.typical_usd < 20 ? "$$" : "$$$";
-  return v.price_estimate ? `${level} (estimate)` : level;
+  return v.typical_usd < 12 ? "$" : v.typical_usd < 20 ? "$$" : "$$$";
 }
 
-export function toPublic(v: Venue): PublicOption {
+/** One caption over the list covers estimates (PRO-BAR gap 9), so labels carry no "(estimate)" pills. */
+export function toPublic(v: Venue, showPrice = true): PublicOption {
   return {
     id: v.id,
     name: v.name,
     address: v.address,
     kind: v.kind,
-    price_label: priceLabel(v),
-    walk_label: v.walk_min === null ? "Walk time not listed" : `About ${v.walk_min} min walk from Sather Gate${v.walk_estimate ? " (estimate)" : ""}`,
-    hours_label: v.hours === null ? "Check opening hours" : v.hours_estimate ? "Hours are an estimate, check before you go" : null,
+    price_label: showPrice || v.kind === "free" ? priceLabel(v) : null,
+    walk_label: v.walk_min === null ? "Walk time not listed" : `${v.walk_min} min walk`,
+    hours_label: v.hours === null ? "Check opening hours" : null,
     map_url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${v.name}, ${v.address}`),
   };
 }

@@ -403,6 +403,8 @@ function AddPlace(p: { be: Backend; organiserKey: string; left: number }) {
 
 // ---------------- results (everyone) ----------------
 
+const KIND: Record<string, string> = { cafe: "Café", restaurant: "Restaurant", free: "Free spot on campus" };
+
 function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: boolean; memberKey?: string; organiserKey?: string; onKey: (k: string) => void }) {
   const { view } = p;
   const org = view.organiser_name;
@@ -480,6 +482,13 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
       {view.change_notice && <Notice>{view.change_notice === "votes_reset" ? "The places changed, so votes were reset. Please vote again." : "The places changed."}</Notice>}
       {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · only you see this</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
+      {!view.empty && (
+        <p class="caption">
+          {view.size > 3
+            ? "Prices, walk times and hours are estimates. Check before you go. $ is under $12 a person, $$ under $20."
+            : "Every place here fits everyone's answers so far. Walk times and hours are estimates. Check before you go."}
+        </p>
+      )}
       {view.empty ? (
         <p>No places match yet. {org} is sorting it out.</p>
       ) : (
@@ -487,12 +496,10 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
           {view.options.map((o) => (
             <li key={o.id} class={`option${myVote === o.id ? " voted" : ""}`}>
               <h3 class="oname">{o.name}</h3>
-              <div class="small">{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></div>
-              <div class="tags">
-                <span>{o.price_label}</span>
-                <span>{o.walk_label}</span>
-                {o.hours_label && <span>{o.hours_label}</span>}
-              </div>
+              <p class="meta">
+                {[KIND[o.kind], o.kind === "free" ? null : o.price_label, o.walk_label, o.hours_label].filter(Boolean).join(" · ")} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a>
+              </p>
+              <p class="addr">{o.address.replace(/, Berkeley, CA$/, "")}</p>
               <div class="row">
                 <button class={`btn${myVote === o.id ? " primary" : ""}`} disabled={!!busy} aria-pressed={myVote === o.id} aria-label={myVote === o.id ? `Your vote: ${o.name}` : `Vote for ${o.name}`} onClick={() => vote(o)}>
                   {myVote === o.id ? "Your vote" : "Vote"}
@@ -526,7 +533,6 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         </ol>
       )}
       {err && <Notice tone="warn">{err}</Notice>}
-      <p class="small">Prices and walk times marked "estimate" are not confirmed. Check before you go.</p>
     </section>
   );
 }
