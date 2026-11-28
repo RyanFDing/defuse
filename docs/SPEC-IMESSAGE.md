@@ -30,8 +30,8 @@ All wording lives in `src/agent/words.ts` so it can be reviewed in one place.
 | Plan started | group | 2: who asked + "I'll text each of you separately"; "what you tell me stays with me… skip it if you like… say stop" |
 | First private text | private, 60 s after the intro, staggered 7 s apart | 2: "Hi {name}, it's Defuse, the bot {organiser} added to your group chat to plan {the title}. That's how I have your number."; "Quick one: what time works for you {Day}? … The group won't see your answer. No reply is fine. Say stop and I'm gone." (The organiser gets "You added me…".) |
 | Each reply | private | ✅ tapback (iMessage only) + "Got it: {what I understood}." + the next single question (spend, then food) only if not yet asked |
-| Places | group | up to 3: "{time}. 1) {place}, about {$} each (estimate)" … the last bubble ends with the fixed footer "These fit the answers I have. Check menus for allergies. $ means under $12 each, $$ under $20. Vote with a number or react 👍. Closes {day} at {hour}." No per-place reasons. |
-| Late change | private | "The places already posted don't include this yet. I'll update them once another answer changes too…" |
+| Places | group | up to 3: "{time}. 1) {place}, {$ tier}" … the last bubble ends with the fixed footer "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍. Closes {day} at {hour}." No per-place reasons. |
+| Late change | private | "The places already posted may not fit this, so please check the menu. I'll update them once more answers change. The group won't see this." (food) or "The posted places don't reflect this yet…" (other); later, privately: "The places in the group now account for what you told me." |
 | Update | group | the new list, prefixed "Options updated." only in groups of 4 or more |
 | Plan | group | 2: "Most votes: {place}, {time}. {address}." (or "Going with:" when the organiser locks a choice); the web link alone |
 | Limit said in the group | private only | "Hey {name}, you can tell me things like that here instead…" (never repeats it; nothing in the group) |
