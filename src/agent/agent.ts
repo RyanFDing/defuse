@@ -160,7 +160,7 @@ export class Agent {
       case "bot": return reply(W.bot);
       case "what": return p ? reply(W.whatGroup(this.nameOf(p, p.organiser))) : addressed ? reply(W.what) : undefined;
       case "who-sees": return reply(W.whoSeesGroup);
-      case "help": return addressed || p ? reply(W.help) : undefined;
+      case "help": return addressed || p ? reply(W.helpGroup) : undefined;
       case "plan": {
         if (p) return reply(W.onePlanAtATime(p.title, this.nameOf(p, p.organiser)));
         return this.startPlan(msg, intent.title, intent.dayHint, out);
@@ -280,6 +280,8 @@ export class Agent {
     const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, msg.text);
     if (!parsed.found.length && !nothing) {
       if (/\b(can|could|will|would) you\b|\b(book|reserve|order|pay|call)\b/i.test(msg.text)) return reply(W.cantDo);
+      const bare = /^\s*([a-z][a-z ]{2,19}?)\s*[?!.]*\s*$/i.exec(msg.text);
+      if (bare && !/^(hi|hey|hello|yo|sup|what|why|how|who|when|where|ok|okay|yes|yeah|yep|sure|thanks?)$/i.test(bare[1])) return reply(W.confirmFood(bare[1].toLowerCase()));
       return reply(W.privateUnclear);
     }
     const key = (p.memberKeys[who] ??= this.deps.newKey());

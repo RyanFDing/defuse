@@ -13,7 +13,7 @@ export const planName = (title: string) => (/^[A-Z][a-z]+(\s|$)/.test(title) && 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 // The legend and caution under the places. Kept word for word in the leak check's allowed phrases (src/core/leakcheck.ts).
-export const OPTIONS_FOOTER = "These fit the answers I have. Check menus for allergies. $ means under $12 each, $$ under $20.";
+export const OPTIONS_FOOTER = "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies.";
 
 export const W = {
   groupIntro: (organiser: string, title: string) => [
@@ -26,14 +26,15 @@ export const W = {
       : `${hi(name)}, it's Defuse, the bot ${organiser || "someone"} added to your group chat to plan ${planName(title)}. That's how I have your number.`,
     `Quick one: what time works for you${day ? " " + day : ""}? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.`,
   ],
-  askSpend: (optional: boolean) => `${optional ? "Optional: r" : "R"}oughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.`,
-  askFood: (optional: boolean) => `${optional ? "Optional, and last one" : "Last one"}: anything you can't or won't eat? Allergies, diet, foods you avoid. "Nothing" is a fine answer, and you can change any of this by texting me.`,
+  askSpend: (_optional: boolean) => `Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.`,
+  askFood: (_optional: boolean) => `Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.`,
   privateAck: (found: string[]) => (found.length ? `Got it: ${found.join(", ")}.` : "Got it, nothing to plan around."),
-  lateFood: "The places already posted may not fit this, so please check the menu. I update the list in batches once two answers have changed, so a change is harder to pin on one person.",
-  lateOther: "The posted places don't reflect this yet. I update them in batches once two answers have changed.",
+  lateFood: "The places already posted may not fit this, so please check the menu. I'll update them once more answers change. The group won't see this.",
+  lateOther: "The posted places don't reflect this yet. I'll update them once more answers change. The group won't see this.",
+  confirmFood: (w: string) => `Do you want me to plan around no ${w}? Text "no ${w}" and I will.`,
   nowIncluded: "The places in the group now account for what you told me.",
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${org(organiser, false)} or the group.`,
-  privateUnclear: "Sorry, I didn't catch a budget, food or time in that. Something like \"up to $15, no dairy, free after 6\" works.",
+  privateUnclear: "Not sure what you mean. You can tell me things like \"up to $15\", \"no dairy\" or \"free after 6\".",
   onlyYou: "No, I only plan around what you tell me about yourself. If someone else needs something, they can text me.",
   stopDone: "Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.",
   movedToPrivate: (name: string) => `${name ? `Hey ${name}` : "Hey"}, I saw your note in the group. I haven't planned around it. Tell me here what you'd like me to use; the group won't see it.`,
@@ -43,7 +44,8 @@ export const W = {
   whatGroup: (organiser: string) => `I'm Defuse, a bot ${organiser || "someone here"} asked to plan this. I'm texting each person separately. Say stop to be left out.`,
   whoSees: "Not the group. They see places that work for everyone, with no names and no numbers. Your texts also pass through the service that carries my messages.",
   whoSeesGroup: "Anything you text me privately stays out of this chat. It only sees places that work for everyone.",
-  help: "Text me privately what to plan around. In the group, reply with a number to vote. Text stop anytime.",
+  help: "Text me here what to plan around. In the group, reply with a number to vote. Text stop anytime.",
+  helpGroup: "Text me privately what to plan around. Here, reply with a number to vote. Say stop anytime.",
   cantDo: "No, I can't do that. I can plan this meetup: text me what to plan around.",
   noPlan: "I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say \"defuse plan dinner Thursday\".",
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
@@ -53,14 +55,14 @@ export const W = {
   alreadyUp: "The places are up. I update them in batches when answers change.",
   status: (n: number, size: number) => `${n} of ${size} answered so far. Say "go" in the group when you want the places posted.`,
   options: (when: string | null, opts: PublicOption[], closes: string): string[] => {
-    const price = (o: PublicOption) => (o.kind === "free" ? "free" : `about ${o.price_label.replace(" (estimate)", "")} each${/estimate/.test(o.price_label) ? " (estimate)" : ""}`);
+    const price = (o: PublicOption) => (o.kind === "free" ? "free" : o.price_label.replace(" (estimate)", "").replace("Price not listed", "price not listed"));
     const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Time to pick in the chat"}. ` : ""}${i + 1}) ${o.name}, ${price(o)}`);
-    lines[lines.length - 1] += `\n${OPTIONS_FOOTER} Vote with a number or react 👍. Closes ${closes}.`;
+    lines[lines.length - 1] += `\n${OPTIONS_FOOTER} Reply with a number to vote, or react 👍. Closes ${closes}.`;
     return lines;
   },
   nothingFits: (organiser: string) => `I couldn't find places to suggest this time. ${org(organiser)} can pick a place here in the chat.`,
   updated: "Options updated.",
-  plan: (o: PublicOption, when: string | null, byVotes: boolean) => `${byVotes ? "Most votes" : "Going with"}: ${o.name}, ${when ?? "time to pick in the chat"}. ${o.address}.`,
+  plan: (o: PublicOption, when: string | null, byVotes: boolean) => `${byVotes ? "Most votes" : "Going with"}: ${o.name}, ${when ?? "time to pick in the chat"}. ${o.address.replace(/, CA$/, "")}.`,
   couldNot: "I couldn't post the places this time. Nothing was shared. Try \"go\" again in a minute.",
   sayInGroup: "Say that in the group chat and I'll do it there.",
   fewForStatus: "I'll post the places once everyone has answered, or when you say \"go\" in the group.",

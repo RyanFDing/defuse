@@ -29,7 +29,7 @@ export interface LeakResult {
 // Generic phrases the product itself may say. Removed before checking.
 export const ALLOWED_PHRASES = [
   // The group-chat agent's fixed footer under the places (src/agent/words.ts OPTIONS_FOOTER), lower case.
-  "these fit the answers i have. check menus for allergies. $ means under $12 each, $$ under $20.",
+  "these fit the answers i have; $ is under $12 each, $$ under $20 (estimates). check menus for allergies.",
   "places that work for everyone", "a place that works for everyone",
   "fits the group's budget", "fits the group budget", "options for everyone", "open during your window", "within walking distance",
   "price not listed", "(estimate)", "places that work for everyone", "check opening hours", "walk time not listed",

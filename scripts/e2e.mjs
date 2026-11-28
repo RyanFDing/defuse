@@ -195,7 +195,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(/1\) /.test(group), "sim: places posted in the group");
   ok(/Options updated\./.test(group), "sim: late private changes reach the group as 'Options updated.'");
   ok(/Most votes: /.test(group), "sim: plan posted after the votes");
-  ok(!/peanut|\bnuts?\b|vegetarian|dairy|\$10|\$15|\$20|walk more/i.test(group.replace(/These fit the answers I have\. Check menus for allergies\. \$ means under \$12 each, \$\$ under \$20\./g, "")), "sim: nothing private in the group thread");
+  ok(!/peanut|\bnuts?\b|vegetarian|dairy|\$10|\$15|\$20|walk more/i.test(group.replace(/These fit the answers I have; \$ is under \$12 each, \$\$ under \$20 \(estimates\)\. Check menus for allergies\./g, "")), "sim: nothing private in the group thread");
   await noHScroll(page, "sim");
   await shot(page, "sim-group");
   await page.getByRole("button", { name: "Blake ↔ Defuse" }).click();

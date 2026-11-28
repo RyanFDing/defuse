@@ -80,7 +80,7 @@ describe("the full flow", () => {
     expect(options.length).toBeGreaterThanOrEqual(2);
     expect(options.length).toBeLessThanOrEqual(3);
     expect(options[0]).toMatch(/^Thu, Dec 3 · 6:00 PM–8:00 PM\. 1\) /);
-    expect(options.at(-1)).toMatch(/Check menus for allergies\..*Vote with a number or react 👍\. Closes /s);
+    expect(options.at(-1)).toMatch(/Check menus for allergies\..*Reply with a number to vote, or react 👍\. Closes /s);
     expect(options.join(" ")).not.toMatch(/Top Dog|Imm Thai|Chipotle/); // meat-only, peanut, over budget: invisible
 
     for (const who of [ALEX, BLAKE, CASEY]) await h.group(who, "1");
