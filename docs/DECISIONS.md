@@ -30,6 +30,10 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **Agent wording reviewed twice** (`docs/reviews/VOICE-CHECK.md`, opus, 3.5/5 before fixes; `docs/reviews/PSYCH-AGENT-REVIEW.md`, CHANGES 19). Applied: "who can see" no longer says "only me" (texts pass through the line's service and, if set, a model); corrections and refused plan names go privately; no per-place reasons; a menu caution and price legend under the places; late food changes tell the person to check the menu; noPlan says what Defuse is; one question at a time with "Optional:" after "nothing". Not re-scored after the fixes.
 - **Relay pick: Sendblue**, about $100 a month, from search snippets only (`docs/IMESSAGE-COSTS.md`); several API fields are unconfirmed and isolated in `src/agent/transports/sendblue.ts`.
 
+- **Places are picked in a per-plan order members can't compute** (seeded from the organiser key's hash), not "the three cheapest". The old rule made the shown list a lookup table of the group's limits for anyone holding the public venue list (raised in `launch/VERDICT.md`). Reverse: drop the `seed` argument in `computePublish`.
+- **"Grok Bot" stays named in the README and the deck's background line.** HANDOFF rule 9 forbids mentioning *other* projects or competitors; Grok Bot is the platform Defuse itself was built on at the event, and F6 keeps the templates as a second front door. The psych launch review (M7) read it the other way; Ryan can strip it if he disagrees.
+- **Sample demo:** Drew answers "no pizza" and Casey changes to a 5-minute walk, so one place is swapped for another after the update (with seeded picking, "no dairy" no longer changed the shown places).
+
 ## Not done as worded
 
 - **IMESSAGE.md I6, relay:** the docs and pricing pages couldn't be fetched from this session (only search snippets), so the adapter is written against quoted field names, with the unconfirmed ones marked. A live sandbox send must confirm them.

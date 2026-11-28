@@ -10,7 +10,7 @@ export const SAMPLE = {
     { name: "Blake", key: "SAMPLE-member-blake-01", says: "Up to $10. Peanuts and tree nuts. Free 6 to 9 PM." },
     { name: "Casey", key: "SAMPLE-member-casey-01", says: "Up to $15. Vegetarian. Free after 6 PM." },
   ],
-  fourth: { name: "Drew", key: "SAMPLE-member-drew-001", says: "No dairy." },
+  fourth: { name: "Drew", key: "SAMPLE-member-drew-001", says: "No pizza for me." },
   caseyChange: "Actually, I won't walk more than 5 minutes.",
 };
 
@@ -37,5 +37,5 @@ export async function seedSample(s: Store): Promise<void> {
   await svc.showOptions(s, { organiserKey: SAMPLE.organiserKey, confirmFew: true });
 }
 
-export const FOURTH_ENTRY = { avoid: ["dairy"] };
+export const FOURTH_ENTRY = { avoid: ["pizza"] };
 export const CASEY_CHANGED = { budget: 15, diet: ["vegetarian"], walk_min: 5 };

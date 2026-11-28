@@ -108,10 +108,10 @@ function dataText(p: Pick<Published, "options">): string {
  * Pools the entries, picks options and runs the leak check. Returns ok:false when the check fails as a whole
  * or cannot run, so the caller publishes nothing. A single option that fails the check is dropped like an excluded place.
  */
-export function computePublish(settings: PlanSettings, entries: Entry[], venues: Venue[], round: number): PublishResult {
+export function computePublish(settings: PlanSettings, entries: Entry[], venues: Venue[], round: number, seed?: string): PublishResult {
   try {
     const pooled = pool(entries, settings);
-    const { chosen, excluded } = chooseOptions(venues, pooled);
+    const { chosen, excluded } = chooseOptions(venues, pooled, 3, seed);
     let options = chosen.map(toPublic);
     const window_label = pooled.window ? windowLabel(pooled.window) : null;
     const ctx = (shown: PublicOption[]) =>

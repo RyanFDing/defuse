@@ -104,11 +104,21 @@ export function toPublic(v: Venue): PublicOption {
  * Up to three food places (cheapest, then closest) and one free spot that fit everyone.
  * Returns the chosen venues and the ones that did not fit (for the leak check's excluded-place list).
  */
-export function chooseOptions(venues: Venue[], p: Pooled, maxFood = 3): { chosen: Venue[]; excluded: Venue[] } {
+export function chooseOptions(venues: Venue[], p: Pooled, maxFood = 3, seed?: string): { chosen: Venue[]; excluded: Venue[] } {
   const ok = venues.filter((v) => fits(v, p));
   const excluded = venues.filter((v) => !ok.includes(v));
   const byCost = (a: Venue, b: Venue) => (a.typical_usd ?? 99) - (b.typical_usd ?? 99) || (a.walk_min ?? 99) - (b.walk_min ?? 99) || a.name.localeCompare(b.name);
-  const food = ok.filter((v) => v.kind !== "free").sort(byCost).slice(0, maxFood);
-  const free = ok.filter((v) => v.kind === "free").sort(byCost).slice(0, food.length ? 1 : 2);
-  return { chosen: [...food, ...free], excluded };
+  // With a seed, places are taken in a fixed per-plan order that members can't compute (the seed comes from the organiser's key),
+  // so the shown list isn't a lookup table of the group's limits for anyone holding the public venue list (VERDICT.md, SECURITY-REVIEW m6).
+  const order = seed ? (a: Venue, b: Venue) => fnv(seed + a.id) - fnv(seed + b.id) : byCost;
+  const food = ok.filter((v) => v.kind !== "free").sort(order).slice(0, maxFood);
+  const free = ok.filter((v) => v.kind === "free").sort(order).slice(0, food.length ? 1 : 2);
+  return { chosen: [...food.sort(byCost), ...free], excluded };
+}
+
+/** FNV-1a, 32-bit: a fast, stable hash for ordering, not for security. */
+function fnv(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h;
 }

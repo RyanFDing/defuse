@@ -89,8 +89,7 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 
 ### 23. Alex → group: "go"
 - **group:** Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Café Milano, about $ each (estimate)
-- **group:** 2) Sweetheart Café, about $ each (estimate)
-- **group:** 3) Sliver Pizzeria, about $ each (estimate)
+- **group:** 2) Bongo Burger, about $ each (estimate)
 These fit the answers I have. Check menus for allergies. $ means under $12 each, $$ under $20. Vote with a number or react 👍. Closes Wed at 1:00 PM.
 
 ### 24. Alex → group: "defuse plan karaoke friday"
@@ -107,9 +106,7 @@ These fit the answers I have. Check menus for allergies. $ means under $12 each,
 - (tapback ✅ in private)
 
 ### 27. (clock) → eleven minutes later: ""
-- **group:** Options updated. Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Café Milano, about $ each (estimate)
-- **group:** 2) Sliver Pizzeria, about $ each (estimate)
-These fit the answers I have. Check menus for allergies. $ means under $12 each, $$ under $20. Vote with a number or react 👍. Closes Wed at 1:00 PM.
+- (no reply)
 
 ### 28. Blake → group: "2"
 - (no reply)

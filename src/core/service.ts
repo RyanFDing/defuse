@@ -227,7 +227,7 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
     if (changed < MIN_CHANGES_TO_UPDATE) return { ok: false, needMore: MIN_CHANGES_TO_UPDATE - changed };
   }
   const round = p.round + 1;
-  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round);
+  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
   if (p.published && samePlaces(r.published, p.published)) {
     await s.patchPlan(p._id, { publishedAt: s.now(), changedSince: [] }); // nothing changed: keep the round and everyone's votes

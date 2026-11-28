@@ -52,7 +52,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(JSON.stringify(after) !== JSON.stringify(before), `places changed after Drew: ${after.join(", ")}`);
   ok(await page.getByText("updated the places. Please vote again.").isVisible(), "re-vote banner shows");
   const body = await page.locator("main").innerText();
-  ok(!/dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew, the fourth.*|What .* told Defuse.*|"No dairy.*"|Actually, I won't walk.*/g, "")), "group page shows no private value");
+  ok(!/pizza for|dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew, the fourth.*|What .* told Defuse.*|"No pizza.*"|Actually, I won't walk.*/g, "")), "group page shows no private value");
   await shot(page, "sample-after-drew");
   await ctx.close();
 }

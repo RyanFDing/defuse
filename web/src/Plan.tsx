@@ -159,6 +159,13 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
             <CopyButton kind="quiet" text={link(`/me/${p.groupKey}.${p.memberKey}`)}>Copy my private link</CopyButton>
           </details>
         )}
+        {!p.sample && (
+          <details class="more">
+            <summary>On a shared phone or computer?</summary>
+            <p class="small">This phone remembers your private link so you can come back. "Forget" removes it from this phone; your answers stay saved until you delete them or the plan ends. Copy your private link first if you want to come back.</p>
+            <button class="btn quiet" onClick={() => { forget(p.groupKey); location.reload(); }}>Forget this plan on this phone</button>
+          </details>
+        )}
         {error && <Notice tone="warn">{error}</Notice>}
       </section>
     );

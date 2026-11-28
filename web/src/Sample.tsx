@@ -63,7 +63,7 @@ export function SamplePage() {
               <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "They answer, then Alex taps Update places"}</button>
             </div>
           ) : (
-            <Notice tone="ok">Alex tapped Update places, and the group now sees fewer places. Nothing on the page says why, or whose answer did it. Two answers changed, so the group can't pin it on one person.</Notice>
+            <Notice tone="ok">Alex tapped Update places. One place was swapped for another. Nothing on the page says why, or whose answer did it. Two answers changed, so it's harder to pin on one person (in a group this small, people can still guess).</Notice>
           )}
         </>
       )}
