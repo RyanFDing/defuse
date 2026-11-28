@@ -140,6 +140,7 @@ export function SimPage() {
       <p class="small">In this simulator, Defuse plans out loud in a group thread while it asks each fictional person privately what to plan around. It isn't connected to iMessage yet: that needs a line (see the setup guide in the repo).</p>
       <div class="row">
         <button class="btn primary" disabled={playing || bubbles.length > 0} onClick={play}>{playing ? "Playing…" : "Play the sample conversation"}</button>
+        {playing && <button class="btn" onClick={() => { stop.current = true; }}>Stop</button>}
         <button class="btn quiet" disabled={playing} onClick={() => skip(10 * 60_000, "Ten minutes later")}>Skip 10 minutes</button>
         <button class="btn quiet" disabled={playing} onClick={() => location.reload()}>Start over</button>
       </div>
