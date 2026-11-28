@@ -106,7 +106,7 @@ export function MemberForm(p: {
       <div class="progress" aria-hidden="true">{steps.map((_, i) => <span key={i} class={i === step ? "on" : i < step ? "done" : ""} />)}</div>
       <fieldset>
         <legend id="step-h" tabIndex={-1} class="sentence"><span class="sr-only">Question {step + 1} of {steps.length}: </span>{steps[step].title}</legend>
-        {step === 0 && openDays.length === 0 && <p class="hint">All of this plan's times have passed. Skip this one.</p>}
+        {step === 0 && openDays.length === 0 && <p class="hint">All of this plan's times have passed. Tap Skip, or ask {v.organiser_name} to start a new plan.</p>}
         {step === 0 && openDays.map((day) => (
           <div class="day" key={day}>
             <div class="daylabel">{dayLabel(day)}</div>
@@ -149,7 +149,7 @@ export function MemberForm(p: {
             {WALKS.map((w) => <Chip key={String(w.v)} on={walk === w.v} onClick={() => setWalk(walk === w.v ? undefined : w.v)}>{w.label}</Chip>)}
           </div>
         )}
-        <p class="hint">{steps[step].skip}</p>
+        {!(step === 0 && openDays.length === 0) && <p class="hint">{steps[step].skip}</p>}
       </fieldset>
 
       {lastStep && (

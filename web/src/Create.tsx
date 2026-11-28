@@ -104,7 +104,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
         </div>
         {error && <Notice tone="warn">{error}</Notice>}
       </section>
-      {slow && <Notice tone="warn">Still making the link. Check your connection and keep this page open. It keeps trying.</Notice>}
+      {slow && <Notice tone="warn">Still making the link. The connection may be slow. Keep this page open; it keeps trying.</Notice>}
 
       <div class="actionbar">
         <span class="summary" aria-live="polite">{summary}</span>

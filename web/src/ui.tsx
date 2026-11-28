@@ -55,7 +55,7 @@ export function Spinner(p: { label?: string }) {
       <p class="loading" role="status">
         <span class="dot" aria-hidden="true" /> {p.label ?? "Loading…"}
       </p>
-      {slow && <p class="small center" role="status">Still loading. Check your connection. This page keeps trying.</p>}
+      {slow && <p class="small center" role="status">Still loading. The connection may be slow. This page keeps trying.</p>}
     </>
   );
 }
