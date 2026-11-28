@@ -107,6 +107,12 @@ Only these, and only where the code does it (`docs/PRIVACY.md` maps each to code
 8. "We can only filter what you tell us."
 9. "The site's operator can read answers." (first-screen small print, About)
 
+Variants of the same claims, as they appear on other screens (no stronger):
+- 1 → "The group can't see them." (saved card), "Nobody in the group sees this." (form), "Nobody else in the group sees your answers." (landing), "The rest of the group can't open these answers." (sample), "Private: the group doesn't see this thread" (simulator).
+- 2 → "Nothing on the page says why, or whose answer did it." (sample, after an update).
+- Updates → "Places update once at least two people's answers have changed, so no one person's answers stand out." (organiser), "These places are already shown. Your answers only count after {organiser} updates them…" (late member).
+- Group-chat agent → "The group won't see your answer." / "Not the group. … Your texts also pass through the service that carries my messages." (`src/agent/words.ts`); status line "Runs in the simulator; iMessage hookup needs a line."
+
 Not allowed: "secure", "encrypted", "anonymous", "safe", "allergy-safe", "guaranteed", "nobody can ever tell". The server operator can read entries (stated in `docs/PRIVACY.md` and on the about screen).
 
 ## 9. Open questions
