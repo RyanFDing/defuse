@@ -329,14 +329,14 @@ def selftest():
     PRIVATE_DIR, STATE = os.path.join(tmp, "private"), os.path.join(tmp, "state.json")
     db = os.path.join(tmp, "chat.db")
     make_fake_db(db, [])
-    cfg = {"allowlist": ["+15105550101", "+15105550102", "sriram@example.com"],
-           "names": {"+15105550101": "Ryan", "+15105550102": "Tushar", "sriram@example.com": "Sriram"},
+    cfg = {"allowlist": ["+15105550101", "+15105550102", "blake@example.com"],
+           "names": {"+15105550101": "Alex", "+15105550102": "Casey", "blake@example.com": "Blake"},
            "tasks": ["Slides", "Data analysis", "Write-up"], "group_chat": ""}
     st = run(cfg, True, db, once=True)  # sets last_rowid = 0
     con = sqlite3.connect(db); con.execute("DELETE FROM message"); con.commit(); con.close()
     make_fake_db_append(db, [
         ("+1 (510) 555-0101", "Up to $25 is fine. I really don't like sushi. Free 5-10pm.", False),
-        ("sriram@example.com", "Keep it around $12 if we can. Peanuts and tree nuts are a no for me. Free 6-9pm.", True),
+        ("blake@example.com", "Keep it around $12 if we can. Peanuts and tree nuts are a no for me. Free 6-9pm.", True),
         ("+15105550102", "I'm vegetarian, budget ~$18. Free after 6.", False),
         ("+15105559999", "spam from a stranger", False),
         ("+15105550102", "plan", False),
@@ -349,7 +349,7 @@ def selftest():
     assert pooled["budget_cap_usd"] == 12 and "peanut" in pooled["exclude"] and "meat-only" in pooled["exclude"], pooled
     text, hits = safe_plan(people, cfg, json.load(open(os.path.join(KIT, "venues.json"))))
     assert text and not hits, hits
-    for bad in ["$12", "peanut", "sushi", "vegetarian", "Sriram is allergic"]:
+    for bad in ["$12", "peanut", "sushi", "vegetarian", "Blake is allergic"]:
         assert bad.lower() not in text.lower(), bad
     assert st.get("plan_sent"), "plan not sent"
     print("\nSELFTEST PASS — 3 private intakes (one via attributedBody), stranger ignored, plan passed leak check, no private facts in the plan")
