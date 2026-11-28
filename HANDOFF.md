@@ -48,7 +48,9 @@ You are a cloud session. You have this repo and nothing else: no chat history, n
 
 **F6. Keep the Grok Bot templates** as a second front door for people who have Grok Bot, unchanged except for fixes you can verify by reading. The web product must not depend on them.
 
-**F7. Not building now:** accounts, payments, bill splitting, recurring sessions, an iMessage or SMS bridge, a native app, restaurant booking.
+**F7. Not building now:** accounts, payments, bill splitting, recurring sessions, a native app, restaurant booking.
+
+**F8 (added by Ryan 2026-11-28 04:30 PST, his words: "also try to work on an imessage agent for defuse that works like instinct if u can").** Build the group-chat agent described in `IMESSAGE.md`. Read that file now. Finish and push the web slice you are on, then do the `IMESSAGE.md` steps before the launch kit, and give the agent its place in the launch kit.
 
 ## Steps, in order
 
