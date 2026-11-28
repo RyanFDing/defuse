@@ -1,0 +1,49 @@
+name: Site (GitHub Pages)
+
+# Publishes the static demo in site/ (free hosting). If package.json has a build:site script it runs first.
+on:
+  push:
+    branches: [finish, claude/finish]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # Pages serves this repo under /defuse.
+      BASE_PATH: /defuse
+      # Set once the backend exists. Empty means the site runs in sample mode only.
+      PUBLIC_CONVEX_URL: ${{ vars.PUBLIC_CONVEX_URL }}
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the site if there is a build step
+        run: |
+          if [ -f package.json ] && node -e "process.exit(require('./package.json').scripts?.['build:site']?0:1)"; then
+            npm ci
+            if [ -n "$CONVEX_DEPLOY_KEY" ]; then npx convex deploy -y; fi
+            npm run build:site
+          fi
+          test -f site/index.html
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
