@@ -83,6 +83,44 @@ describe("backend isolation", () => {
     const late = newKey();
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: late, entry: { budget: 15 }, voteOnly: true });
     expect((await t.query(api.organiserView, { organiserKey: o })).answered).toBe(5);
+    // a real answer can't keep the vote-only mark by sending it again (SECURITY-REVIEW-4 M1)
+    const sneaky = newKey();
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: sneaky, entry: {}, voteOnly: true });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: sneaky, entry: { budget: 0 }, voteOnly: true });
+    expect((await t.query(api.organiserView, { organiserKey: o })).answered).toBe(6);
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: sneaky, entry: {}, voteOnly: true });
+    expect((await t.query(api.organiserView, { organiserKey: o })).answered).toBe(6); // once a real answer, always counted
+  });
+
+  it("throwaway vote-only votes can't make \"Most votes in the group\" (SECURITY-REVIEW-4 m1)", async () => {
+    const { t, g, o } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const { options } = await t.query(api.groupView, { groupKey: g });
+    for (let i = 0; i < 3; i++) {
+      const k = newKey();
+      await t.mutation(api.saveEntry, { groupKey: g, memberKey: k, entry: {}, voteOnly: true });
+      await t.mutation(api.vote, { groupKey: g, memberKey: k, optionId: options[0].id });
+    }
+    await t.mutation(api.lockPlan, { organiserKey: o, optionId: options[0].id });
+    expect((await t.query(api.groupView, { groupKey: g })).final.by_majority).toBe(false);
+  });
+
+  it("vote-only rows don't count toward the first showing either", async () => {
+    const t = convexTest(schema, modules);
+    const g = newKey(), o = newKey();
+    await t.mutation(api.createPlan, { groupKey: g, organiserKey: o, settings });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: { budget: 15 } });
+    for (let i = 0; i < 2; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {}, voteOnly: true });
+    expect(await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true })).toMatchObject({ ok: false, needMore: 2 });
+  });
+
+  it("a plan takes at most MAX_ENTRIES_PER_PLAN answers, so deleting it stays bounded (SECURITY-REVIEW-4 B1)", async () => {
+    const { t, g, o } = await setup();
+    const { MAX_ENTRIES_PER_PLAN } = await import("../src/core/service");
+    for (let i = 3; i < MAX_ENTRIES_PER_PLAN; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} });
+    await expect(t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/can't take more answers/);
+    await t.mutation(api.deletePlan, { organiserKey: o });
+    expect(await t.run(async (ctx) => (await ctx.db.query("entries").collect()).length)).toBe(0);
   });
 
   it("the database stores only hashes of keys", async () => {

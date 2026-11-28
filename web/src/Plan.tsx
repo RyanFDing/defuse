@@ -6,7 +6,7 @@ import type { Entry } from "../../src/core/pool";
 import type { GroupView, OrganiserView } from "../../src/core/service";
 import type { PublicOption } from "../../src/core/venues";
 import { errorText, type Backend } from "./backend";
-import { forget, keysFor, rememberAnswers, saveKeys } from "./device";
+import { clearVoteMarks, forget, keysFor, rememberAnswers, saveKeys } from "./device";
 import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
 import { download, finalMessage, link, shareLink, shareMessage } from "./util";
@@ -130,6 +130,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     try {
       await be.deleteEntry(p.memberKey);
       rememberAnswers(null); // "Delete my answers" also clears what this phone kept for next time
+      if (!p.sample) clearVoteMarks(p.groupKey);
       setEntry(null);
       setMode("intro");
       setConfirmDelete(false);

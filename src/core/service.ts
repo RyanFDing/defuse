@@ -109,9 +109,19 @@ async function markChanged(s: Store, p: PlanRow, memberHash: string, kind: "save
   const included = !p.publishedFrom || p.publishedFrom.includes(memberHash);
   if (included) set.add(memberHash);
   else if (kind === "delete") set.delete(memberHash);
-  else if ((await s.entriesOf(p._id)).length <= p.settings.size) set.add(memberHash);
+  else if (answers(await s.entriesOf(p._id)).length <= p.settings.size) set.add(memberHash);
   await s.patchPlan(p._id, { changedSince: [...set] });
 }
+
+/** Rows that are answers: a vote-only row (always empty) is not one (0700-review M1, SECURITY-REVIEW-4 M1). */
+const answers = (rows: EntryRow[]) => rows.filter((e) => !e.voteOnly);
+
+/**
+ * Rows per plan, so one group link can't grow a plan past what a single delete or read can handle (SECURITY-REVIEW-4 B1).
+ * Votes need an entry, so this bounds votes too. The cost: someone with the group link who fills a plan to the cap
+ * learns roughly how many answers it had (docs/PRIVACY.md row 6).
+ */
+export const MAX_ENTRIES_PER_PLAN = 200;
 
 const notFound = () => new UserError("This plan has ended or the link is wrong.");
 
@@ -125,8 +135,7 @@ async function votesOf(s: Store, p: PlanRow): Promise<Record<string, number>> {
 }
 
 async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
-  const pub = p.published;
-  const votes = await votesOf(s, p);
+  const pub = p.published; // no vote read here: the group page shows no counts (SECURITY-REVIEW-4 m4)
   const finalOption = p.final && pub ? pub.options.find((o) => o.id === p.final!.option_id) ?? null : null;
   return {
     title: p.settings.title,
@@ -183,7 +192,7 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
     votes,
     voted: Object.values(votes).reduce((a, b) => a + b, 0),
     update_at: p.updateAt ?? null,
-    answered: entries.filter((e) => !e.voteOnly).length, // someone who only voted hasn't answered (0700-review M1)
+    answered: answers(entries).length, // someone who only voted hasn't answered (0700-review M1)
     new_answers: !!p.published && p.status === "voting" && (p.changedSince ?? []).length > 0,
     can_update: !!p.published && p.status === "voting" && !p.updateAt && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
@@ -216,9 +225,11 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   if (memberHash === p.organiserHash || memberHash === p.groupHash) throw new UserError("bad key");
   const existing = await s.entryByMember(memberHash);
   if (existing && existing.planId !== p._id) throw new UserError("bad key");
-  // No cap on the number of answers: any cap would let the group link count answers by filling it (SECURITY-REVIEW M1).
-  if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now(), ...(existing.voteOnly && !a.voteOnly ? { voteOnly: false } : {}) });
-  else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now(), ...(a.voteOnly && isEmpty(entry) ? { voteOnly: true } : {}) });
+  if (!existing && (await s.entriesOf(p._id)).length >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan can't take more answers.");
+  // Vote-only stays only while the row stays empty and was vote-only from the start, so a real answer is always counted.
+  const voteOnly = !!a.voteOnly && isEmpty(entry) && (!existing || !!existing.voteOnly);
+  if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now(), voteOnly });
+  else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now(), voteOnly });
   if (p.published && (!isEmpty(entry) || (existing && !isEmpty(existing.entry)))) await markChanged(s, p, memberHash, "save");
   return { status: p.status };
 }
@@ -262,11 +273,12 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") return { ok: false, error: "The plan is locked." };
   const entries = await s.entriesOf(p._id);
+  const answered = answers(entries).length;
   if (!p.published) {
     // A first showing needs at least 2 answers, and 3 when the group is bigger than 3 (SECURITY-REVIEW M2).
     const need = p.settings.size > 3 ? 3 : 2;
-    if (entries.length < need) return { ok: false, needMore: need - entries.length };
-    if (entries.length <= 3 && !a.confirmFew) return { ok: false, needsConfirm: entries.length };
+    if (answered < need) return { ok: false, needMore: need - answered };
+    if (answered <= 3 && !a.confirmFew) return { ok: false, needsConfirm: answered };
   } else {
     if (p.updateAt && p.updateAt > s.now()) return { ok: true, updateAt: p.updateAt }; // a past one is stale: schedule again (SECURITY-REVIEW-3 m3)
     const changed = (p.changedSince ?? []).length;
@@ -321,7 +333,10 @@ export async function lockPlan(s: Store, a: { organiserKey: string; optionId: st
   if (p.status === "final") throw new UserError("The plan is already locked.");
   if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new UserError("Pick one of the places on the list.");
   // Majority is frozen at the lock, so a later deletion can't flip it (SECURITY-REVIEW-3 m2).
-  const by_majority = ((await votesOf(s, p))[a.optionId] ?? 0) * 2 > p.settings.size;
+  // Only votes from people who answered count toward "Most votes", so vote-only throwaways can't claim it (SECURITY-REVIEW-4 m1).
+  const counted = new Set(answers(await s.entriesOf(p._id)).map((e) => e.memberHash));
+  const real = (await s.votesOf(p._id)).filter((v) => v.round === p.published!.round && v.optionId === a.optionId && counted.has(v.memberHash)).length;
+  const by_majority = real * 2 > p.settings.size;
   await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window, by_majority }, updateAt: undefined });
 }
 
@@ -336,7 +351,7 @@ export async function deletePlan(s: Store, a: { organiserKey: string }): Promise
   if (p) await removePlan(s, p);
 }
 
-export const PURGE_BATCH = 50;
+export const PURGE_BATCH = 10; // with MAX_ENTRIES_PER_PLAN, at most about 4,000 rows per run; a full batch reschedules at once
 
 /** Runs every hour (convex/crons.ts). Deletes plans, entries and votes 7 days after the plan was made. */
 export async function purgeExpired(s: Store): Promise<number> {

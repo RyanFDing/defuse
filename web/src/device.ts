@@ -33,6 +33,16 @@ export function forget(groupKey: string) {
   rememberAnswers(null);
   try {
     localStorage.removeItem(K(groupKey));
+    clearVoteMarks(groupKey);
+  } catch {
+    /* nothing stored */
+  }
+}
+
+/** The place this phone voted for and the last round it saw carry the group key: clear them with the answers (SECURITY-REVIEW-4 m2). */
+export function clearVoteMarks(groupKey: string) {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(`defuse.vote.${groupKey}.`) || k === `defuse.seen.${groupKey}`) localStorage.removeItem(k);
   } catch {
     /* nothing stored */
   }
