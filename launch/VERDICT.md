@@ -14,7 +14,7 @@ No. The odds are judgment, not data. I found no public page for the Berkeley x S
 - **Your best evidence argues against a model in the group path.** On adversarial leaks it had never seen, the leak check caught 86%, 65% and 67% on first pass (`docs/AUDIT.md`). Honest translation for a judge: "free text from a model gets past our checker about a third of the time, so we removed the model." That's correct engineering, and it doesn't win a Grok prize.
 - **What's better than the original:** no member account, deterministic, tested, auto-delete, a published threat model, opens on a judge's phone. The original's fatal flaw, every member needing Grok Bot (a Premium feature at $30/month per https://x.ai/pricing), goes away.
 - **The demo moment got weaker.** Your 15:31 judge's pick (a judge joins with secret limits and the options change) now waits for the organiser to tap Update, needs two changed answers, and holds 10 minutes in the agent. That's right for privacy and dead on stage.
-- **Today it's a sample.** No Convex deployment, so the site is in sample mode, and the agent has never sent a real iMessage.
+- **Today: deployed, unproven.** (Updated 06:30 PST.) Ryan deployed the backend, so the live site is in live mode, but nobody has run a real multi-phone plan on it yet, and the agent has never sent a real iMessage.
 
 At that event the original five-bot version probably had better odds than this one.
 
@@ -44,7 +44,7 @@ Rule: **Grok Bot works only with the organiser and public data. Code handles eve
 ## 4. Weaknesses now, and what to do next
 
 **Three biggest weaknesses**
-1. **No real user, no live system.** No Convex deployment. `web/src/backend.ts` has never talked to a live backend. No iMessage has been sent. All 82 tests run against mocks and a fake `chat.db`.
+1. **No real user, live system unproven.** The Convex backend is deployed (since the morning of 2026-11-28), but this session couldn't reach it, so `web/src/backend.ts` has not been seen talking to it. No iMessage has been sent. All 82 tests run against mocks and a fake `chat.db`.
 2. **Venue data can't yet carry the promise.** Of 21 places, 9 still have no source link and 14 prices are estimates. The pick rule turns the list into a readable signal (section 3).
 3. **Privacy is weakest at the group sizes people actually have, and the operator sees everything.** Groups of 2 and 3 are disclosed as unprotected or partly protected. Answers sit in Convex as plain JSON. The timing fixes (organiser-gated updates, the two-change rule, delays) add friction no real organiser has tried.
 
