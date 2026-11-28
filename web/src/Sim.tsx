@@ -155,7 +155,7 @@ export function SimPage() {
       <div class="phones">
         <Phone title="Study group (5)" sub="Alex, Blake, Casey, Drew, Defuse" bubbles={groupBubbles} me={as} active={view === "group"}
           onReact={(b) => b.ref && send(as, "group", "", { targetRef: b.ref, emoji: "👍" })} />
-        <Phone title={`${nameOf(privateOf)} ↔ Defuse`} sub={`Only ${nameOf(privateOf)} sees this thread`} bubbles={privBubbles} me={privateOf} active={view === "private"} />
+        <Phone title={`${nameOf(privateOf)} ↔ Defuse`} sub={`Private: the group doesn't see this thread`} bubbles={privBubbles} me={privateOf} active={view === "private"} />
       </div>
       <form class="composer" onSubmit={(e) => { e.preventDefault(); if (!draft.trim()) return; send(view === "private" ? privateOf : as, view, draft.trim()); setDraft(""); }}>
         <label class="field">

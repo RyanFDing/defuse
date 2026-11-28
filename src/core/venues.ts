@@ -101,7 +101,7 @@ export function toPublic(v: Venue): PublicOption {
 }
 
 /**
- * Up to three food places (cheapest, then closest) and one free spot that fit everyone.
+ * Up to three food places (seeded order when a seed is given, shown cheapest first) and one free spot that fit everyone.
  * Returns the chosen venues and the ones that did not fit (for the leak check's excluded-place list).
  */
 export function chooseOptions(venues: Venue[], p: Pooled, maxFood = 3, seed?: string): { chosen: Venue[]; excluded: Venue[] } {

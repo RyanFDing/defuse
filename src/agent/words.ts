@@ -29,7 +29,7 @@ export const W = {
   askSpend: (optional: boolean) => `${optional ? "Optional: r" : "R"}oughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.`,
   askFood: (optional: boolean) => `${optional ? "Optional, and last one" : "Last one"}: anything you can't or won't eat? Allergies, diet, foods you avoid. "Nothing" is a fine answer, and you can change any of this by texting me.`,
   privateAck: (found: string[]) => (found.length ? `Got it: ${found.join(", ")}.` : "Got it, nothing to plan around."),
-  lateFood: "The places already posted may not fit this, so please check the menu. I update the list in batches once two answers have changed, so a change can't be traced to one person.",
+  lateFood: "The places already posted may not fit this, so please check the menu. I update the list in batches once two answers have changed, so a change is harder to pin on one person.",
   lateOther: "The posted places don't reflect this yet. I update them in batches once two answers have changed.",
   nowIncluded: "The places in the group now account for what you told me.",
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${org(organiser, false)} or the group.`,
@@ -49,7 +49,7 @@ export const W = {
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
-  needMore: (answered: number, size: number, need: number) => `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no one's answer can be guessed. Say "go" again then.`,
+  needMore: (answered: number, size: number, need: number) => `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
   alreadyUp: "The places are up. I update them in batches when answers change.",
   status: (n: number, size: number) => `${n} of ${size} answered so far. Say "go" in the group when you want the places posted.`,
   options: (when: string | null, opts: PublicOption[], closes: string): string[] => {

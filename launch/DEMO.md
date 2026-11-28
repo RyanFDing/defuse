@@ -5,7 +5,7 @@ Note: where the brief says "nobody can tell why", these scripts say "nothing on 
 Sample: https://www.rding.dev/defuse/#/sample
 Simulator: https://www.rding.dev/defuse/#/sim
 
-Before you record or present: open both pages once, tap "Reset the sample" on the sample page, and keep the phone at 390x844 if you can. Everything on screen is a sample run or the simulator. The people (Alex, Blake, Casey, Drew) are fictional, and prices, hours and walk times are estimates. The live site runs in sample mode (no backend yet), so never say real phones are connected.
+Before you record or present: open both pages once, tap "Reset the sample" on the sample page, and keep the phone at 390x844 if you can. Everything on screen is a sample run or the simulator. The people (Alex, Blake, Casey, Drew) are fictional, and prices, hours and walk times are estimates. The site runs in sample mode (no backend yet), so never say real phones are connected.
 
 ## A. 90-second video
 
@@ -46,7 +46,7 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 | "We also built the same planner as a group-chat agent. In the simulator, it posts one intro in the thread, then texts each person privately, once." | Switch tabs to https://www.rding.dev/defuse/#/sim. Tap "Play the sample conversation". |
 | "It asks time first, then spending, then food, one question at a time, and only if they reply. Then it posts up to three places that fit everyone, and takes votes by number or a thumbs up." | Watch the group thread fill in. Tap one private thread tab to show the private side. |
 | "Say 'stop' anywhere and it stops. No texts between ten at night and eight in the morning. Nothing said privately reaches the group." | Show the private thread, then the group thread. |
-| *(no words: Drew privately says "no dairy", Casey privately says she can't walk far; ten minutes later the group just gets "Options updated." and a new list)* | Point at "Options updated." in the group thread, then at Drew's private thread. Say nothing for three seconds. |
+| *(no words, in the simulator: Drew privately says "no dairy", Casey privately says she can't walk far; ten minutes later the group just gets "Options updated." and a new list)* | Point at "Options updated." in the group thread, then at Drew's private thread. Say nothing for three seconds. |
 | "To be exact: this is a simulator. It runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage." | Hold on the simulator banner. |
 | "It costs nothing to run, because the core needs no model. What would cost money is a relay line for real texts, about a hundred dollars a month, which is an estimate." | Deck slide 10. |
 | "It's a sample today: fictional people, in your browser. Real multi-phone plans need the free backend switched on. Scan to try it, and come find us if you want to be one of the three to five groups that test it." | Deck slide 7, then slide 11. Leave the QR codes up. |
@@ -54,6 +54,6 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 ## Do not say
 
 - Anything that says it works in iMessage today.
-- That the live site connects real phones. It is a sample.
+- That the site connects real phones. It is a sample.
 - Any promise about what nobody can work out. Say "nothing on the page says why".
 - The name of any other app or company.

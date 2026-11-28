@@ -4,7 +4,7 @@ The version that serves both keeps members on the link and puts Grok Bot on the 
 
 *Update 05:20 PST: the pick rule in section 3 has since changed: places are now taken in a per-plan order seeded from the organiser key's hash, not the three cheapest (`src/core/venues.ts` `chooseOptions`), so the shown list is no longer a lookup table for members. The rest stands.*
 
-*Private, not linked from the site. Written 2026-11-28 ~05:00 PST from `finish`; `npx vitest run`: 81 tests, all green.*
+*Private, not linked from the site. Written 2026-11-28 ~05:00 PST from `finish`; `npx vitest run`: 82 tests, all green.*
 
 ## 1. Would it have won?
 
@@ -44,7 +44,7 @@ Rule: **Grok Bot works only with the organiser and public data. Code handles eve
 ## 4. Weaknesses now, and what to do next
 
 **Three biggest weaknesses**
-1. **No real user, no live system.** No Convex deployment. `web/src/backend.ts` has never talked to a live backend. No iMessage has been sent. All 81 tests run against mocks and a fake `chat.db`.
+1. **No real user, no live system.** No Convex deployment. `web/src/backend.ts` has never talked to a live backend. No iMessage has been sent. All 82 tests run against mocks and a fake `chat.db`.
 2. **Venue data can't yet carry the promise.** Of 21 places, 9 still have no source link and 14 prices are estimates. The pick rule turns the list into a readable signal (section 3).
 3. **Privacy is weakest at the group sizes people actually have, and the operator sees everything.** Groups of 2 and 3 are disclosed as unprotected or partly protected. Answers sit in Convex as plain JSON. The timing fixes (organiser-gated updates, the two-change rule, delays) add friction no real organiser has tried.
 

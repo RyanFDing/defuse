@@ -58,12 +58,12 @@ The group link does **not** see `answered` while collecting (AUDIT M4). Only the
 ## 4. Walkthroughs
 
 **Organiser (Sam).**
-1. Opens `rding.dev/defuse`. The first screen says "Near UC Berkeley campus only, for now." Taps **Start a plan**. Three fields: what it is ("CS 61B study session"), their first name, how many people including them. Days and times have defaults (the next three days, between 10 AM and 10 PM, 2 hours) behind **Change days and times** (AUDIT M5).
+1. Opens `rding.dev/defuse`. The first screen says "Near UC Berkeley campus only, for now." Taps **Start a plan**. Three fields: what it is ("CS 61B study session"), their first name, how many people including them. Days and times have defaults (the three days from today, between 10 AM and 10 PM, 2 hours) behind **Change days and times** (AUDIT M5).
 2. Gets one big button: **Copy link for the group chat**. Their organiser page is saved on this phone. Its private link sits under **More** as **Copy my private link**, with "Keep this to yourself. Anyone with it can change or delete your plan." (AUDIT M2). Also **Copy a nudge for the chat**: "Still need a few answers for {title}. Takes about a minute: {link}" (no names, no count).
 3. Answers privately like everyone else (same form).
-4. Sees "3 of 5 answered" without names (read on page load). When ready, taps **Show options**. If 3 or fewer have answered, first: "Only {n} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway." (AUDIT M1). The group page now shows up to four places and a vote. Later answers are folded in only when Sam taps **Update places**.
+4. Sees "3 of 5 answered" without names (read on page load). When ready, taps **Show places to the group** (it needs 2 answers, and 3 when the group is bigger than 3). If 3 or fewer have answered, first: "Only {n} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway." (AUDIT M1). The group page now shows up to four places and a vote. Later answers are folded in only when Sam taps **Update places**.
 5. May add up to five places by hand, ever (name, address, price if known, what they serve). The response is the same whether or not the place fits: "Added. Places are checked when you show options." A place that doesn't fit is dropped at publish with no per-place result (AUDIT B1). Hand-added places are not listed back to Sam outside the published options.
-6. Taps **Lock the plan** on the winning option. Everyone gets the final plan and an **Add to calendar** file. A locked plan offers **Plan again** (same title and size, new link).
+6. Taps **Lock this place…** on the winning option and confirms. Everyone gets the final plan and an **Add to calendar** file. A locked plan offers **Plan again** (same title and size, new link).
 7. **Nothing fits** (AUDIT B2): the group sees "No places match yet. {organiser} is sorting it out." with no reason. Sam sees "Nothing on our list fits everyone. You can add a place you know, or pick a place in the chat." If places fit but there is no shared time: the group sees the places and "Pick a time in the chat." Never name the cause. (v1 does not offer "vote without the filter": it would show excluded places, which breaks `SPEC.md` rule 3.)
 8. **Leak check fails or cannot run:** nothing new is published. Sam sees "Couldn't show the options right now. Nothing was shared. Try again in a minute." A single option that fails the check is dropped like an excluded place.
 9. May **Delete this plan** at any time. It deletes itself 7 days after it was made.
@@ -79,11 +79,11 @@ The group link does **not** see `answered` while collecting (AUDIT M4). Only the
 ## 5. Slices
 
 1. **Core library** (`src/core/`): pooling, venue filter, window, leak check, ported from the Python with parity tests on `example/` and a red-team set. No UI.
-2. **Sample-mode site** (`web/` → `site/`): the whole flow running against an in-browser backend with a fictional group of three, switchable "what the group sees" / "what one person sees privately", labelled as a sample everywhere. This is what Pages serves until a backend exists.
+2. **Sample-mode site** (`web/` → `site/`): the whole flow running against an in-browser backend with a fictional group of four (three answer first, one late), switchable "what the group sees" / "what one person sees privately", labelled as a sample everywhere. This is what Pages serves until a backend exists.
 3. **Real flow** (`convex/`): the same API on Convex, with tests (convex-test) proving key isolation, delete and expiry. Site uses it when `PUBLIC_CONVEX_URL` is set.
 4. **Looks and words**: phone first, psychologist review of every member-facing word, screenshots in `docs/screens/`.
 
-## 6. Not building (v1)
+## 6. Not building in the web page (v1)
 
 Accounts, payments, bill splitting, recurring plans, iMessage/SMS, a native app, booking, a model reading notes, live venue search, other campuses, a group chat inside the page, names for members.
 

@@ -13,7 +13,7 @@ Written 2026-11-28 from branch `finish` at commit `725b27b`. Everything below wa
 | Sample venues | `venues.json` | 9 real places near campus. Prices (`typical_usd`) and hours are unsourced estimates. |
 | Demo page | `demo/index.html` | A scripted replay of the pipeline. Not connected to anything. |
 | iMessage bridge | `imessage/bridge.py` | `--selftest` passes (fake `chat.db`). Never tested with real sends; needs a Mac. |
-| Images | `*.jpg`, `*.png` at the repo root | `README.md` links them under `docs/readme/`, which does not exist, so the README images are broken. |
+| Images | `*.jpg`, `*.png` at the repo root | `README.md` links them under `docs/readme/`, which does not exist, so the README images are broken. (Since fixed: the images were moved to `docs/readme/`.) |
 
 ### Runs (as the README describes)
 

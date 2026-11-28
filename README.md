@@ -40,7 +40,7 @@ The same planner also works as a **bot you add to a group chat**: it posts in th
 
 | Who | Does | Sees |
 |---|---|---|
-| Organiser | Starts a plan, copies the group link, answers privately, taps **Show places** when enough people have answered, later **Lock this place** | How many have answered (never who or what), the places, the votes |
+| Organiser | Starts a plan, copies the group link, answers privately, taps **Show places to the group** when enough people have answered, later **Lock this place** | How many have answered (never who or what), the places, the votes |
 | Member | Taps the link, reads one line about who sees what, answers privately, votes | Their own answers (editable, deletable), the places, the plan |
 | Everyone | — | Places that fit everyone, the time, vote counts, the final plan and calendar file |
 

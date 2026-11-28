@@ -7,7 +7,7 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **Psychologist runs as a general-purpose subagent, not as `fable`.** `.claude/agents/psychologist.md` names `model: fable`, which HANDOFF rule 12 forbids, and the agent type is not registered in cloud sessions. Every psychologist run uses that file verbatim as the brief, on `sonnet` (research, review) or `opus` (final audits). The "vault copy" step is skipped: there is no `~/vault` in a cloud session.
 - **Real first names removed from sample limits.** `demo/index.html:283-287`, `imessage/bridge.py` selftest and `imessage/config.example.json` put budgets, allergies and diets next to the team's real first names. Renamed to the fictional Alex / Blake / Casey (HANDOFF rule 7). The demo's narrative text is otherwise unchanged.
 
-- **Venue data is the hackathon list, labelled as estimates.** This session's network reaches only package registries and GitHub, so no menu, hours page or map could be fetched (`data/VENUES-SOURCES.md`). `data/venues.json` keeps 7 of the 9 hackathon places plus 2 free campus spots; every price, hour and walk time shows "(estimate)" in the app. Free Speech Movement Café (Moffitt may be closed for renovation) and Tako Sushi (no street number) were left out. Reverse: edit `data/venues.json`.
+- **Venue data is the hackathon list, labelled as estimates.** This session's network reaches only package registries and GitHub, so no menu, hours page or map could be fetched (`data/VENUES-SOURCES.md`). `data/venues.json` keeps 7 of the 9 hackathon places, 2 free campus spots, and 12 places added on 2026-11-28 from search-result text (`data/VENUES-SOURCES.md`): 21 in all. Unconfirmed prices, hours and walk times show "(estimate)" in the app. Free Speech Movement Café (Moffitt may be closed for renovation) and Tako Sushi (no street number) were left out. Reverse: edit `data/venues.json`.
 - **The TypeScript ports keep the Python bugs; the web product uses fixed versions.** `src/core/legacy.ts` is a faithful port (parity proven on `example/` and 300 random cases in `test/parity.test.ts`). The web uses `src/core/pool.ts`, `venues.ts`, `leakcheck.ts`, which fix the gaps in `docs/AUDIT.md` (greedy time overlap, inverted halal/gluten-free, substring matches, unused walk limit, unknown prices). The Python files are unchanged.
 - **No pooled money numbers at any group size**, stricter than `SPEC.md` rule 6 (which allows them above three people). Prices show as $ / $$ / $$$ only. The shared time is the exception (see below).
 - **Budget is chosen from bands** ($10/15/20/30, free spots only, no limit), not typed (PSYCH finding 2). Reverse: `BUDGETS` in `src/core/pool.ts` and `web/src/MemberForm.tsx`.
@@ -39,6 +39,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **Grok Bot template fixes (F6, verified by reading):** Manager now states SPEC rule 6 (no pooled values with 3 or fewer) and rule 7b (post nothing if the Leak Checker can't run); Intake no longer says "nobody else will see this" (the platform can) and adds the allergy line. The published templates on x.ai still have the old text.
 
+- **A product name in the briefs.** `HANDOFF.md` (F8) and `IMESSAGE.md` quote Ryan's own words, which name another product. Rule 9 covers what judges and the public see (deck, site, README, write-up); these briefs are Ryan's, so I left his words as written. The repo is public: remove the name from both briefs if you want it gone (flagged by `docs/reviews/CONSISTENCY.md` #7).
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.
@@ -49,7 +51,7 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 ## Needs Ryan
 
-- **A Convex project** for the live site. On your machine, in the repo:
+- **A Convex project** for the real multi-phone site. On your machine, in the repo:
   ```
   npm ci
   npx convex login

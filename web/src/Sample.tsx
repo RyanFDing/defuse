@@ -44,9 +44,9 @@ export function SamplePage() {
       </div>
       {person && (
         <div class="card private">
-          <p class="eyebrow">Only {person.name} sees this</p>
+          <p class="eyebrow">Nobody else in the group sees this</p>
           <p>What {person.name} told Defuse: <em>{person.says}</em></p>
-          <p class="small">Below is {person.name}'s phone. Nobody else can open these answers.</p>
+          <p class="small">Below is {person.name}'s phone. The rest of the group can't open these answers.</p>
         </div>
       )}
       {tab === "group" && (

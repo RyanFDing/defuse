@@ -58,7 +58,7 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - **to Blake:** Only Alex can do that. I'll post the places once enough people have answered.
 
 ### 14. Alex → group: "go"
-- **to Alex:** Not yet: 2 of 4 have answered. I post once 3 have, so no one's answer can be guessed. Say "go" again then.
+- **to Alex:** Not yet: 2 of 4 have answered. I post once 3 have, so no single answer stands out. Say "go" again then.
 
 ### 15. Alex → Defuse privately: "status"
 - **to Alex:** 2 of 4 answered so far. Say "go" in the group when you want the places posted.
@@ -102,7 +102,7 @@ These fit the answers I have. Check menus for allergies. $ means under $12 each,
 
 ### 26. Blake → Defuse privately: "and no dairy please"
 - **to Blake:** Got it: no dairy.
-- **to Blake:** The places already posted may not fit this, so please check the menu. I update the list in batches once two answers have changed, so a change can't be traced to one person.
+- **to Blake:** The places already posted may not fit this, so please check the menu. I update the list in batches once two answers have changed, so a change is harder to pin on one person.
 - (tapback ✅ in private)
 
 ### 27. (clock) → eleven minutes later: ""

@@ -148,7 +148,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
         <h2 id="mine-h" tabIndex={-1}>Your answers are saved</h2>
         {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
         {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. If it matters, tell the group directly.</Notice>}
-        <p class="small">Only you can see or change them, from this phone or your private link.</p>
+        <p class="small">The group can't see them. You can see or change them from this phone or your private link.</p>
         {view.status === "voting" && !justSaved && counted !== null && (
           <p class="small">{counted ? "The places on the page include your answers." : `The places on the page don't include your latest answers yet. ${org} can update them once at least two people's answers have changed.`}</p>
         )}
@@ -223,7 +223,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   return (
     <section class="card" aria-labelledby="form-h">
       <h2 id="form-h" tabIndex={-1}>Your answers</h2>
-      <p class="small">Only you see this. Every part is optional.</p>
+      <p class="small">Nobody in the group sees this. Every part is optional.</p>
       {error && <Notice tone="warn">{error}</Notice>}
       <MemberForm view={view} initial={entry} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
     </section>

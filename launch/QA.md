@@ -1,6 +1,6 @@
 # Defuse: the 15 hardest questions
 
-Every answer is two sentences and matches what the code does (docs/PRIVACY.md, docs/SPEC-WEB.md, docs/AUDIT.md, docs/SPEC-IMESSAGE.md). The live site is a sample today (fictional group, runs in the browser); the group-chat agent runs in the simulator.
+Every answer is two sentences and matches what the code does (docs/PRIVACY.md, docs/SPEC-WEB.md, docs/AUDIT.md, docs/SPEC-IMESSAGE.md). The site is a sample today (fictional group, runs in the browser); the group-chat agent runs in the simulator.
 
 **1. What can the group actually learn about me?**
 The group page shows places that fit everyone, a vote and the final plan, with no names, budgets, reasons or counts. What it cannot hide is inference: which places are left can hint at a limit, and we say that before anyone types.

@@ -28,16 +28,16 @@ All wording lives in `src/agent/words.ts` so it can be reviewed in one place.
 | Moment | Thread | Bubbles |
 |---|---|---|
 | Plan started | group | 2: who asked + "I'll text each of you separately"; "what you tell me stays with me… skip it if you like… say stop" |
-| First private text | private, 60 s after the intro, staggered 7 s apart | 2: "Hi {name}, it's Defuse, a bot. {organiser} added me to "{title}", which is how I have your number."; one easy question (time), "No reply is fine, I won't nag. Say stop and I'm gone." |
+| First private text | private, 60 s after the intro, staggered 7 s apart | 2: "Hi {name}, it's Defuse, the bot {organiser} added to your group chat to plan {the title}. That's how I have your number."; "Quick one: what time works for you {Day}? … The group won't see your answer. No reply is fine. Say stop and I'm gone." (The organiser gets "You added me…".) |
 | Each reply | private | ✅ tapback (iMessage only) + "Got it: {what I understood}." + the next single question (spend, then food) only if not yet asked |
-| Places | group | up to 3: "{time}. 1) {place}, {$}, {generic reason}" … last ends "Vote with a number or a tapback. Closes {when}." |
+| Places | group | up to 3: "{time}. 1) {place}, about {$} each (estimate)" … the last bubble ends with the fixed footer "These fit the answers I have. Check menus for allergies. $ means under $12 each, $$ under $20. Vote with a number or react 👍. Closes {day} at {hour}." No per-place reasons. |
 | Late change | private | "The places already posted don't include this yet. I'll update them once another answer changes too…" |
 | Update | group | the new list, prefixed "Options updated." only in groups of 4 or more |
-| Plan | group | 2: "Plan: {place}, {time}. {address}."; the web link alone |
+| Plan | group | 2: "Most votes: {place}, {time}. {address}." (or "Going with:" when the organiser locks a choice); the web link alone |
 | Limit said in the group | private only | "Hey {name}, you can tell me things like that here instead…" (never repeats it; nothing in the group) |
 | stop | private | "Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it." (once) |
 
-Generic reasons come from `SPEC.md` section 5 in a fixed order, never chosen per place, and never "fits the group's budget" (PSYCH-RESEARCH finding 5).
+There are no per-place reasons: reasons given by position could be false, and "options for everyone" overclaimed to someone with an allergy (`docs/reviews/PSYCH-AGENT-REVIEW.md` M5).
 
 ## 4. Transport interface
 
@@ -46,7 +46,7 @@ interface Transport { tapbacks: boolean; send(a: Action): Promise<void> }
 type Action = { type: "text"; thread; text; ref? } | { type: "tapback"; thread; messageId; emoji: "👀" | "✅" }
 interface Inbound { id; thread: { kind: "group" | "private"; id }; from; text; at; members?; reaction?: { targetRef; emoji }; sms? }
 ```
-The agent is `new Agent(deps).handle(inbound) → Action[]`, plus `tick() → Action[]` every minute for held messages, batched updates and vote closing. Transports: the simulator (`web/src/Sim.tsx`), the Mac bridge (`imessage/mac/`), the relay adapter (`imessage/relay/`).
+The agent is `new Agent(deps).handle(inbound) → Action[]`, plus `tick() → Action[]` every minute for held messages, batched updates and vote closing. Transports: the simulator (`web/src/Sim.tsx`), the Mac bridge (`imessage/mac/`), the relay adapter (`src/agent/transports/sendblue.ts`, hosted by `convex/agent.ts`).
 
 ## 5. Consent rules (tested in `test/agent.test.ts`)
 
@@ -58,7 +58,7 @@ The agent is `new Agent(deps).handle(inbound) → Action[]`, plus `tick() → Ac
 
 ## 6. What a model sees
 
-Nothing, unless `OPENAI_API_KEY` is set. Then one person's single message and the plan's days and hours go to an OpenAI-compatible endpoint, which returns a JSON entry. The output is validated by the same `validateEntry` as the web form; the plain reader's findings win where both found something. The model never sees another person's answers, never writes a group message, and never decides what is allowed. Caps: 40 calls per plan, 500 per day (`modelCaps`). If the model is down or returns junk, the plain reader is used. Reply wording is fixed templates, not model output, so every message a person can receive is reviewable.
+Nothing, unless `OPENAI_API_KEY` is set. Then one person's single message and the plan's days and hours go to an OpenAI-compatible endpoint, which returns a JSON entry. The output is validated by the same `validateEntry` as the web form; the plain reader's findings win where both found something. The model never sees another person's answers, never writes a group message, and never decides what is allowed. Caps: 40 calls per plan, and 500 per day on the relay (300 per day on the Mac runner) (`modelCaps`). If the model is down or returns junk, the plain reader is used. Reply wording is fixed templates, not model output, so every message a person can receive is reviewable.
 
 ## 7. Costs
 

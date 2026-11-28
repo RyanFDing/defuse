@@ -119,7 +119,7 @@ describe("consent and silence", () => {
     const mark = h.sent.length;
     await h.group(ALEX, "go");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // one answer isn't enough to post
-    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: 1 of 4 have answered\. I post once 3 have, so no one's answer can be guessed\./);
+    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: 1 of 4 have answered\. I post once 3 have, so no single answer stands out\./);
     await h.dm(CASEY, "after 5");
     await h.dm(ALEX, "nothing");
     await h.group(ALEX, "go");
