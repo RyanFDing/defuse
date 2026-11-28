@@ -39,6 +39,22 @@ Status: 2026-11-28, for the web product in `web/`, `convex/` and `src/core/`. Ea
 | 18 | **Anyone who reads the source** | Which listed places were left out, by recomputing the choice: the venue list ships with the site and the choice is deterministic (three cheapest food places and one free spot). | The page itself never says what was left out. | **Not protected** against someone who does the work; it says nothing about who. |
 | 16 | **A model reading notes** | n/a | No model is called anywhere in the web product. The optional note is stored with the person's answers, never shown to the group and never used for planning. | Built (by absence). |
 
+## The group-chat agent (`src/agent/`, `docs/SPEC-IMESSAGE.md`)
+
+Status: runs in the simulator and tests; no real iMessage has been sent yet.
+
+| # | Who | Could learn | What stops them | Status |
+|---|---|---|---|---|
+| I1 | **The group** | What someone told the agent privately. | Private texts are parsed into that person's entry and never quoted, summarised or hinted at. Group bubbles are built from the published places and fixed words, and every one passes the leak check against everyone's answers and names before it is sent; if any fails, nothing is sent (`Agent.groupBubbles`, test "a changed limit after options reaches the group only later"). | Protected from direct leaks. Inference rows 1-3 above apply the same way. |
+| I2 | **The group, from timing** | That a "Options updated." followed someone's private text, or that the places went up right after someone answered. | Updates need two people's answers to have changed and wait 10 minutes; the first places go up 4 minutes after the last answer; "Options updated." is not said in groups of 3 or fewer; no tapbacks in the group. | Partly protected. Two changes can still be suspected. |
+| I3 | **A member who blurts a limit in the group** | (The group already saw it.) | The agent says nothing in the group, sends one private text that doesn't repeat it, and does not use it. | The blurt itself is not protected; the agent adds nothing to it. |
+| I4 | **Someone texting the agent about another person** ("tell the group Casey is vegetarian") | n/a | A private message that names another member is not used ("I only plan around what you tell me about yourself"). | Built (tested). |
+| I5 | **The line's operator** (the relay company, or whoever owns the Mac and its Apple ID) | Every message in both threads, as plain text, plus phone numbers. | Nothing. | **Not protected.** The relay's own retention applies. Use a dedicated Apple ID on the Mac. The agent's "Only me" lines were softened to say texts pass through the service that carries them (see `docs/reviews/PSYCH-AGENT-REVIEW.md` B1). |
+| I6 | **The model provider**, if a model key is set | One person's single message at a time, with no name or number attached. | Optional; off without a key. Capped per plan and per day. | **Not protected** from the provider. |
+| I7 | **Anyone holding a member's phone** | Their own private thread with the agent, which stays in Messages history like any text. | Nothing; message history is the phone's. | **Not protected.** The agent deletes its copy on "stop"; it can't delete texts on anyone's phone. |
+| I8 | **People outside the group** | n/a | The agent only acts in group chats it was added to (Mac: only listed groups) and only texts their members; a stranger who texts it gets one reply and nothing more. | Built (tested). |
+| I9 | **Unwanted texts** | n/a | One private text per person per plan unless they reply; "stop" works anywhere and is confirmed once; nothing from 10 PM to 8 AM unless that person texted first. | Built (tested in `test/agent.test.ts`). |
+
 ## Sample mode
 
 When the site has no backend (`PUBLIC_CONVEX_URL` empty), everything runs in the browser and is stored in that browser's `localStorage` (`web/src/backend.ts`). Nothing is sent anywhere. The sample group (Alex, Blake, Casey, Drew) is fictional.
