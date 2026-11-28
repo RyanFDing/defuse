@@ -34,6 +34,9 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **"Grok Bot" stays named in the README and the deck's background line.** HANDOFF rule 9 forbids mentioning *other* projects or competitors; Grok Bot is the platform Defuse itself was built on at the event, and F6 keeps the templates as a second front door. The psych launch review (M7) read it the other way; Ryan can strip it if he disagrees.
 - **Sample demo:** Drew answers "no pizza" and Casey changes to a 5-minute walk, so one place is swapped for another after the update (with seeded picking, "no dairy" no longer changed the shown places).
 
+- **Launch kit reviewed** by the psychologist (`docs/reviews/PSYCH-LAUNCH-REVIEW.md`, CHANGES 12) and an opus critic (`docs/reviews/DECK-CRITIC.md`). Applied: no hand-raise in the stage script; allergy line next to "nobody has to say"; "sample", never "live"; the demo slide shows the actual before/after list (one place swapped); the numbers slide leads with the 65% worst first-pass catch; "the web link costs $0"; the ask is "3 to 5 groups, one real meetup this month". Kept the deck's slide order as HANDOFF lists it (the critic suggested putting the feeling first).
+- **Accessibility audit** (`docs/reviews/A11Y-REVIEW.md`): blocker and majors fixed (skip link, focus and titles on route changes, labelled per-place buttons, control borders at 3:1, pressed buttons instead of half-built tabs, dark-mode contrast). Not tested with a real screen reader.
+
 ## Not done as worded
 
 - **IMESSAGE.md I6, relay:** the docs and pricing pages couldn't be fetched from this session (only search snippets), so the adapter is written against quoted field names, with the unconfirmed ones marked. A live sandbox send must confirm them.

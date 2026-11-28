@@ -48,6 +48,11 @@ a{color:var(--acc2)}
  .phones.three .ph,.phones.two .ph{max-width:none}
 }
 @media (max-width:899px){.ph img{max-height:34vh;width:auto;max-width:100%}.phones .ph{flex:1 1 0}}
+.swap{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-self:center}
+.swap ol{margin:0;padding-left:1.4em;font-size:clamp(18px,2.2vw,30px);line-height:1.5}
+.swap .gone{text-decoration:line-through;opacity:.55}
+.swap .new{font-weight:700}
+@media (max-width:899px){.swap{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -62,17 +67,18 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 2: Let the room recognise it. "I can't afford that" and "I can't eat that" are sentences people swallow. Nobody wants to be the one who makes dinner harder. Ask: who has gone along with a place they could not really afford? Do not pitch yet. -->
+<!-- NOTES 2: Let the room recognise it. "I can't afford that" and "I can't eat that" are sentences people swallow. Nobody wants to be the one who makes dinner harder. Ask them to think of the last time, silently. No hands: nobody should have to show it. Do not pitch yet. -->
 <section class="slide" aria-label="Slide 2">
 <div class="in">
 <h2>The group chat asks.<br>You go quiet.</h2>
 <p>Nobody wants to type <span class="k">“I can't afford that.”</span></p>
 <p>Nobody wants to type <span class="k">“I can't eat that.”</span></p>
 <p class="mute">So you say “anything is fine” and pay for it later.</p>
+<p class="small">For a serious allergy, say it anyway: Defuse can only filter what you tell it.</p>
 </div>
 </section>
 
-<!-- NOTES 3: One picture, left to right. Each person fills a form on their own phone. The group page shows only places that fit everyone, then a vote, then the final plan with a calendar file. Everything shown here is the live sample with fictional people. -->
+<!-- NOTES 3: One picture, left to right. Each person fills a form on their own phone. The group page shows only places that fit everyone, then a vote, then the final plan with a calendar file. Everything shown here is the sample with fictional people. -->
 <section class="slide" aria-label="Slide 3">
 <div class="in two">
 <div>
@@ -88,22 +94,22 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 4: The demo moment. Left: the group sees some places. A late member answers privately (in the sample, Drew says "no dairy" and Casey changes to a 5 minute walk maximum). The organiser, Alex, taps Update places. Right: fewer places. Nothing on the page says why or whose answer did it. Be honest: updates need two people's answers to have changed, so the change cannot be pinned on one person. In a group of two or three people can still guess; we warn them before any field. -->
+<!-- NOTES 4: The demo moment. In the sample, Drew answers late and privately ("No pizza for me.") and Casey privately changes to a 5-minute walk. The organiser, Alex, taps Update places. One place is swapped for another. Nothing on the page says why or whose answer did it. Then say: "Drew never had to type 'no pizza' in the chat." Be honest: updates need two people's answers to have changed, so one answer is harder to single out; in a group of two or three people can still guess, and we warn them before any field. -->
 <section class="slide" aria-label="Slide 4">
 <div class="in two rev">
-<div class="phones two">
-<figure class="ph"><img src="img/phone-02-sample-group.png" alt="Group page before the update, with more places" width="780" height="1688"><figcaption>Before</figcaption></figure>
-<figure class="ph"><img src="img/phone-07-after-update.png" alt="Group page after the organiser taps Update, with fewer places" width="780" height="1688"><figcaption>After</figcaption></figure>
+<div class="swap">
+<div class="card"><p class="small">Before</p><ol><li>Café Milano</li><li class="gone">Sliver Pizzeria</li><li>Memorial Glade</li></ol></div>
+<div class="card"><p class="small">After Update</p><ol><li>Café Milano</li><li class="new">Sweetheart Café</li><li>Memorial Glade</li></ol></div>
 </div>
 <div>
-<h2>A late answer changes the options.<br><span class="k">Nothing says why.</span></h2>
-<p>Two private answers changed. The organiser tapped Update. The group sees fewer places.</p>
-<p class="small">Sample run with fictional people.</p>
+<h2>A late answer swaps a place.<br><span class="k">Nothing says why.</span></h2>
+<p>Two people changed their answers privately. The organiser tapped Update. Nobody had to type “no pizza” in the chat.</p>
+<p class="small">Sample run with fictional people. In very small groups, people can still guess.</p>
 </div>
 </div>
 </section>
 
-<!-- NOTES 5: Plain words, no jargon. Pooling: only the overlap is used. Filter: places that fit everyone are kept, the rest simply are not shown. Leak check: every group-visible text is checked first; if the check cannot run, nothing is shown. Two-change updates: places change only when the organiser taps Update and at least two people's answers changed. 7 days: plans and answers delete after a week; anyone can delete their own answers earlier. Honest limits: the site operator can read answers, small groups can infer, and a hidden allergy cannot be filtered. Keys are 128-bit random, the server stores only hashes of them. -->
+<!-- NOTES 5: Plain words, no jargon. Pooling: only the overlap is used. Filter: places that fit everyone are kept, the rest simply are not shown. Leak check: every group-visible text is checked first; if the check cannot run, nothing is shown. Two-change updates: places change only when the organiser taps Update and at least two people's answers changed. 7 days: the plan deletes itself after a week; anyone can delete their own answers earlier. In the sample, nothing leaves the browser. Honest limits: the site operator can read answers, small groups can infer, and a hidden allergy cannot be filtered. Keys are 128-bit random, the server stores only hashes of them. -->
 <section class="slide" aria-label="Slide 5">
 <div class="in two">
 <div>
@@ -113,7 +119,7 @@ a{color:var(--acc2)}
 <li><span class="k">Filter</span> places. The rest are never shown.</li>
 <li><span class="k">Leak check</span> every group text. If it can't run, nothing is shown.</li>
 <li><span class="k">Two changes</span> before places update.</li>
-<li><span class="k">7 days</span>, then it all deletes.</li>
+<li><span class="k">7 days</span>, then the plan deletes itself.</li>
 </ul>
 <p class="small">Not protected, and we say so: the site's operator can read answers, small groups can infer, a hidden allergy can't be filtered.</p>
 </div>
@@ -121,7 +127,7 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 6: Add Defuse to a group chat. It posts one intro in the group, texts each person privately once (time first, then spending, then food, one question at a time, only if they reply), posts up to 3 places that fit everyone, takes votes by number or thumbs up, posts the plan and the link. "stop" works anywhere; no texts 10 PM to 8 AM; nothing said privately reaches the group; a limit blurted in the group is never echoed. Say the status line exactly: it runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage. -->
+<!-- NOTES 6: The same planner as an agent in a group chat (shown in the simulator). It posts one intro in the group, texts each person privately once (time first, then spending, then food, one question at a time, only if they reply), posts up to 3 places that fit everyone, takes votes by number or thumbs up, posts the plan and the link. "stop" works anywhere; no texts 10 PM to 8 AM; nothing said privately reaches the group; a limit blurted in the group is never echoed. Say the status line exactly: it runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage. -->
 <section class="slide" aria-label="Slide 6">
 <div class="in two rev">
 <div class="phones two">
@@ -129,54 +135,53 @@ a{color:var(--acc2)}
 <figure class="ph"><img src="img/phone-10-sim-private.png" alt="Simulator: one member's private thread" width="780" height="1688"><figcaption>Private thread (simulator)</figcaption></figure>
 </div>
 <div>
-<h2>Or just add it to the group chat.</h2>
+<h2>The same planner, as a group-chat agent.</h2>
 <p>It asks each person privately, once. It posts only places that fit everyone.</p>
 <p class="status"><b>Runs in the simulator; iMessage hookup needs a line.</b></p>
 </div>
 </div>
 </section>
 
-<!-- NOTES 7: Say "live sample". The site runs in sample mode: a fictional group, in the browser, nothing sent anywhere. Real multi-phone plans need the free backend switched on, one documented command. Invite people to scan now. Left QR: live sample. Right QR: the group-chat simulator. -->
+<!-- NOTES 7: Say "sample", not "live". The site runs in sample mode: a fictional group, in the browser, nothing sent anywhere. Real multi-phone plans need the free backend switched on, one documented command. Invite people to scan now. Left QR: the sample. Right QR: the group-chat simulator. -->
 <section class="slide" aria-label="Slide 7">
 <div class="in">
-<h2>It's live. <span class="k">Live sample.</span></h2>
+<h2>Try it on your phone. <span class="k">It's a sample.</span></h2>
 <div class="qrs">
-<div class="qr"><img src="img/qr-live.svg" alt="QR code for the live sample" width="200" height="200">Live sample<br><a href="https://www.rding.dev/defuse/">rding.dev/defuse</a></div>
+<div class="qr"><img src="img/qr-live.svg" alt="QR code for the sample" width="200" height="200">Sample<br><a href="https://www.rding.dev/defuse/">rding.dev/defuse</a></div>
 <div class="qr"><img src="img/qr-sim.svg" alt="QR code for the group-chat simulator" width="200" height="200">Group-chat simulator<br><a href="https://www.rding.dev/defuse/#/sim">rding.dev/defuse/#/sim</a></div>
 </div>
 <p class="small">Sample mode today: fictional people, runs in your browser. Real multi-phone plans need the free backend switched on.</p>
 </div>
 </section>
 
-<!-- NOTES 8: These are our own tests, not user results. Be straight about the red team: the check was tested on text written to slip past it. First pass catch rates on the three held-out sets were 86%, 65%, 67%, with zero false alarms on 109 clean messages. After tuning, each set is 100%, but that is tuning on the same sets, so do not present it as a forecast. On the web page the group text is built only from place names and fixed labels, so the leak check is a second line of defence. -->
+<!-- NOTES 8: These are our own tests, not user results. Be straight about the red team: the check was tested on text written to slip past it. First pass catch rates on the three held-out sets were 86%, 65%, 67%. Zero false alarms on 109 clean messages probably means it isn't strict enough yet. After tuning each set is 100%, but that's tuning on the same sets, not a forecast. The TypeScript core also matches the original Python on 300 random cases. On the web page the group text is built only from place names and fixed labels, so the leak check is a second line of defence. -->
 <section class="slide" aria-label="Slide 8">
 <div class="in two">
 <div>
 <h2>Numbers from <span class="k">our own tests</span></h2>
 <p class="small">Not user results.</p>
 <div class="stats">
-<div class="card stat"><b>81</b><span>automated tests</span></div>
-<div class="card stat"><b>41</b><span>checks in a headless browser walk, 390x844</span></div>
-<div class="card stat"><b>300</b><span>random cases: TypeScript port matches the Python reference</span></div>
-<div class="card stat"><b>0 / 109</b><span>false alarms on clean messages</span></div>
+<div class="card stat"><b>65%</b><span>worst first-pass catch by the leak check, on text written to slip past it</span></div>
+<div class="card stat"><b>82</b><span>automated tests pass</span></div>
+<div class="card stat"><b>43</b><span>checks in a phone-size browser walk</span></div>
 </div>
 </div>
 <div>
 <div class="card">
-<p><b>Leak-check red team</b>: 181 leaky and 109 clean messages in 4 sets.</p>
-<p>On text it had never seen, written to slip past it, first pass caught <span class="k">86%, 65%, 67%</span>.</p>
-<p class="small">After tuning, each set is 100%. That is tuned on the same sets, so don't read it as a forecast.</p>
+<p><b>Leak-check red team</b>: 181 leaky, 109 clean messages.</p>
+<p>First pass on unseen sets: <span class="k">86%, 65%, 67%</span>.</p>
+<p class="small">On the web page, group text comes only from place names and fixed labels, so this is a second line of defence.</p>
 </div>
 </div>
 </div>
 </section>
 
-<!-- NOTES 9: This is our expectation, to be tested, not a measured result. Organiser: one link instead of a 40-message thread. Nobody is the awkward one. The second plan should be faster, because people know the form. Say plainly that we have not yet run it with real groups. -->
+<!-- NOTES 9: This is our expectation, to be tested, not a measured result. Organiser: one link instead of a long thread. Nobody is the awkward one. The second plan should be faster, because people know the form. Say plainly that we have not yet run it with real groups. -->
 <section class="slide" aria-label="Slide 9">
 <div class="in">
 <h2>Why we expect students to come back</h2>
 <ul>
-<li><span class="k">Organiser:</span> one link instead of a 40-message thread.</li>
+<li><span class="k">Organiser:</span> one link instead of a long thread.</li>
 <li><span class="k">Everyone else:</span> nobody is the awkward one.</li>
 <li><span class="k">Next time:</span> the second plan is faster.</li>
 </ul>
@@ -184,11 +189,11 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 10: Free to run: $0 on free hosting tiers. No model is needed for the core, so there is no per-use bill. An optional model key only reads free text in the group-chat agent. What would cost money: a relay line for real iMessage, about $100 a month; that is an estimate from search results, not a quote. Free alternative: a Mac left on and signed in. -->
+<!-- NOTES 10: The web link costs $0 to run on free hosting tiers. No model is needed for the core, so there is no per-use bill. An optional model key only reads free text in the group-chat agent. What would cost money: a relay line for real iMessage, about $100 a month; that is an estimate from search results, not a quote. Free alternative: a Mac left on and signed in. -->
 <section class="slide" aria-label="Slide 10">
 <div class="in two">
 <div>
-<h2>Free to run: <span class="k">$0</span></h2>
+<h2>The web link: <span class="k">$0</span> to run</h2>
 <ul>
 <li>Free hosting tiers.</li>
 <li>No model in the core, so no per-use bill.</li>
@@ -198,25 +203,24 @@ a{color:var(--acc2)}
 <div class="card">
 <p><b>What would cost money</b></p>
 <p>A relay line for the group-chat agent: about <span class="k">$100 a month</span>.</p>
-<p class="small">Estimate from search results, not a quote. Free option: a Mac left on.</p>
+<p class="small">Estimate from search results, not a quote. The other option: a Mac left on, signed in to a spare Apple ID.</p>
 </div>
 </div>
 </section>
 
-<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. Turn on the free backend (one documented command) so plans work across phones. Then other campuses. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, Best Student Use Case, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
+<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. Turn on the free backend (one documented command) so plans work across phones. Then other campuses. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
 <section class="slide" aria-label="Slide 11">
 <div class="in two">
 <div>
 <h2>What's next.<br><span class="k">The ask.</span></h2>
 <ul>
-<li>A real test with <b>3 to 5 friend groups</b>.</li>
-<li>Turn on the free backend for real multi-phone plans.</li>
-<li>Other campuses.</li>
+<li><b>3 to 5 groups:</b> plan one real meetup with us this month.</li>
+<li>Then we switch on the backend and try the group-chat agent with the groups that want it.</li>
 </ul>
 <p class="small">Started at the Berkeley x Stanford Grok Bot Hackathon, Nov 19, 2026, as five Grok Bot templates. Finished as a web product and a group-chat agent.</p>
 </div>
 <div class="qrs">
-<div class="qr"><img src="img/qr-live.svg" alt="QR code for the live sample" width="200" height="200">Try the live sample</div>
+<div class="qr"><img src="img/qr-live.svg" alt="QR code for the sample" width="200" height="200">Try the sample</div>
 </div>
 </div>
 </section>
