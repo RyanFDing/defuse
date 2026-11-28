@@ -78,6 +78,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState<"" | "collecting" | "voting">("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmForget, setConfirmForget] = useState(false);
   const org = view.organiser_name;
 
   useEffect(() => {
@@ -105,7 +106,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     // Keep the key before sending, so a save that lands on a flaky connection is never orphaned or duplicated on retry.
     const key = p.memberKey ?? newKey();
     if (!p.memberKey) p.onKey(key);
-    const slowTimer = setTimeout(() => setError("Still saving… check your connection. Your answers aren't saved until this says Saved."), 8000);
+    const slowTimer = setTimeout(() => setError("Still saving… check your connection. Your answers aren't saved until you see \"Saved\"."), 8000);
     try {
       const r = await be.saveEntry({ groupKey: p.groupKey, memberKey: key, entry: e });
       setError("");
@@ -151,10 +152,10 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
       <section class="card mine" aria-labelledby="mine-h">
         <h2 id="mine-h" tabIndex={-1}>Your answers are saved</h2>
         {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
-        {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. If it matters, tell the group directly.</Notice>}
+        {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. You never have to vote for a place that doesn't suit you, and for a serious allergy, check the menu.</Notice>}
         <p class="small">The group can't see them. You can see or change them from this phone or your private link.</p>
         {view.status === "voting" && !justSaved && counted !== null && (
-          <p class="small">{counted ? "The places on the page include your answers." : `The places on the page don't include your latest answers yet. ${org} can update them once at least two people's answers have changed.`}</p>
+          <p class="small">{counted ? "The places on the page include your answers." : "The places on the page don't include your latest answers yet."}</p>
         )}
         {view.status !== "final" && (
           <div class="row">
@@ -181,8 +182,15 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
         {!p.sample && (
           <details class="more">
             <summary>On a shared phone or computer?</summary>
-            <p class="small">This phone remembers your private link so you can come back. "Forget" removes it from this phone; your answers stay saved until you delete them or the plan ends. Copy your private link first if you want to come back.</p>
-            <button class="btn quiet" onClick={() => { forget(p.groupKey); location.reload(); }}>Forget this plan on this phone</button>
+            <p class="small">This phone remembers your private link{p.isOrganiser ? " and your organiser controls" : ""} so you can come back. Forgetting removes {p.isOrganiser ? "both" : "it"} from this phone only. Your answers stay saved until you tap "Delete my answers" above or the plan ends. {p.isOrganiser ? "Copy your organiser link first (under More) if you want to come back." : "Copy your private link first if you want to come back."}</p>
+            {!confirmForget ? (
+              <button class="btn quiet" onClick={() => setConfirmForget(true)}>Forget this plan on this phone…</button>
+            ) : (
+              <div class="row">
+                <button class="btn" onClick={() => { forget(p.groupKey); location.reload(); }}>Forget it</button>
+                <button class="btn quiet" onClick={() => setConfirmForget(false)}>Keep it</button>
+              </div>
+            )}
           </details>
         )}
         {error && <Notice tone="warn">{error}</Notice>}
