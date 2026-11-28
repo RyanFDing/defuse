@@ -6,7 +6,7 @@ import type { Entry } from "../../src/core/pool";
 import type { GroupView, OrganiserView } from "../../src/core/service";
 import type { PublicOption } from "../../src/core/venues";
 import { errorText, type Backend } from "./backend";
-import { forget, keysFor, saveKeys } from "./device";
+import { forget, keysFor, rememberAnswers, saveKeys } from "./device";
 import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
 import { download, link, shareLink, shareMessage } from "./util";
@@ -129,6 +129,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     setSaving(true);
     try {
       await be.deleteEntry(p.memberKey);
+      rememberAnswers(null); // "Delete my answers" also clears what this phone kept for next time
       setEntry(null);
       setMode("intro");
       setConfirmDelete(false);
@@ -481,7 +482,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   return (
     <section class="card" aria-labelledby="places-h">
       <h2 id="places-h">Places that work for everyone</h2>
-      {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>{view.change_notice === "votes_reset" ? "The places changed, so votes were reset. Please vote again." : "The places changed."}</Notice>}
+      {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>The places changed. Votes start again.</Notice>}
       {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · only you see this</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
       {!view.empty && (
@@ -506,7 +507,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
                 <button class={`btn${myVote === o.id ? " primary" : ""}`} disabled={!!busy} aria-pressed={myVote === o.id} aria-label={myVote === o.id ? `Your vote: ${o.name}` : `Vote for ${o.name}`} onClick={() => vote(o)}>
                   {myVote === o.id ? "Your vote" : "Vote"}
                 </button>
-                {ov ? <span class="votes">{ov.votes[o.id] ?? 0} {ov.votes[o.id] === 1 ? "vote" : "votes"}</span> : view.leading === o.id && <span class="votes">Most votes so far</span>}
+                {ov && <span class="votes">{ov.votes[o.id] ?? 0} {ov.votes[o.id] === 1 ? "vote" : "votes"}</span>}
                 {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} aria-label={`Lock ${o.name} as the plan`} onClick={() => setConfirmLock(o.id)}>Lock this place…</button>}
               </div>
               {confirmLock === o.id && (

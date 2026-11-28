@@ -101,7 +101,6 @@ describe("the flow", () => {
     await t.mutation(api.vote, { groupKey: g, memberKey: people[1], optionId: first }); // voting twice still counts once
     view = await t.query(api.groupView, { groupKey: g });
     expect(view.votes).toBeUndefined(); // counts are the organiser's only (PRO-BAR minor)
-    expect(view.leading).toBe(first);
     expect((await t.query(api.organiserView, { organiserKey: o })).votes[first]).toBe(2);
     await expect(t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: first })).rejects.toThrow(/Answer first/);
 
@@ -124,7 +123,7 @@ describe("the flow", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     view = await t.query(api.groupView, { groupKey: g });
     expect(view.round).toBe(2);
-    expect(view.change_notice).toBe("votes_reset");
+    expect(view.change_notice).toBe("changed");
     expect(JSON.stringify({ n: view.change_notice, o: view.options })).not.toMatch(/Sam|budget|sushi|\$\d/); // the notice names nobody and gives no reason
     expect(view.options.every((x: { kind: string }) => x.kind === "free")).toBe(true);
     expect(Object.values((await t.query(api.organiserView, { organiserKey: o })).votes).every((n) => n === 0)).toBe(true);
@@ -313,5 +312,23 @@ describe("days a plan can take (PRO-BAR M4)", () => {
     const t = convexTest(schema, modules);
     await expect(t.mutation(api.createPlan, { groupKey: newKey(), organiserKey: newKey(), settings: { ...settings, days: ["2026-12-07"] } })).rejects.toThrow(/next week/);
     await t.mutation(api.createPlan, { groupKey: newKey(), organiserKey: newKey(), settings: { ...settings, days: ["2026-12-06"] } });
+  });
+});
+
+describe("the two-change rule can't be met with throwaway answers (SECURITY-REVIEW-3 M1)", () => {
+  it("a throwaway answer saved and deleted counts for nothing; a stale update hour is replaced", async () => {
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 0 } }); // one real change
+    const junk = newKey();
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: junk, entry: { walk_min: 25 } });
+    await t.mutation(api.deleteEntry, { memberKey: junk });
+    expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(false);
+    // Throwaway answers beyond the group's size never count either.
+    const extra = [newKey(), newKey()];
+    for (const k of extra) await t.mutation(api.saveEntry, { groupKey: g, memberKey: k, entry: { walk_min: 25 } });
+    expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true); // the 4th person (a real slot) counts
+    const ov = await t.run(async (ctx) => (await ctx.db.query("plans").collect())[0]);
+    expect(ov.changedSince).toHaveLength(2);
   });
 });

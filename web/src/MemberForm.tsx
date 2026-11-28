@@ -45,8 +45,7 @@ export function MemberForm(p: {
   const [note, setNote] = useState(init.note ?? "");
   const [step, setStep] = useState(0);
   const last = p.initial ? null : lastAnswers();
-  const wasKept = !!lastAnswers();
-  const [remember, setRemember] = useState(wasKept);
+  const [remember, setRemember] = useState(false); // never pre-ticked: the next person on a shared phone shouldn't inherit it
   const [filled, setFilled] = useState(false);
   const useLast = () => {
     if (!last) return;
@@ -150,7 +149,7 @@ export function MemberForm(p: {
       {lastStep && (
         <label class="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember((e.target as HTMLInputElement).checked)} />
-          <span>Keep my budget, food and distance on this phone for next time (not my times). Anyone who uses this phone could see them.{wasKept && " Ticked because you kept them last time."}</span>
+          <span>Keep my budget, food and distance on this phone for next time (not my times). Anyone who uses this phone could see them. Kept for 30 days.</span>
         </label>
       )}
       <div class="actions">

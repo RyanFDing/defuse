@@ -24,10 +24,12 @@ export interface PlanRow {
   round: number;
   published: Published | null;
   publishedAt: number;
-  final: { option_id: string; window: Window | null } | null;
+  final: { option_id: string; window: Window | null; by_majority?: boolean } | null;
   customVenues: Venue[];
   /** Hashes of people whose answers changed (or were deleted) since the places were last shown. Never sent to a browser. */
   changedSince?: string[];
+  /** Hashes of the people whose answers went into the places now shown. Never sent to a browser. */
+  publishedFrom?: string[];
   /** When an update the organiser asked for will publish: always on the hour, never the moment an answer arrives (PRO-BAR B2). */
   updateAt?: number;
   /** Whether the last update cleared votes, for the group's notice. */
@@ -71,9 +73,7 @@ export interface GroupView {
   window_label: string | null;
   empty: boolean;
   /** Shown after an update. Never says who or why (PRO-BAR B2). */
-  change_notice: "votes_reset" | "changed" | null;
-  /** The place with the most votes, once at least two votes are in and one place leads. No counts: they point at whoever hasn't voted (PRO-BAR minor). */
-  leading: string | null;
+  change_notice: "changed" | null;
   /** by_majority: the locked place has votes from more than half the group. Otherwise the page says the organiser locked it (PSYCH-PROBAR-1 #1). */
   final: { option: PublicOption | null; window: Window | null; window_label: string | null; by_majority: boolean } | null;
   expiresAt: number;
@@ -99,9 +99,17 @@ export function isEmpty(e: Entry): boolean {
   return e.slots === null && e.budget === null && e.avoid.length === 0 && e.diet.length === 0 && e.walk_min === null;
 }
 
-async function markChanged(s: Store, p: PlanRow, memberHash: string) {
+/**
+ * Counts a change toward the two an update needs (SECURITY-REVIEW-3 M1): an edit or deletion by someone whose answers are
+ * in the places shown, or a new answer while the plan has no more answers than people. A throwaway answer that is saved and
+ * deleted again counts for nothing.
+ */
+async function markChanged(s: Store, p: PlanRow, memberHash: string, kind: "save" | "delete") {
   const set = new Set(p.changedSince ?? []);
-  set.add(memberHash);
+  const included = !p.publishedFrom || p.publishedFrom.includes(memberHash);
+  if (included) set.add(memberHash);
+  else if (kind === "delete") set.delete(memberHash);
+  else if ((await s.entriesOf(p._id)).length <= p.settings.size) set.add(memberHash);
   await s.patchPlan(p._id, { changedSince: [...set] });
 }
 
@@ -114,12 +122,6 @@ async function livePlan(s: Store, p: PlanRow | null): Promise<PlanRow> {
 
 async function votesOf(s: Store, p: PlanRow): Promise<Record<string, number>> {
   return p.published ? tally((await s.votesOf(p._id)).map((v) => ({ option_id: v.optionId, round: v.round })), p.published) : {};
-}
-
-function leadingOf(votes: Record<string, number>): string | null {
-  const ranked = Object.entries(votes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-  const total = ranked.reduce((a, [, n]) => a + n, 0);
-  return total >= 2 && ranked.length && (ranked.length === 1 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : null;
 }
 
 async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
@@ -139,9 +141,8 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
     window: pub?.window ?? null,
     window_label: pub?.window_label ?? null,
     empty: pub?.empty ?? false,
-    change_notice: (pub?.round ?? 0) > 1 ? (p.votesReset ? "votes_reset" : "changed") : null,
-    leading: leadingOf(votes),
-    final: p.final ? { option: finalOption, window: p.final.window, window_label: pub?.window_label ?? null, by_majority: (votes[p.final.option_id] ?? 0) * 2 > p.settings.size } : null,
+    change_notice: (pub?.round ?? 0) > 1 ? "changed" : null, // one text: whether votes existed is a vote fact too (SECURITY-REVIEW-3 m2)
+    final: p.final ? { option: finalOption, window: p.final.window, window_label: pub?.window_label ?? null, by_majority: !!p.final.by_majority } : null,
     expiresAt: p.expiresAt,
   };
 }
@@ -218,7 +219,7 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   // No cap on the number of answers: any cap would let the group link count answers by filling it (SECURITY-REVIEW M1).
   if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now() });
   else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now() });
-  if (p.published && (!isEmpty(entry) || (existing && !isEmpty(existing.entry)))) await markChanged(s, p, memberHash);
+  if (p.published && (!isEmpty(entry) || (existing && !isEmpty(existing.entry)))) await markChanged(s, p, memberHash, "save");
   return { status: p.status };
 }
 
@@ -227,9 +228,9 @@ export async function deleteEntry(s: Store, a: { memberKey: string }): Promise<v
   const row = await s.entryByMember(memberHash);
   if (!row) return;
   const p = await s.getPlan(row.planId);
-  if (p?.published && !isEmpty(row.entry)) await markChanged(s, p, memberHash);
   for (const v of (await s.votesOf(row.planId)).filter((v) => v.memberHash === memberHash)) await s.remove("votes", v._id);
   await s.remove("entries", row._id);
+  if (p?.published && !isEmpty(row.entry)) await markChanged(s, p, memberHash, "delete");
 }
 
 export async function vote(s: Store, a: { groupKey: string; memberKey: string; optionId: string }): Promise<void> {
@@ -267,13 +268,13 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
     if (entries.length < need) return { ok: false, needMore: need - entries.length };
     if (entries.length <= 3 && !a.confirmFew) return { ok: false, needsConfirm: entries.length };
   } else {
-    if (p.updateAt) return { ok: true, updateAt: p.updateAt };
+    if (p.updateAt && p.updateAt > s.now()) return { ok: true, updateAt: p.updateAt }; // a past one is stale: schedule again (SECURITY-REVIEW-3 m3)
     const changed = (p.changedSince ?? []).length;
     if (changed < MIN_CHANGES_TO_UPDATE) return { ok: false, needMore: MIN_CHANGES_TO_UPDATE - changed };
     // An update waits for the next full hour, so when the list changes doesn't follow when anyone answered (PRO-BAR B2).
     // `immediate` is for the group-chat agent, which already holds its updates to the hour itself.
     if (!a.immediate) {
-      const updateAt = nextFullHour(s.now());
+      const updateAt = nextFullHour(s.now() + 10 * 60000); // at least 10 minutes away, like the chat agent (SECURITY-REVIEW-3 m4)
       await s.patchPlan(p._id, { updateAt });
       return { ok: true, updateAt, scheduled: true };
     }
@@ -287,6 +288,7 @@ export async function publishScheduled(s: Store, a: { planId: string }): Promise
   if (!p || !p.updateAt || p.updateAt > s.now() || p.expiresAt <= s.now()) return false;
   await s.patchPlan(p._id, { updateAt: undefined });
   if (p.status !== "voting") return false;
+  if ((p.changedSince ?? []).length < MIN_CHANGES_TO_UPDATE) return false; // a change was taken back since the tap
   return (await publish(s, { ...p, updateAt: undefined }, await s.entriesOf(p._id))).ok;
 }
 
@@ -294,14 +296,13 @@ async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowR
   const round = p.round + 1;
   const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
+  const from = entries.filter((e) => !isEmpty(e.entry)).map((e) => e.memberHash);
   if (p.published && samePlaces(r.published, p.published)) {
-    await s.patchPlan(p._id, { publishedAt: s.now(), changedSince: [] }); // nothing changed: keep the round and everyone's votes
+    await s.patchPlan(p._id, { publishedAt: s.now(), changedSince: [], publishedFrom: from }); // nothing changed: keep the round and everyone's votes
     return { ok: true };
   }
-  const old = await s.votesOf(p._id);
-  const votesReset = !!p.published && old.some((v) => v.round === p.published!.round);
-  for (const v of old) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
-  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now(), changedSince: [], votesReset });
+  for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
+  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now(), changedSince: [], publishedFrom: from });
   return { ok: true };
 }
 
@@ -319,7 +320,9 @@ export async function lockPlan(s: Store, a: { organiserKey: string; optionId: st
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") throw new UserError("The plan is already locked.");
   if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new UserError("Pick one of the places on the list.");
-  await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window }, updateAt: undefined });
+  // Majority is frozen at the lock, so a later deletion can't flip it (SECURITY-REVIEW-3 m2).
+  const by_majority = ((await votesOf(s, p))[a.optionId] ?? 0) * 2 > p.settings.size;
+  await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window, by_majority }, updateAt: undefined });
 }
 
 async function removePlan(s: Store, p: PlanRow): Promise<void> {

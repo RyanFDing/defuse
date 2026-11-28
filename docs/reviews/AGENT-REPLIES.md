@@ -88,9 +88,9 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - (tapback ✅ in private)
 
 ### 23. Alex → group: "go"
-- **group:** Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Café Milano
-- **group:** 2) Bongo Burger
-These fit the answers I have. Check menus for allergies. Reply with a number to vote, or react 👍. Closes Wed at 1:00 PM.
+- **group:** Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Café Milano, $
+- **group:** 2) Bongo Burger, $
+These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍. Closes Wed at 1:00 PM.
 
 ### 24. Alex → group: "defuse plan karaoke friday"
 - **group:** The study session is still going, so I can't start another yet. Alex can say "cancel plan" to end it; that deletes everyone's answers.

@@ -42,9 +42,9 @@ The same planner also works as a **bot you add to a group chat**: it posts in th
 |---|---|---|
 | Organiser | Starts a plan (days from today to 6 days ahead), copies a ready-made message with the group link, answers privately, taps **Show places to the group** when enough people have answered, later **Lock this place** | How many have answered (never who or what), the places, the vote counts |
 | Member | Taps the link, reads one line about who sees what, answers one question per screen (times, money, food, walk), votes. Can tick "Remember these on this phone" so their next plan reuses spending, food and walk from that phone only | Their own answers (editable, deletable), the places, the plan |
-| Everyone | — | Places that fit everyone, the time, which place leads ("Most votes so far", once two or more votes are in), the final plan and calendar file |
+| Everyone | — | Places that fit everyone, the time, the final plan and calendar file (vote counts are the organiser's only) |
 
-Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person. The update then publishes at the next full hour. The group sees "The places changed, so votes were reset. Please vote again." or "The places changed." and never a name.
+Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person. The update then publishes at the next full hour. The group sees "The places changed. Votes start again." and never a name.
 
 Prices: groups of 3 or fewer see none. Groups of 4 or more see $ and $$ tiers only when the food places span two tiers. Money answers are Free, $10 or less, $15 or less, $25 or less, or Any price. All prices are estimates. The final card says "Most votes in the group." only with a majority, otherwise "Locked by {organiser}."
 

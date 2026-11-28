@@ -110,10 +110,10 @@ Only these, and only where the code does it (`docs/PRIVACY.md` maps each to code
 Variants of the same claims, as they appear on other screens (no stronger):
 - 1 → "The group can't see them." (saved card), "Nobody in the group sees this." (form), "Nobody else in the group sees your answers." (landing), "The rest of the group can't open these answers." (sample), "Private: the group doesn't see this thread" (simulator).
 - 2 → "Nothing on the page says why, or whose answer did it." (sample, after an update).
-- Updates → "The places changed, so votes were reset. Please vote again." / "The places changed." (group, published at the next full hour, no names). "Places update once at least two people's answers have changed, so no one person's answers stand out." (organiser), "These places are already shown. Your answers only count after {organiser} updates them…" (late member).
+- Updates → "The places changed. Votes start again." (group, published at the next full hour, no names). "Places update once at least two people's answers have changed, so no one person's answers stand out." (organiser), "These places are already shown. Your answers only count after {organiser} updates them…" (late member).
 - Group-chat agent → "The group won't see your answer." / "Not the group. … Your texts also pass through the service that carries my messages." (`src/agent/words.ts`); status line "Runs in the simulator; iMessage hookup needs a line."
 
-Vote counts are shown to the organiser only. The group sees which place leads ("Most votes so far", from two votes) and, on the final card, "Most votes in the group." only with a majority, otherwise "Locked by {organiser}." The shared link is the backend's `/p/<groupKey>` preview page, so the group key passes through the backend's request logs; member and organiser keys do not.
+Vote counts are shown to the organiser only. The group sees no counts and no leader (a leader marker let throwaway votes read the counts; SECURITY-REVIEW-3 M2). On the final card it sees "Most votes in the group." only with a majority, otherwise "Locked by {organiser}." The shared link is the backend's `/p/<groupKey>` preview page, so the group key passes through the backend's request logs; member and organiser keys do not.
 
 Not allowed: "secure", "encrypted", "anonymous", "safe", "allergy-safe", "guaranteed", "nobody can ever tell". The server operator can read entries (stated in `docs/PRIVACY.md` and on the about screen).
 

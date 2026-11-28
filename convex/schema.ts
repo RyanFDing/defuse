@@ -15,7 +15,8 @@ export default defineSchema({
     customVenues: v.any(), // Venue[], never sent to any browser
     changedSince: v.optional(v.array(v.string())), // hashes of people whose answers changed since the last showing
     updateAt: v.optional(v.number()), // a waiting update publishes at this full hour (PRO-BAR B2)
-    votesReset: v.optional(v.boolean()), // the last update cleared votes, for the group's notice
+    votesReset: v.optional(v.boolean()), // no longer written (SECURITY-REVIEW-3 m2); kept so older rows still validate
+    publishedFrom: v.optional(v.array(v.string())), // hashes whose answers went into the places shown; never sent to a browser
     createdAt: v.number(),
     expiresAt: v.number(),
   })

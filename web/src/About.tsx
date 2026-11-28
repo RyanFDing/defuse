@@ -13,8 +13,8 @@ export function About() {
             <tr><th scope="col"><span class="sr-only">Who</span></th><th scope="col">Your answers</th><th scope="col">The places</th><th scope="col">Votes</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">You</th><td data-label="Your answers">Yes, and you can change or delete them</td><td data-label="The places">Yes</td><td data-label="Votes">Your own, and which place leads</td></tr>
-            <tr><th scope="row">The group</th><td data-label="Your answers">No</td><td data-label="The places">Yes: only places that work for everyone, never why</td><td data-label="Votes">Which place leads, no counts</td></tr>
+            <tr><th scope="row">You</th><td data-label="Your answers">Yes, and you can change or delete them</td><td data-label="The places">Yes</td><td data-label="Votes">Your own vote</td></tr>
+            <tr><th scope="row">The group</th><td data-label="Your answers">No</td><td data-label="The places">Yes: only places that work for everyone, never why</td><td data-label="Votes">No counts. The final plan says if it won a majority</td></tr>
             <tr><th scope="row">The organiser</th><td data-label="Your answers">No. Only how many have answered</td><td data-label="The places">Yes</td><td data-label="Votes">The counts</td></tr>
             <tr><th scope="row">Whoever runs Defuse</th><td data-label="Your answers">Yes. Stored as plain data, not locked so only you can read it</td><td data-label="The places">Yes</td><td data-label="Votes">Yes</td></tr>
           </tbody>
@@ -30,7 +30,7 @@ export function About() {
         <li><strong>Small groups.</strong> With two people, the places that show up can tell the other person about your answers. With three, someone can sometimes guess. Defuse tells you before you answer.</li>
         <li><strong>Late answers.</strong> If the places change after one person answers late, the group may guess it was them. So places change only after at least two people's answers have changed, only when the organiser asks, and only on the hour, never the moment someone saves. The page never says who or why.</li>
         <li><strong>Places the organiser adds.</strong> A place the organiser adds by hand only shows up if it works for everyone. An organiser who adds several could learn a little about the group's limits from which ones appear. Defuse allows five per plan and gives the same reply either way.</li>
-        <li><strong>The group link.</strong> Anyone who has it can see the places and which one leads, and can add answers or vote. Share it the way you'd share the group chat. The link the organiser copies opens a small preview page on the backend first (so the chat shows the plan's title and days), so the backend's logs can hold the group link; private links never pass through it.</li>
+        <li><strong>The group link.</strong> Anyone who has it can see the places, and can add answers or vote. Share it the way you'd share the group chat. The link the organiser copies opens a small preview page on the backend first (so the chat shows the plan's title and days), so the backend's logs can hold the group link; private links never pass through it.</li>
         <li><strong>What you don't tell it.</strong> Defuse can only filter what you tell it, and venue menus change. For a serious allergy, also tell the group or the place.</li>
         <li><strong>Your phone.</strong> Your private link is saved on this phone so you can come back, and your answers too if you tick "Remember". On a shared computer, delete your answers or clear the site's data when you're done.</li>
       </ul>

@@ -44,7 +44,7 @@ const LAST = "defuse.lastAnswers";
 export interface LastAnswers { budget: unknown; avoid: string[]; diet: string[]; walk_min: unknown }
 export function rememberAnswers(a: LastAnswers | null) {
   try {
-    if (a) localStorage.setItem(LAST, JSON.stringify(a));
+    if (a) localStorage.setItem(LAST, JSON.stringify({ ...a, savedAt: Date.now() }));
     else localStorage.removeItem(LAST);
   } catch {
     /* not remembered */
@@ -53,7 +53,10 @@ export function rememberAnswers(a: LastAnswers | null) {
 export function lastAnswers(): LastAnswers | null {
   try {
     const raw = localStorage.getItem(LAST);
-    return raw ? JSON.parse(raw) : null;
+    const a = raw ? JSON.parse(raw) : null;
+    // Kept 30 days at most, so they don't outlive a shared phone's last user for long (SECURITY-REVIEW-3 m5).
+    if (a && !(Date.now() - (a.savedAt ?? 0) < 30 * 86400000)) { localStorage.removeItem(LAST); return null; }
+    return a;
   } catch {
     return null;
   }

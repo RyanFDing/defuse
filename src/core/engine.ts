@@ -5,7 +5,7 @@ import { UserError } from "./errors";
 import { contextFromEntries, leakCheck } from "./leakcheck";
 import { clean, pool, type Entry, type PlanShape, type Window } from "./pool";
 import { FAMILIES } from "./lexicon";
-import { chooseOptions, priceLabel, toPublic, weekdayOf, wordRe, type PublicOption, type Venue } from "./venues";
+import { chooseOptions, toPublic, weekdayOf, wordRe, type PublicOption, type Venue } from "./venues";
 import { pacific } from "./time";
 
 export const PLAN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // plans and entries delete themselves after 7 days
@@ -119,10 +119,9 @@ export function computePublish(settings: PlanSettings, entries: Entry[], venues:
   try {
     const pooled = pool(entries, settings);
     const { chosen, excluded } = chooseOptions(venues, pooled, 3, seed);
-    // No price tiers in groups of 3 or fewer (PRO-BAR M2), and none when every food place is in the same tier:
-    // an all-"$" list would tell the group someone's limit is low (PSYCH-PROBAR-1 #3).
-    const tiers = new Set(chosen.filter((v) => v.kind !== "free").map((v) => priceLabel(v)));
-    let options = chosen.map((v) => toPublic(v, settings.size > 3 && tiers.size >= 2));
+    // No price tiers in groups of 3 or fewer (PRO-BAR M2). In bigger groups tiers always show: hiding them when they're all
+    // "$" made their absence a signal, and the place names give prices away anyway (SECURITY-REVIEW-3 m1).
+    let options = chosen.map((v) => toPublic(v, settings.size > 3));
     const window_label = pooled.window ? windowLabel(pooled.window) : null;
     const ctx = (shown: PublicOption[]) =>
       contextFromEntries(entries, excluded.map((v) => v.name), shown.map((o) => o.name), pooled.budget_cap ? [pooled.budget_cap] : []);
