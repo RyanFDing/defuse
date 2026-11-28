@@ -1,0 +1,114 @@
+// Venue filter for the web product. Fixes filter_venues.py's substring matching, inverted diets,
+// unused walking limit and unknown prices (docs/AUDIT.md gaps 2-6).
+
+import { FAMILIES, type Diet } from "./lexicon";
+import type { Pooled, Window } from "./pool";
+
+export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+export interface Venue {
+  id: string;
+  name: string;
+  address: string;
+  kind: "cafe" | "restaurant" | "free";
+  typical_usd: number | null; // null = price not listed: never passes a budget check
+  price_estimate: boolean;
+  serves: string[];
+  prominent: string[]; // canonical avoid keys central to the menu, e.g. "peanut", "fish", "dairy"
+  diet_options: Diet[]; // only where a source says so
+  meat_only: boolean;
+  hours: Partial<Record<Weekday, [number, number][]>> | null; // null = hours not listed
+  hours_estimate: boolean;
+  walk_min: number | null; // from Sather Gate
+  walk_estimate: boolean;
+  source_url: string | null;
+  added_by_organiser?: boolean;
+}
+
+export interface PublicOption {
+  id: string;
+  name: string;
+  address: string;
+  kind: Venue["kind"];
+  price_label: string;
+  walk_label: string;
+  hours_label: string | null;
+  map_url: string;
+}
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const wordRe = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(w)}($|[^\\p{L}\\p{N}])`, "iu");
+
+/** Every word that means `key` on a menu, including the key itself. */
+export function familyOf(key: string): string[] {
+  return [...new Set([key, ...(FAMILIES[key] ?? [])])];
+}
+
+export function weekdayOf(isoDate: string): Weekday {
+  const d = new Date(isoDate + "T12:00:00Z").getUTCDay();
+  return (["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const)[d];
+}
+
+function avoids(v: Venue, key: string): boolean {
+  if (v.kind === "free") return false; // people bring their own food
+  if (v.prominent.includes(key)) return true;
+  const text = [v.name, ...v.serves].join(" | ");
+  return familyOf(key).some((w) => wordRe(w).test(text));
+}
+
+function dietOk(v: Venue, d: Diet): boolean {
+  if (v.kind === "free") return true;
+  if (d === "vegetarian" || d === "vegan") return !v.meat_only && (d === "vegetarian" || v.diet_options.includes("vegan") || v.diet_options.includes("vegetarian"));
+  return v.diet_options.includes(d); // halal, kosher, gluten-free: only where a source says so
+}
+
+function openFor(v: Venue, w: Window): boolean {
+  if (!v.hours) return true; // shown with "check opening hours"
+  const spans = v.hours[weekdayOf(w.day)] ?? [];
+  return spans.some(([a, b]) => a <= w.start && b >= w.end);
+}
+
+export function fits(v: Venue, p: Pooled): boolean {
+  if (p.budget_cap !== null) {
+    if (p.budget_cap === 0 && v.kind !== "free") return false;
+    if (v.typical_usd === null || v.typical_usd > p.budget_cap) return false; // unknown price never passes
+  }
+  if (p.exclude.some((k) => avoids(v, k))) return false;
+  if (!p.diets.every((d) => dietOk(v, d))) return false;
+  if (p.window && !openFor(v, p.window)) return false;
+  if (p.max_walk !== null && (v.walk_min === null || v.walk_min > p.max_walk)) return false;
+  return true;
+}
+
+export function priceLabel(v: Venue): string {
+  if (v.kind === "free") return "Free";
+  if (v.typical_usd === null) return "Price not listed";
+  const level = v.typical_usd < 12 ? "$" : v.typical_usd < 20 ? "$$" : "$$$";
+  return v.price_estimate ? `${level} (estimate)` : level;
+}
+
+export function toPublic(v: Venue): PublicOption {
+  return {
+    id: v.id,
+    name: v.name,
+    address: v.address,
+    kind: v.kind,
+    price_label: priceLabel(v),
+    walk_label: v.walk_min === null ? "Walk time not listed" : `About ${v.walk_min} min walk from Sather Gate${v.walk_estimate ? " (estimate)" : ""}`,
+    hours_label: v.hours === null ? "Check opening hours" : v.hours_estimate ? "Hours are an estimate, check before you go" : null,
+    map_url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${v.name}, ${v.address}`),
+  };
+}
+
+/**
+ * Up to three food places (cheapest, then closest) and one free spot that fit everyone.
+ * Returns the chosen venues and the ones that did not fit (for the leak check's excluded-place list).
+ */
+export function chooseOptions(venues: Venue[], p: Pooled, maxFood = 3): { chosen: Venue[]; excluded: Venue[] } {
+  const ok = venues.filter((v) => fits(v, p));
+  const excluded = venues.filter((v) => !ok.includes(v));
+  const byCost = (a: Venue, b: Venue) => (a.typical_usd ?? 99) - (b.typical_usd ?? 99) || (a.walk_min ?? 99) - (b.walk_min ?? 99) || a.name.localeCompare(b.name);
+  const food = ok.filter((v) => v.kind !== "free").sort(byCost).slice(0, maxFood);
+  const free = ok.filter((v) => v.kind === "free").sort(byCost).slice(0, food.length ? 1 : 2);
+  return { chosen: [...food, ...free], excluded };
+}

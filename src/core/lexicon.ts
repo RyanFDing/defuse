@@ -1,0 +1,99 @@
+// Word lists shared by the venue filter and the leak check. Lower case.
+
+// A thing a person avoids expands to the words that mean it on a menu or in a message.
+export const FAMILIES: Record<string, string[]> = {
+  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "cacahuete", "maní", "mani", "satay", "pad thai", "🥜"],
+  "tree nut": ["tree nut", "tree nuts", "nut", "nuts", "almond", "almonds", "cashew", "cashews", "walnut", "walnuts", "pecan", "pecans", "pistachio", "pistachios", "hazelnut", "hazelnuts", "macadamia", "pesto", "praline", "nutella", "nutz", "🌰"],
+  dairy: ["dairy", "milk", "cheese", "cream", "butter", "yogurt", "yoghurt", "lactose", "milk tea", "ice cream", "🥛", "🧀"],
+  egg: ["egg", "eggs", "🥚", "🍳"],
+  gluten: ["gluten", "wheat", "bread", "pasta", "flour", "celiac", "coeliac", "bagel", "bagels", "🍞", "🥖", "🥯"],
+  soy: ["soy", "soya", "tofu", "edamame"],
+  sesame: ["sesame", "tahini"],
+  fish: ["fish", "sushi", "seafood", "salmon", "tuna", "poke", "sashimi", "🐟", "🍣"],
+  shellfish: ["shellfish", "shrimp", "prawn", "prawns", "crab", "lobster", "oyster", "oysters", "clam", "clams", "mussel", "mussels", "scallop", "🦐", "🦞", "🦀", "🦪"],
+  pork: ["pork", "bacon", "ham", "🐷", "🐖", "🥓"],
+  beef: ["beef", "burger", "burgers", "steak", "🥩", "🍔"],
+  meat: ["meat", "meat-only", "carne", "carne-only", "pepperoni", "salami", "sausage", "sausages", "pulled pork", "brisket", "wings", "chicken", "pork", "beef", "bacon", "ham", "hot dog", "hot dogs", "bbq", "barbecue", "🍗", "🥩", "🌭", "🍖"],
+  spicy: ["spicy", "chili", "hot sauce", "🌶", "🌶️"],
+  sushi: ["sushi", "california roll", "rolls", "raw fish", "sashimi", "nigiri", "maki", "poke", "🍣"],
+  thai: ["thai", "pad see ew", "tom yum", "green curry"],
+  boba: ["boba", "bubble tea", "milk tea", "🧋"],
+  alcohol: ["alcohol", "beer", "wine", "bar", "🍺", "🍷"],
+  caffeine: ["caffeine", "coffee", "espresso", "☕"],
+};
+
+// Canonical keys for the chips people tap, and the plain words people type for them.
+export const ALIASES: Record<string, string> = {
+  peanuts: "peanut", "peanut butter": "peanut",
+  "tree nuts": "tree nut", nuts: "tree nut", nut: "tree nut", almonds: "tree nut", cashews: "tree nut", walnuts: "tree nut",
+  milk: "dairy", lactose: "dairy", cheese: "dairy",
+  eggs: "egg",
+  wheat: "gluten",
+  soya: "soy", tofu: "soy",
+  seafood: "fish",
+  shrimp: "shellfish", crab: "shellfish", lobster: "shellfish",
+  bacon: "pork", ham: "pork",
+  "red meat": "beef", burgers: "beef",
+  "spicy food": "spicy",
+  "bubble tea": "boba",
+  "hot dogs": "meat", "hot dog": "meat",
+};
+
+export const DIETS = ["vegetarian", "vegan", "halal", "kosher", "gluten-free"] as const;
+export type Diet = (typeof DIETS)[number];
+
+export const DIET_WORDS: Record<Diet, string[]> = {
+  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
+  vegan: ["vegan", "plant-based", "plant based", "🌱"],
+  halal: ["halal"],
+  kosher: ["kosher"],
+  "gluten-free": ["gluten-free", "gluten free", "gf", "celiac", "coeliac"],
+};
+
+// Words that only show up in a message when it is talking about someone's limit.
+export const LIMIT_WORDS = [
+  "allerg", "anaphyla", "epipen", "epi-pen", "intoleran", "celiac", "coeliac", "sensitiv",
+  "budget", "afford", "broke", "cheap", "pricey", "expensive", "spendy", "money", "cash", "wallet", "tight on", "strapped",
+  "diet", "vegan", "vegetarian", "vegitarian", "veggie", "plant-based", "plant based", "halal", "kosher", "gluten", "dairy", "lactose",
+  "can't eat", "cant eat", "cannot eat", "can't have", "cant have", "can't do", "cant do", "doesn't eat", "doesnt eat",
+  "don't eat", "dont eat", "won't eat", "wont eat", "not eat", "avoid", "dislike", "hate", "hates", "not a fan", "picky",
+  "restriction", "religious", "medical", "health", "react to", "reaction", "allergy",
+  "nut-free", "nut free", "meat-free", "dairy-free", "dairy free",
+  "break the bank", "splurge", "on a budget", "can spend", "to spend", "willing to spend", "how much you", "max you",
+  "doesn't like", "doesnt like", "don't like", "dont like", "not into", "can't stand", "cant stand",
+  "can eat", "can actually eat", "everyone can eat", "eat there", "fancy", "student-friendly", "wallet-friendly", "budget-friendly",
+  "loaded", "inexpensive", "stretched thin", "pay more", "pay less", "could pay", "group max", "the max", "the cap", "cap is", "max is",
+  "cheapest person", "price range", "pricing", "prices", "range",
+  "can't walk", "cant walk", "walk far", "too far for", "mobility", "only free", "only available", "can't make", "cant make", "busy until",
+  "everyone's needs", "your needs", "dietary needs", "special needs", "safety first", "to be safe", "just in case", "por si acaso",
+  "alerg", "alérg", "presupuesto", "barato", "dinero", "nueces", "sin carne",
+  "pricier", "ceiling", "comfort level", "cost", "costs", "tight", "can only do", "lowest", "food stuff", "food thing", "food issue",
+  "constraint", "dietary", "filter", "wouldn't touch", "wouldnt touch", "won't touch", "wont touch", "safe list", "safe options",
+  "safe places", "safe spots", "the er", "pickier",
+  "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
+];
+
+// Phrases that hint at a hidden reason.
+export const HINTS = [
+  "for obvious reasons", "for reasons", "for certain reasons", "for personal reasons", "you know who", "you know why",
+  "a certain someone", "certain someone", "not naming names", "no names", "won't say who", "wont say who", "not saying who",
+  "someone's situation", "someone has", "someone can't", "someone cant", "somebody can't", "somebody cant",
+  "you-know-what", "🤫", "got shorter", "shorter list", "list got shorter", "fewer options", "fewer places", "fewer choices",
+  "last to answer", "replied late", "way late", "answered late", "trimmed", "narrowed", "a few more before", "more options before", "before we checked", "once everyone answered", "after everyone answered",
+];
+
+// Words that say something was removed. In the group's view nothing is ever removed, only shown.
+export const REMOVAL_WORDS = [
+  "skipped", "skipping", "skip ", "ruled out", "left out", "leaving out", "crossed off", "filtered out", "removed", "excluded", "vetoed",
+  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", "instead of", "no go", "off the list", "nixed",
+];
+
+export const NUMBER_WORDS: Record<string, number> = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11,
+  twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, dozen: 12,
+};
+
+// Group-size words used for counts ("two of you", "a couple of us").
+export const COUNT_WORDS = ["\\d+", "one", "two", "three", "four", "five", "six", "a couple", "couple", "a few", "few", "some", "several", "most", "half", "all but one", "both", "only one", "just one", "nobody else"];
+export const PEOPLE_WORDS = ["of you", "of us", "people", "person", "persons", "members", "member", "folks", "ppl", "guys", "friends", "teammates", "y'all", "of yall", "of y'all"];

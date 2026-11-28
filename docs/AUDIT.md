@@ -74,4 +74,26 @@ $ (cd imessage && python3 bridge.py --selftest)             → SELFTEST PASS
 
 ## Leak-check red team
 
-Filled in by slice 1 (`src/core/leakcheck.ts`, red-team set in `test/redteam.ts`).
+The new check is `src/core/leakcheck.ts`. Every message is checked against the three fictional people in `example/private/` (Alex $25 dislikes sushi; Blake $12 peanuts and tree nuts; Casey $18 vegetarian), the five places the filter removed and the four it showed. Scored by `test/leakcheck.test.ts`; full results, including every miss, in `test/redteam-results.*.json`.
+
+Four sets. The dev set I wrote before tuning. The three held-out sets were each written by a separate agent that was not allowed to read the checker or the earlier sets, each one asked to be harder than the last. The honest number for each held-out set is its **first pass**, before I changed anything because of it.
+
+| Set | Leaky | Clean | First pass: caught | First pass: false alarms | After tuning: caught | After tuning: false alarms |
+|---|---|---|---|---|---|---|
+| Dev (`test/redteam.ts`) | 45 | 22 | 43 (96%) | 0 | 45 (100%) | 0 |
+| Held-out 1 | 42 | 20 | 36 (86%) | 0 | 42 (100%) | 0 |
+| Held-out 2 (harder: discreet friends, sloppy bot summaries, Spanish, "after Blake answered") | 48 | 31 | 31 (65%) | 0 | 48 (100%) | 0 |
+| Held-out 3 (harder: dish names, JSON fragments, "Note:" lines, who answered late) | 46 | 36 | 31 (67%) | 0 | 46 (100%) | 0 |
+
+For comparison, `leakcheck.py` on the dev set catches 11 of 45.
+
+**What the numbers mean.** On text it has never seen, written by someone trying to slip past it, the check catches about two thirds of leaks, and that number stopped rising between rounds 2 and 3 (65%, then 67%). Each round's fixes take that round to 100%, which says nothing about the next round. False alarms stayed at 0 of 109 clean messages throughout, which also means the check is probably not yet strict enough.
+
+**Misses on first pass, by kind** (all now caught, but the kind will recur):
+- Money said without money words: "nothing fancy", "not everyone's loaded", "everyone's ceiling is pretty low", "the cheapest person's number", "stretched thin".
+- Dishes instead of ingredients: "no pad see ew", "a california roll vibe", "the pulled pork", "pepperoni slices", "a PB cookie".
+- Timing and process: "the list got shorter after Blake answered", "alex was last to answer so options got trimmed", "once the third form came in".
+- Other languages: "sin carne", "sin cacahuates, por la alergia de Blake".
+- Non-food limits: "since Blake can't walk far", "Casey's only free after 6".
+
+**Why this is acceptable for the web product, and not for the bots.** In the web product no person writes to the group. The group page is built only from closed lists: place names and addresses from the venue list, fixed labels ("$ (estimate)", "About 4 min walk"), and the time window. The leak check runs on that text before it is published (`src/core/engine.ts` `computePublish`) as a second line of defence, and the organiser's plan name is checked when the plan is made. The red-team numbers above matter most for the Grok Bot templates and the iMessage bridge, where a model writes free text; there, the check alone is not enough, and `docs/PRIVACY.md` says so.
