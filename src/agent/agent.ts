@@ -1,0 +1,481 @@
+// The Defuse group-chat agent. Text in, bubbles and tapbacks out. It keeps no rules of its own:
+// pooling, filtering, publishing and the leak check are src/core (the same code as the web product),
+// and plans are the same backend records, so every iMessage plan also has a web page.
+
+import { validateSettings } from "../core/engine";
+import { contextFromEntries, leakCheck } from "../core/leakcheck";
+import { validateEntry, type Entry, type PlanShape } from "../core/pool";
+import * as svc from "../core/service";
+import type { Store } from "../core/service";
+import { daysFor, intentOf, parseLimits } from "./parse";
+import type { Action, Inbound, Person, ThreadKind } from "./types";
+import { REASONS, W } from "./words";
+
+export interface AgentDeps {
+  store: Store;
+  now(): number;
+  newKey(): string;
+  /** Where the web product lives, e.g. "https://www.rding.dev/defuse/". */
+  siteUrl: string;
+  tapbacks: boolean;
+  tz?: string;
+  /** Optional model reader for free text. Its output is validated like any entry; it never sees anyone else's answers. */
+  model?: (text: string, plan: PlanShape) => Promise<Partial<Entry> | null>;
+  /** Caps on model calls (IMESSAGE.md I4). */
+  modelCaps?: { perPlan: number; perDay: number };
+}
+
+export interface AgentPlan {
+  id: string;
+  group: string; // group thread id
+  groupKey: string;
+  organiserKey: string;
+  organiser: string; // handle
+  title: string;
+  settings: PlanShape;
+  members: Person[];
+  memberKeys: Record<string, string>; // handle -> member key; agent-private
+  contacted: Record<string, number>;
+  answered: Record<string, boolean>;
+  movedToPrivate: Record<string, boolean>;
+  followedUp: Record<string, boolean>;
+  status: "collecting" | "voting" | "final" | "cancelled";
+  round: number;
+  optionRefs: Record<string, string>; // message ref -> option id
+  optionOrder: string[];
+  voteClosesAt: number | null;
+  updateDueAt: number | null; // a private change waits here, so the group never sees options move the moment someone texts
+  modelCalls: number;
+}
+
+export interface AgentState {
+  plans: AgentPlan[];
+  stopped: Record<string, number>; // handle -> when they said stop; never texted privately again
+  lastInbound: Record<string, number>; // handle or group id -> last message time
+  outbox: { notBefore: number; action: Action }[];
+  modelDay: { day: string; count: number };
+  log: { at: number; event: string }[]; // categories only, never content
+}
+
+export const newAgentState = (): AgentState => ({ plans: [], stopped: {}, lastInbound: {}, outbox: [], modelDay: { day: "", count: 0 }, log: [] });
+
+const UPDATE_DELAY_MS = 10 * 60 * 1000; // a private change reaches the group no sooner than 10 minutes later
+const VOTE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const QUIET_FROM = 22, QUIET_TO = 8;
+
+const thread = (kind: ThreadKind, id: string) => ({ kind, id });
+const text = (kind: ThreadKind, id: string, t: string, ref?: string): Action => ({ type: "text", thread: thread(kind, id), text: t, ...(ref ? { ref } : {}) });
+
+function localHour(ms: number, tz: string): number {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date(ms)));
+}
+function localTime(ms: number, tz: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(ms));
+}
+const isQuiet = (ms: number, tz: string) => { const h = localHour(ms, tz); return h >= QUIET_FROM || h < QUIET_TO; };
+function quietStart(ms: number, tz: string): number {
+  let t = ms - (ms % 3600000);
+  for (let i = 0; i < 24 && localHour(t, tz) !== QUIET_FROM; i++) t -= 3600000;
+  return t;
+}
+function quietEnd(ms: number, tz: string): number {
+  let t = ms - (ms % 3600000) + 3600000;
+  for (let i = 0; i < 24 && localHour(t, tz) !== QUIET_TO; i++) t += 3600000;
+  return t;
+}
+
+export class Agent {
+  constructor(private deps: AgentDeps, public state: AgentState = newAgentState()) {}
+
+  private get tz() { return this.deps.tz ?? "America/Los_Angeles"; }
+  private log(event: string) { this.state.log.push({ at: this.deps.now(), event }); if (this.state.log.length > 500) this.state.log.shift(); }
+
+  /** Sends now, or holds until 8 AM if it is quiet hours and the recipient hasn't texted in this quiet window. */
+  private deliver(out: Action[], actions: Action[]) {
+    const now = this.deps.now();
+    for (const a of actions) {
+      if (a.type === "tapback" && !this.deps.tapbacks) continue; // no filler line instead
+      const who = a.thread.id;
+      if (a.thread.kind === "private" && this.state.stopped[who]) continue;
+      const texted = (this.state.lastInbound[who] ?? 0) >= quietStart(now, this.tz);
+      if (isQuiet(now, this.tz) && !texted) this.state.outbox.push({ notBefore: quietEnd(now, this.tz), action: a });
+      else out.push(a);
+    }
+  }
+
+  private activePlan(group: string) { return this.state.plans.find((p) => p.group === group && (p.status === "collecting" || p.status === "voting")); }
+  private plansOf(handle: string) {
+    return this.state.plans.filter((p) => p.status !== "cancelled" && p.members.some((m) => m.handle === handle)).sort((a, b) => Number(b.id.split("-")[1]) - Number(a.id.split("-")[1]));
+  }
+  private nameOf(p: AgentPlan, handle: string) { return p.members.find((m) => m.handle === handle)?.name ?? "Someone"; }
+  private activeMembers(p: AgentPlan) { return p.members.filter((m) => !this.state.stopped[m.handle]); }
+
+  async handle(msg: Inbound): Promise<Action[]> {
+    const out: Action[] = [];
+    this.state.lastInbound[msg.from] = msg.at;
+    if (msg.thread.kind === "group") this.state.lastInbound[msg.thread.id] = msg.at;
+    try {
+      if (msg.thread.kind === "group") await this.onGroup(msg, out);
+      else await this.onPrivate(msg, out);
+    } catch (e) {
+      this.log("error:" + (e instanceof Error ? e.message.slice(0, 60) : "unknown"));
+    }
+    return out;
+  }
+
+  // ---------------- group thread ----------------
+
+  private async onGroup(msg: Inbound, out: Action[]) {
+    const g = msg.thread.id;
+    let p = this.activePlan(g);
+    if (p && msg.members) p.members = msg.members.slice(0, 12);
+
+    if (msg.reaction) {
+      if (p?.status === "voting" && p.optionRefs[msg.reaction.targetRef]) await this.vote(p, msg.from, p.optionRefs[msg.reaction.targetRef], msg, out, false);
+      return;
+    }
+    const intent = intentOf(msg.text, { voting: p?.status === "voting" });
+    const addressed = /^@?defuse\b/i.test(msg.text.trim());
+    const reply = (t: string) => this.deliver(out, [text("group", g, t)]);
+
+    switch (intent.kind) {
+      case "stop": return this.stop(msg.from, "group", g, out);
+      case "ack": return;
+      case "bot": return reply(W.bot);
+      case "what": return reply(W.what);
+      case "who-sees": return reply(W.whoSeesGroup);
+      case "help": return addressed || p ? reply(W.help) : undefined;
+      case "plan": {
+        if (p) return reply(W.onePlanAtATime(p.title));
+        return this.startPlan(msg, intent.title, intent.dayHint, out);
+      }
+    }
+    if (!p) {
+      if (addressed) reply(W.noPlan);
+      return;
+    }
+    const isOrg = msg.from === p.organiser;
+    switch (intent.kind) {
+      case "status": {
+        if (!isOrg) return;
+        const n = Object.values(p.answered).filter(Boolean).length;
+        // The count goes to the organiser privately, never to groups of three or fewer (PSYCH-IMESSAGE finding 3).
+        if (p.members.length > 3) this.deliver(out, [text("private", p.organiser, W.status(n, p.members.length))]);
+        return;
+      }
+      case "go":
+        if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+        if (p.status === "voting") return this.update(p, out, true);
+        return this.postOptions(p, out, msg);
+      case "cancel":
+        if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+        await svc.deletePlan(this.deps.store, { organiserKey: p.organiserKey });
+        p.status = "cancelled";
+        p.memberKeys = {};
+        return reply(W.cancelled(p.title));
+      case "lock": {
+        if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+        if (p.status !== "voting") return;
+        const id = intent.choice ? p.optionOrder[intent.choice - 1] : await this.leader(p);
+        if (id) return this.finish(p, id, out);
+        return;
+      }
+      case "vote": {
+        const id = p.optionOrder[intent.choice - 1];
+        if (id) await this.vote(p, msg.from, id, msg, out, true);
+        return;
+      }
+    }
+    // Someone said something about a limit in the group: never echo it; offer the private thread, once.
+    if (this.active(p) && !p.movedToPrivate[msg.from] && !this.state.stopped[msg.from] && !leakCheck(msg.text, { terms: [], budgets: [], names: [], excludedPlaces: [], shownPlaces: [] }).pass) {
+      p.movedToPrivate[msg.from] = true;
+      this.log("moved-to-private");
+      return this.deliver(out, [text("private", msg.from, W.movedToPrivate(this.nameOf(p, msg.from)))]);
+    }
+    if (addressed) reply(W.cantDo);
+  }
+
+  /** `at`, or 8 AM if `at` falls in quiet hours and the person hasn't texted in that window. */
+  private later(at: number, who: string): number {
+    const texted = (this.state.lastInbound[who] ?? 0) >= quietStart(at, this.tz);
+    return isQuiet(at, this.tz) && !texted ? quietEnd(at, this.tz) : at;
+  }
+
+  private active(p: AgentPlan) { return p.status === "collecting" || p.status === "voting"; }
+
+  private async startPlan(msg: Inbound, title: string, dayHint: string | null, out: Action[]) {
+    const members = (msg.members ?? []).slice(0, 12);
+    const organiser = members.find((m) => m.handle === msg.from) ?? { handle: msg.from, name: "Someone" };
+    if (!members.some((m) => m.handle === organiser.handle)) members.unshift(organiser);
+    const settings = { title, organiser_name: organiser.name, size: Math.max(2, Math.min(12, members.length)), days: daysFor(dayHint, new Date(this.deps.now()), this.tz), from_hour: 10, to_hour: 22, session_hours: 2 };
+    try {
+      validateSettings(settings);
+    } catch {
+      return this.deliver(out, [text("group", msg.thread.id, "No, I can't use that as the plan's name: I keep food, money and other limits private. Try \"plan study session Thursday\".")]);
+    }
+    const p: AgentPlan = {
+      id: `plan-${this.state.plans.length + 1}`, group: msg.thread.id, groupKey: this.deps.newKey(), organiserKey: this.deps.newKey(),
+      organiser: organiser.handle, title, settings, members, memberKeys: {}, contacted: {}, answered: {}, movedToPrivate: {}, followedUp: {},
+      status: "collecting", round: 0, optionRefs: {}, optionOrder: [], voteClosesAt: null, updateDueAt: null, modelCalls: 0,
+    };
+    await svc.createPlan(this.deps.store, { groupKey: p.groupKey, organiserKey: p.organiserKey, settings });
+    this.state.plans.push(p);
+    this.log("plan-started");
+    this.deliver(out, W.groupIntro(organiser.name, title).map((t) => text("group", p.group, t)));
+    // The private texts follow a minute after the intro, staggered, so they read as the thing the group was just told about (PSYCH-IMESSAGE finding 1).
+    const dayWord = dayHint ? (dayHint === "tonight" ? "tonight" : dayHint === "tmrw" ? "tomorrow" : dayHint) : "in the next few days";
+    members.forEach((m, i) => {
+      if (this.state.stopped[m.handle]) return;
+      p.contacted[m.handle] = this.deps.now(); // one private message per person per plan, never a second nudge
+      const at = this.deps.now() + 60_000 + i * 7_000;
+      for (const t of W.privateFirst(m.name, organiser.name, title, dayWord)) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
+    });
+  }
+
+  // ---------------- private thread ----------------
+
+  private async onPrivate(msg: Inbound, out: Action[]) {
+    const who = msg.from;
+    const reply = (t: string) => this.deliver(out, [text("private", who, t)]);
+    const p = this.plansOf(who)[0];
+    const intent = intentOf(msg.text, { voting: false });
+    switch (intent.kind) {
+      case "stop": return this.stop(who, "private", who, out);
+      case "ack": return;
+      case "bot": return reply(W.bot);
+      case "what": return reply(W.what);
+      case "who-sees": return reply(W.whoSees);
+      case "help": return reply(W.help);
+    }
+    if (this.state.stopped[who]) delete this.state.stopped[who]; // texting again after stop is consent to reply
+    if (!p) return reply(W.noPlan);
+    if (p.status === "final") return reply(W.privateAckLocked(this.nameOf(p, p.organiser)));
+    if (intent.kind === "plan" || intent.kind === "go" || intent.kind === "cancel" || intent.kind === "lock") return reply("Say that in the group chat and I'll do it there.");
+
+    if (intent.kind === "status") {
+      if (who !== p.organiser) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+      if (p.members.length <= 3) return reply("I'll post the places once everyone has answered, or when you say \"go\" in the group.");
+      return reply(W.status(Object.values(p.answered).filter(Boolean).length, p.members.length));
+    }
+    const nothing = /^(nothing|none|no|nope|nah|all good|i'?m good|either|any ?time|whenever|n\/a|skip)\W*$/i.test(msg.text.trim());
+    const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, msg.text);
+    if (!parsed.found.length && !nothing) {
+      if (/\?\s*$/.test(msg.text)) return reply(W.cantDo);
+      return reply(W.privateUnclear);
+    }
+    const key = (p.memberKeys[who] ??= this.deps.newKey());
+    const before = (await svc.myEntry(this.deps.store, { memberKey: key })) ?? {};
+    const entry = validateEntry({ ...before, ...parsed.entry }, p.settings);
+    await svc.saveEntry(this.deps.store, { groupKey: p.groupKey, memberKey: key, entry });
+    p.answered[who] = true;
+    this.log("private-answer");
+    this.deliver(out, [{ type: "tapback", thread: thread("private", who), messageId: msg.id, emoji: "✅" }]);
+    const firstReply = !p.followedUp[who];
+    if (firstReply && entry.budget === null && !entry.avoid.length && !entry.diet.length) {
+      p.followedUp[who] = true; // one follow-up, only because they replied
+      reply(W.privateFollowUp);
+    } else {
+      p.followedUp[who] = true;
+      reply(W.privateAck(parsed.found));
+    }
+    if (p.status === "voting") {
+      p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
+      reply(W.privateAckLate);
+    } else if (this.activeMembers(p).every((m) => p.answered[m.handle])) {
+      await this.postOptions(p, out);
+    }
+  }
+
+  private async read(p: AgentPlan, t: string) {
+    const det = parseLimits(t, p.settings);
+    const caps = this.deps.modelCaps ?? { perPlan: 40, perDay: 500 };
+    const day = new Date(this.deps.now()).toISOString().slice(0, 10);
+    if (this.state.modelDay.day !== day) this.state.modelDay = { day, count: 0 };
+    if (!this.deps.model || p.modelCalls >= caps.perPlan || this.state.modelDay.count >= caps.perDay) return det;
+    p.modelCalls++;
+    this.state.modelDay.count++;
+    try {
+      const m = await this.deps.model(t, p.settings);
+      if (!m) return det;
+      const clean = validateEntry({ ...m, ...det.entry }, p.settings); // the rules decide; the model only reads
+      const found = [...det.found];
+      if (!det.entry.avoid && clean.avoid.length) found.push("no " + clean.avoid.join(", "));
+      if (!det.entry.diet && clean.diet.length) found.push(clean.diet.join(", "));
+      if (det.entry.budget === undefined && m.budget !== undefined) found.push(clean.budget === null ? "no spending limit" : clean.budget === 0 ? "free spots only" : `up to $${clean.budget}`);
+      const entry: Partial<Entry> = { ...det.entry };
+      if (m.avoid) entry.avoid = clean.avoid;
+      if (m.diet) entry.diet = clean.diet;
+      if (m.budget !== undefined) entry.budget = clean.budget;
+      if (m.walk_min !== undefined) entry.walk_min = clean.walk_min;
+      if (m.slots !== undefined && !det.entry.slots) entry.slots = clean.slots;
+      return { entry, found };
+    } catch {
+      return det; // model down or bad output: the plain reader still works
+    }
+  }
+
+  // ---------------- shared ----------------
+
+  private async stop(who: string, kind: ThreadKind, threadId: string, out: Action[]) {
+    const already = !!this.state.stopped[who];
+    for (const p of this.plansOf(who)) {
+      const key = p.memberKeys[who];
+      if (key) await svc.deleteEntry(this.deps.store, { memberKey: key });
+      delete p.memberKeys[who];
+      p.answered[who] = false;
+      if (p.status === "voting" && key) p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
+    }
+    this.log("stop");
+    if (already) return; // confirmed once
+    // Confirm in the thread they used, before marking them stopped so the confirmation itself goes out.
+    this.deliver(out, [text("private", who, W.stopDone)]); // always private (PSYCH-IMESSAGE): the group hears nothing
+    this.state.stopped[who] = this.deps.now();
+  }
+
+  private async vote(p: AgentPlan, who: string, optionId: string, msg: Inbound, out: Action[], receipt: boolean) {
+    if (!p.members.some((m) => m.handle === who)) return; // never act for someone outside the group
+    let key = p.memberKeys[who];
+    if (!key) {
+      key = p.memberKeys[who] = this.deps.newKey();
+      await svc.saveEntry(this.deps.store, { groupKey: p.groupKey, memberKey: key, entry: {} }); // changes nothing
+    }
+    await svc.vote(this.deps.store, { groupKey: p.groupKey, memberKey: key, optionId });
+    const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
+    const total = Object.values(view?.votes ?? {}).reduce((a, b) => a + b, 0);
+    if (total >= this.activeMembers(p).length) await this.finish(p, await this.leader(p), out);
+  }
+
+  private async leader(p: AgentPlan): Promise<string> {
+    const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
+    let best = p.optionOrder[0];
+    for (const id of p.optionOrder) if ((view?.votes[id] ?? 0) > (view?.votes[best] ?? 0)) best = id;
+    return best;
+  }
+
+  /** Builds the group bubbles from the published plan and leak-checks every one; on any failure nothing is sent. */
+  private async groupBubbles(p: AgentPlan, prefix = ""): Promise<{ bubbles: Action[]; ok: boolean }> {
+    const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
+    if (!view) return { bubbles: [], ok: false };
+    const org = this.nameOf(p, p.organiser);
+    if (view.empty || !view.options.length) return { bubbles: [text("group", p.group, prefix + W.nothingFits(org))], ok: true };
+    const opts = view.options.filter((o) => o.kind !== "free").length >= 2 ? view.options.filter((o) => o.kind !== "free") : view.options;
+    const closes = this.closeLabel(p);
+    const lines = W.options(view.window_label, opts, REASONS, closes);
+    lines[0] = prefix + lines[0];
+    const entries = await this.entries(p);
+    const ctx = contextFromEntries(entries, [], opts.map((o) => o.name));
+    ctx.names = p.members.map((m) => m.name);
+    if (!lines.every((l) => leakCheck(l, ctx).pass)) return { bubbles: [], ok: false };
+    p.round = view.round;
+    p.optionOrder = opts.slice(0, 3).map((o) => o.id);
+    p.optionRefs = {};
+    const bubbles = lines.map((l, i) => {
+      const ref = `${p.id}:r${view.round}:${i + 1}`;
+      p.optionRefs[ref] = p.optionOrder[i];
+      return text("group", p.group, l, ref);
+    });
+    return { bubbles, ok: true };
+  }
+
+  private async entries(p: AgentPlan): Promise<Entry[]> {
+    const out: Entry[] = [];
+    for (const key of Object.values(p.memberKeys)) {
+      const e = await svc.myEntry(this.deps.store, { memberKey: key });
+      if (e) out.push(e);
+    }
+    return out;
+  }
+
+  private async postOptions(p: AgentPlan, out: Action[], _trigger?: Inbound) {
+    const r = await svc.showOptions(this.deps.store, { organiserKey: p.organiserKey, confirmFew: true });
+    p.voteClosesAt = await this.closeTime(p);
+    if (!r.ok) return this.deliver(out, [text("private", p.organiser, W.couldNot)]);
+    const { bubbles, ok } = await this.groupBubbles(p);
+    if (!ok) { this.log("leak-check-blocked"); return this.deliver(out, [text("private", p.organiser, W.couldNot)]); }
+    p.status = "voting";
+    p.updateDueAt = null;
+    this.log("options-posted");
+    this.deliver(out, bubbles);
+  }
+
+  /** Folds late private changes into the group's options. Says "Options updated." and nothing else. */
+  private async update(p: AgentPlan, out: Action[], force = false) {
+    p.updateDueAt = null;
+    const before = p.round;
+    const r = await svc.showOptions(this.deps.store, { organiserKey: p.organiserKey, confirmFew: true });
+    if (!r.ok) return;
+    const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
+    if (!view || (view.round === before && !force)) return; // nothing changed: say nothing
+    if (view.round === before) return;
+    const { bubbles, ok } = await this.groupBubbles(p, p.members.length > 3 ? W.updated + " " : "");
+    if (!ok) { this.log("leak-check-blocked"); return; }
+    this.log("options-updated");
+    this.deliver(out, bubbles);
+  }
+
+  private async finish(p: AgentPlan, optionId: string, out: Action[]) {
+    if (p.status !== "voting") return;
+    await svc.lockPlan(this.deps.store, { organiserKey: p.organiserKey, optionId });
+    const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
+    const o = view?.final?.option;
+    if (!o) return;
+    const line = W.plan(o, view!.final!.window_label);
+    const ctx = contextFromEntries(await this.entries(p), [], [o.name]);
+    ctx.names = p.members.map((m) => m.name);
+    if (!leakCheck(line, ctx).pass) { this.log("leak-check-blocked"); return; }
+    p.status = "final";
+    this.log("plan-locked");
+    this.deliver(out, [text("group", p.group, line), text("group", p.group, `${this.deps.siteUrl}#/g/${p.groupKey}`)]);
+  }
+
+  /** Voting closes 24 hours after the places are posted, or two hours before the meetup, whichever is sooner. */
+  private async closeTime(p: AgentPlan): Promise<number> {
+    const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
+    let close = this.deps.now() + VOTE_WINDOW_MS;
+    const w = view?.window;
+    if (w) {
+      // The meetup's start in UTC: find the hour whose local date and hour match.
+      let t = Date.parse(w.day + "T00:00:00Z") - 14 * 3600000;
+      for (let i = 0; i < 48; i++, t += 3600000) {
+        const d = new Intl.DateTimeFormat("en-CA", { timeZone: this.tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+        if (d === w.day && localHour(t, this.tz) === w.start) { close = Math.min(close, t - 2 * 3600000); break; }
+      }
+    }
+    return Math.max(close, this.deps.now() + 30 * 60000);
+  }
+
+  private closeLabel(p: AgentPlan): string {
+    if (!p.voteClosesAt) return "tomorrow";
+    const day = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: this.tz, weekday: "short" }).format(new Date(ms));
+    const same = day(p.voteClosesAt) === day(this.deps.now());
+    return `${same ? "at" : day(p.voteClosesAt) + " at"} ${localTime(p.voteClosesAt, this.tz)}`;
+  }
+
+  /** Call every minute or so: sends held messages after quiet hours, posts batched updates, closes votes. */
+  async tick(): Promise<Action[]> {
+    const out: Action[] = [];
+    const now = this.deps.now();
+    const due = this.state.outbox.filter((o) => o.notBefore <= now);
+    this.state.outbox = this.state.outbox.filter((o) => o.notBefore > now);
+    for (const d of due) if (!(d.action.thread.kind === "private" && this.state.stopped[d.action.thread.id])) out.push(d.action);
+    for (const p of this.state.plans) {
+      try {
+        if (p.status === "voting" && p.updateDueAt !== null && p.updateDueAt <= now) await this.update(p, out);
+        if (p.status === "voting" && p.voteClosesAt !== null && p.voteClosesAt <= now) await this.finish(p, await this.leader(p), out);
+      } catch (e) {
+        this.log("error:" + (e instanceof Error ? e.message.slice(0, 60) : "unknown"));
+      }
+    }
+    return out;
+  }
+
+  /** A quick view for the simulator and tests: what this handle has told the agent (only ever shown to that person). */
+  async privateEntryOf(handle: string): Promise<Entry | null> {
+    const p = this.plansOf(handle)[0];
+    const key = p?.memberKeys[handle];
+    return key ? svc.myEntry(this.deps.store, { memberKey: key }) : null;
+  }
+
+  /** "Vote closes at …" is not sent: a proactive message only goes out with a date and one step, and the close itself posts the plan. */
+  voteCloseLabel(p: AgentPlan) { return p.voteClosesAt ? localTime(p.voteClosesAt, this.tz) : null; }
+}

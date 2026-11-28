@@ -1,0 +1,151 @@
+// Deterministic reading of chat text. Works with no model key; a model (model.ts) may fill gaps,
+// but its output always goes through validateEntry before it is used.
+
+import { ALIASES, DIET_WORDS, DIETS, FAMILIES, NUMBER_WORDS, type Diet } from "../core/lexicon";
+import { canonical, type Budget, type Entry, type PlanShape, type Walk } from "../core/pool";
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+export type Intent =
+  | { kind: "stop" }
+  | { kind: "plan"; title: string; dayHint: string | null }
+  | { kind: "go" }
+  | { kind: "cancel" }
+  | { kind: "lock"; choice: number | null }
+  | { kind: "vote"; choice: number }
+  | { kind: "what" }
+  | { kind: "who-sees" }
+  | { kind: "bot" }
+  | { kind: "help" }
+  | { kind: "status" }
+  | { kind: "ack" } // "ok", "lol", "thanks", 👍: no reply needed
+  | { kind: "other" };
+
+const norm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/[‘’]/g, "'").trim();
+
+/** What a message is asking for. `addressed` = it names Defuse or is in a private thread. */
+export function intentOf(text: string, opts: { voting: boolean }): Intent {
+  const t = norm(text).replace(/^@?defuse[,:]?\s*/, "");
+  if (/^(stop|unsubscribe|stop texting me|leave me alone|opt out|quit)\W*$/.test(t)) return { kind: "stop" };
+  if (/^(ok(ay)?|k|kk|lol|lmao|haha+|thanks?|thx|ty|cool|nice|sounds good|bet|👍|🙏|❤️|😂)\W*$/u.test(t)) return { kind: "ack" };
+  const plan = /^(?:let'?s\s+)?(?:plan|organi[sz]e|set up)\s+(.+)$/.exec(t);
+  if (plan) {
+    const rest = plan[1].replace(/\s+with\s+.*$/, "").trim();
+    const day = /\b(today|tonight|tomorrow|tmrw|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/.exec(rest);
+    const title = rest.replace(/\b(today|tonight|tomorrow|tmrw|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/, "").replace(/\s+/g, " ").replace(/\b(on|for|this|next)\s*$/, "").trim();
+    return { kind: "plan", title: title ? title[0].toUpperCase() + title.slice(1) : "Meetup", dayHint: day?.[1] ?? null };
+  }
+  if (/^(go|ready|post (the )?(places|options)|show (the )?(places|options))\W*$/.test(t)) return { kind: "go" };
+  if (/^cancel( the)? plan\W*$/.test(t)) return { kind: "cancel" };
+  const lock = /^lock(?: it)?(?: in)?\s*(\d)?\W*$/.exec(t);
+  if (lock) return { kind: "lock", choice: lock[1] ? Number(lock[1]) : null };
+  if (opts.voting) {
+    const v = /^(?:#|option\s*|vote\s*)?([1-3])\W*$/.exec(t) ?? /^(one|two|three)\W*$/.exec(t);
+    if (v) return { kind: "vote", choice: Number(v[1]) || NUMBER_WORDS[v[1]] };
+  }
+  if (/(who|anyone|everyone|group|others?).{0,20}(see|read|know)|is (this|it) private|private\?/.test(t)) return { kind: "who-sees" };
+  if (/are you (a )?(bot|ai|real|human|robot)|is this (a )?(bot|ai)/.test(t)) return { kind: "bot" };
+  if (/^(what('?s| is) (this|defuse)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
+  if (/^(help|how does this work|what do i do)\W*$/.test(t)) return { kind: "help" };
+  if (/^(status|how many (have )?answered|who'?s answered)\W*$/.test(t)) return { kind: "status" };
+  return { kind: "other" };
+}
+
+/** Days for a plan: a named day gives that day; otherwise the next three. Local dates as YYYY-MM-DD. */
+export function daysFor(hint: string | null, now: Date, tz = "America/Los_Angeles"): string[] {
+  const local = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const day = (offset: number) => local(new Date(now.getTime() + offset * 86400000));
+  if (!hint) return [day(0), day(1), day(2)];
+  if (hint === "today" || hint === "tonight") return [day(0)];
+  if (hint === "tomorrow" || hint === "tmrw") return [day(1)];
+  if (hint === "this weekend") {
+    const out: string[] = [];
+    for (let i = 0; i < 7 && out.length < 2; i++) {
+      const wd = new Date(day(i) + "T12:00:00Z").getUTCDay();
+      if (wd === 6 || wd === 0) out.push(day(i));
+    }
+    return out;
+  }
+  const target = WEEKDAYS.indexOf(hint);
+  for (let i = 0; i < 7; i++) if (new Date(day(i) + "T12:00:00Z").getUTCDay() === target) return [day(i)];
+  return [day(0), day(1), day(2)];
+}
+
+function hourOf(n: number, ampm: string | undefined, fallbackPm: boolean): number {
+  if (ampm === "am") return n === 12 ? 0 : n;
+  if (ampm === "pm") return n === 12 ? 12 : n + 12;
+  return fallbackPm && n >= 1 && n <= 11 ? n + 12 : n; // "free 6-9" means evening
+}
+
+/** Reads a private message into an entry. Returns only the parts it found; `found` lists them for the echo back. */
+export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Entry>; found: string[] } {
+  const t = norm(text).replace(new RegExp(`\\b(${Object.keys(NUMBER_WORDS).join("|")})\\b`, "g"), (w) => String(NUMBER_WORDS[w]));
+  const entry: Partial<Entry> = {};
+  const found: string[] = [];
+
+  // Spending.
+  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)/.exec(t);
+  if (/\b(free only|no money|broke|\$0|zero dollars|can't spend|cant spend)\b/.test(t)) entry.budget = 0;
+  else if (money) {
+    const n = Number(money[1] ?? money[2]);
+    const bands: Exclude<Budget, null>[] = [10, 15, 20, 30];
+    entry.budget = n >= 30 ? 30 : bands.filter((b) => b <= n).pop() ?? 10;
+  } else if (/\b(cheap|tight|low budget|on a budget)\b/.test(t)) entry.budget = 10;
+  else if (/\b(no limit|any price|money('s| is) fine|whatever price)\b/.test(t)) entry.budget = null;
+  if (entry.budget !== undefined) found.push(entry.budget === 0 ? "free spots only" : entry.budget === null ? "no spending limit" : `up to $${entry.budget}`);
+
+  // Diet.
+  const diet = new Set<Diet>();
+  for (const d of DIETS) if (DIET_WORDS[d].some((w) => !/^\p{Extended_Pictographic}/u.test(w) && w.length > 3 && new RegExp(`\\b${w.replace(/[-]/g, "[- ]?")}\\b`).test(t) && !/^(meat|no meat)$/.test(w))) diet.add(d);
+  if (diet.size) { entry.diet = [...diet]; found.push([...diet].join(", ")); }
+
+  // Foods to avoid: known food words after a cue, or allergy words anywhere.
+  const avoid = new Set<string>();
+  const known = new Set([...Object.keys(FAMILIES), ...Object.keys(ALIASES)]);
+  for (const k of known) {
+    const re = new RegExp(`(?:allerg\\w*|no|not|avoid|hate|don'?t (?:eat|like)|can'?t (?:eat|have|do)|without|except)\\b[^.!?\\n]{0,40}\\b${k.replace(/ /g, "\\s")}s?\\b|\\b${k.replace(/ /g, "\\s")}s?\\b[^.!?\\n]{0,15}(?:allerg\\w*|is a no|are a no|free)`);
+    if (re.test(t)) avoid.add(canonical(k));
+  }
+  // "no mushrooms", "allergic to kiwi": unknown foods, one word, after a cue.
+  for (const m of t.matchAll(/(?:allergic to|i don'?t eat|i can'?t eat|no|avoid|hate)\s+([a-z]{3,20})\b/g)) {
+    const w = m[1];
+    if (/^(limit|budget|problem|worries|preference|thanks|idea|clue|rush|way|one|plans?|time|money|meat)$/.test(w)) continue;
+    if (!Object.values(DIET_WORDS).flat().includes(w)) avoid.add(canonical(w));
+  }
+  if (diet.has("vegetarian") || diet.has("vegan")) avoid.delete("meat");
+  if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); found.push("no " + [...avoid].join(", ")); }
+
+  // Walking.
+  const walk = /(\d+)\s?(?:min(?:ute)?s?)\s?(?:walk|away|max)|walk(?:ing)?\s(?:up to\s|max\s)?(\d+)\s?min/.exec(t);
+  if (walk) {
+    const n = Number(walk[1] ?? walk[2]);
+    const opts: Exclude<Walk, null>[] = [5, 10, 15, 25];
+    entry.walk_min = opts.filter((o) => o <= n).pop() ?? 5;
+    found.push(`walk up to ${entry.walk_min} min`);
+  }
+
+  // Free times: "free 6-9", "6pm to 9pm", "after 6", "before 8", "anytime".
+  const range = /(\d{1,2})(?::\d\d)?\s*(am|pm)?\s*(?:-|–|to|till|until)\s*(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
+  const after = /\bafter\s(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
+  const before = /\bbefore\s(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
+  let lo: number | null = null, hi: number | null = null;
+  if (range && !money?.[0]?.includes(range[0])) {
+    const endPm = range[4] ?? (range[2] === "pm" ? "pm" : undefined);
+    lo = hourOf(Number(range[1]), range[2] ?? endPm, true);
+    hi = hourOf(Number(range[3]), endPm, true);
+  } else {
+    if (after) lo = hourOf(Number(after[1]), after[2], true);
+    if (before) hi = hourOf(Number(before[1]), before[2], true);
+  }
+  if (lo !== null || hi !== null) {
+    const a = Math.max(plan.from_hour, lo ?? plan.from_hour), b = Math.min(plan.to_hour, hi ?? plan.to_hour);
+    if (b > a) {
+      const hours = Array.from({ length: b - a }, (_, i) => a + i);
+      entry.slots = Object.fromEntries(plan.days.map((d) => [d, hours]));
+      found.push(`free ${fmt(a)}–${fmt(b)}`);
+    }
+  }
+  return { entry, found };
+}
+
+const fmt = (h: number) => `${((h + 11) % 12) + 1}${h < 12 || h === 24 ? "am" : "pm"}`;
