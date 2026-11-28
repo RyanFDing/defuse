@@ -585,6 +585,9 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
       {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>The places changed. Votes start again.</Notice>}
       {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · only you see this</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
+      {ov && !view.window_label && view.status === "voting" && (
+        <p class="small">Only you see this: no block of free hours fits everyone's times on these days. Suggest a time in the chat, or start a new plan with other days.</p>
+      )}
       {!view.empty && (
         <p class="caption">
           {view.options.some((o) => o.kind !== "free" && o.price_label)
