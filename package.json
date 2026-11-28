@@ -20,6 +20,7 @@
     "@edge-runtime/vm": "5.0.0",
     "@types/node": "22.19.1",
     "convex-test": "0.0.71",
+    "qrcode-generator": "1.4.4",
     "typescript": "5.9.3",
     "vite": "7.3.8",
     "vitest": "4.1.12"
