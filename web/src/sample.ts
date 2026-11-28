@@ -23,7 +23,9 @@ export function isoDay(offset: number, now = Date.now()): string {
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
 
 export async function seedSample(s: Store): Promise<void> {
-  if (await svc.groupView(s, { groupKey: SAMPLE.groupKey })) return;
+  // Reseed once the sample's day is today or past, so a visit days later still has a day ahead to vote and lock (REGRESSION-REVIEW M5).
+  const v = await svc.groupView(s, { groupKey: SAMPLE.groupKey });
+  if (v && v.days.every((d) => d > isoDay(0))) return;
   await svc.deletePlan(s, { organiserKey: SAMPLE.organiserKey });
   const day = isoDay(1);
   await svc.createPlan(s, {

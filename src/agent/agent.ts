@@ -500,7 +500,14 @@ export class Agent {
 
   private async finish(p: AgentPlan, optionId: string, out: Action[], byVotes = true) {
     if (p.status !== "voting") return;
-    await svc.lockPlan(this.deps.store, { organiserKey: await this.ok(p), optionId });
+    try {
+      await svc.lockPlan(this.deps.store, { organiserKey: await this.ok(p), optionId });
+    } catch (e) {
+      // e.g. the vote closed after the plan's last day: stop here instead of retrying every tick (REGRESSION-REVIEW m3)
+      p.status = "final";
+      this.log(`plan-not-locked: ${e instanceof Error ? e.message : "error"}`);
+      return;
+    }
     const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });
     const o = view?.final?.option;
     if (!o) return;

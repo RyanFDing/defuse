@@ -22,6 +22,8 @@ export interface PlanRow {
   settings: PlanSettings;
   status: "collecting" | "voting" | "final";
   round: number;
+  /** Answers ever added (never goes down), from a hidden random start: what the answer cap counts (REGRESSION-REVIEW M4). */
+  inserted?: number;
   published: Published | null;
   publishedAt: number;
   final: { option_id: string; window: Window | null; by_majority?: boolean } | null;
@@ -118,8 +120,9 @@ const answers = (rows: EntryRow[]) => rows.filter((e) => !e.voteOnly);
 
 /**
  * Rows per plan, so one group link can't grow a plan past what a single delete or read can handle (SECURITY-REVIEW-4 B1).
- * Votes need an entry, so this bounds votes too. The cost: someone with the group link who fills a plan to the cap
- * learns roughly how many answers it had (docs/PRIVACY.md row 6).
+ * Votes need an entry, so this bounds votes too. It counts answers ever added, from a hidden random start of 0-29, so
+ * deleting doesn't reopen room: someone with the group link who fills a plan learns roughly how many answers it had,
+ * once, and the plan then takes no more (docs/PRIVACY.md row 6).
  */
 export const MAX_ENTRIES_PER_PLAN = 200;
 
@@ -166,7 +169,7 @@ export async function createPlan(s: Store, a: { groupKey: string; organiserKey: 
   if (settings.days.some((d) => dayMs(d) < now - 2 * 86400000 || dayMs(d) > now + 30 * 86400000)) throw new UserError("Pick days in the next few weeks.");
   await s.insertPlan({
     groupHash, organiserHash, settings, status: "collecting", round: 0, published: null, publishedAt: 0,
-    final: null, customVenues: [], changedSince: [], createdAt: now, expiresAt: now + PLAN_TTL_MS,
+    final: null, customVenues: [], changedSince: [], createdAt: now, expiresAt: now + PLAN_TTL_MS, inserted: Math.floor(Math.random() * 30),
   });
 }
 
@@ -228,9 +231,14 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   if (memberHash === p.organiserHash || memberHash === p.groupHash) throw new UserError("bad key");
   const existing = await s.entryByMember(memberHash);
   if (existing && existing.planId !== p._id) throw new UserError("bad key");
-  if (!existing && (await s.entriesOf(p._id)).length >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan is full, so your answers were not saved. Ask whoever started it to make a new plan.");
-  // Vote-only stays only while the row stays empty and was vote-only from the start, so a real answer is always counted.
-  const voteOnly = !!a.voteOnly && isEmpty(entry) && (!existing || !!existing.voteOnly);
+  if (!existing) {
+    const inserted = p.inserted ?? 0;
+    if (inserted >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan is full, so your answers were not saved. Ask whoever started it to make a new plan.");
+    await s.patchPlan(p._id, { inserted: inserted + 1 });
+  }
+  // Vote-only: only while voting is open, only while the row stays empty, and only if it was vote-only from the start,
+  // so a real answer is always counted and a throwaway can't hide from the organiser's count before the vote.
+  const voteOnly = !!a.voteOnly && p.status === "voting" && isEmpty(entry) && (!existing || !!existing.voteOnly);
   if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now(), voteOnly });
   else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now(), voteOnly });
   if (p.published && (!isEmpty(entry) || (existing && !isEmpty(existing.entry)))) await markChanged(s, p, memberHash, "save");

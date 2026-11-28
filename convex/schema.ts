@@ -17,6 +17,7 @@ export default defineSchema({
     updateAt: v.optional(v.number()), // a waiting update publishes at this full hour (PRO-BAR B2)
     votesReset: v.optional(v.boolean()), // no longer written (SECURITY-REVIEW-3 m2); kept so older rows still validate
     publishedFrom: v.optional(v.array(v.string())), // hashes whose answers went into the places shown; never sent to a browser
+    inserted: v.optional(v.number()), // answers ever added, from a hidden random start; what the answer cap counts
     createdAt: v.number(),
     expiresAt: v.number(),
   })

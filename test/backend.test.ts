@@ -115,19 +115,30 @@ describe("backend isolation", () => {
     await expect(t.mutation(api.lockPlan, { organiserKey: o, optionId: options[0].id })).rejects.toThrow(/days have passed/);
   });
 
-  it("vote-only rows don't count toward the first showing either", async () => {
+  it("before the vote, a vote-only flag is ignored, so throwaways can't hide from the count (REGRESSION-REVIEW M4)", async () => {
     const t = convexTest(schema, modules);
     const g = newKey(), o = newKey();
     await t.mutation(api.createPlan, { groupKey: g, organiserKey: o, settings });
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: { budget: 15 } });
     for (let i = 0; i < 2; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {}, voteOnly: true });
-    expect(await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true })).toMatchObject({ ok: false, needMore: 2 });
+    expect((await t.query(api.organiserView, { organiserKey: o })).answered).toBe(3);
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toMatchObject({ ok: false, needsConfirm: 3 });
   });
 
   it("a plan takes at most MAX_ENTRIES_PER_PLAN answers, so deleting it stays bounded (SECURITY-REVIEW-4 B1)", async () => {
     const { t, g, o } = await setup();
     const { MAX_ENTRIES_PER_PLAN } = await import("../src/core/service");
-    for (let i = 3; i < MAX_ENTRIES_PER_PLAN; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} });
+    // The cap counts answers ever added, from a hidden start of 0-29, so it fills a little before MAX and deleting doesn't reopen it.
+    const keys: string[] = [];
+    let added = 3;
+    for (;;) {
+      const k = newKey();
+      try { await t.mutation(api.saveEntry, { groupKey: g, memberKey: k, entry: {} }); } catch (e) { expect(String(e)).toMatch(/plan is full/); break; }
+      keys.push(k); added++;
+    }
+    expect(added).toBeGreaterThan(MAX_ENTRIES_PER_PLAN - 30);
+    expect(added).toBeLessThanOrEqual(MAX_ENTRIES_PER_PLAN);
+    await t.mutation(api.deleteEntry, { memberKey: keys[0] });
     await expect(t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/plan is full/);
     await t.mutation(api.deletePlan, { organiserKey: o });
     expect(await t.run(async (ctx) => (await ctx.db.query("entries").collect()).length)).toBe(0);

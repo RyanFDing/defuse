@@ -74,14 +74,19 @@ export function wrapClient(client: ClientLike, anyApi: any): Backend {
 
 const SAMPLE_STORE = "defuse.sample.v2";
 
-function loadTables(): Tables {
+/** The stored copy, or null when there is none or storage is blocked. */
+function storedTables(): Tables | null {
   try {
     const raw = localStorage.getItem(SAMPLE_STORE);
     if (raw) return JSON.parse(raw);
   } catch {
-    /* private window or blocked storage: start fresh */
+    /* private window or blocked storage */
   }
-  return { plans: [], entries: [], votes: [], n: 0 };
+  return null;
+}
+
+function loadTables(): Tables {
+  return storedTables() ?? { plans: [], entries: [], votes: [], n: 0 };
 }
 
 async function sampleBackend(): Promise<Backend> {
@@ -98,8 +103,10 @@ async function sampleBackend(): Promise<Backend> {
   sampleStore = s;
   // Another tab may have saved since: read the stored copy before every call, so tabs don't write over each other (QA-PASS-2 M3).
   // shortcut: two tabs saving in the very same instant can still race; fine for a one-browser sample.
-  const fresh = <T,>(f: () => Promise<T>) => { Object.assign(t, loadTables()); return f(); };
-  addEventListener("storage", (e) => { if (e.key === SAMPLE_STORE) { Object.assign(t, loadTables()); listeners.forEach((l) => l()); } });
+  // Only a copy that was actually read replaces memory: with storage blocked, the in-memory tables are all there is (REGRESSION-REVIEW M1).
+  const reread = () => { const st = storedTables(); if (st) Object.assign(t, st); };
+  const fresh = <T,>(f: () => Promise<T>) => { reread(); return f(); };
+  addEventListener("storage", (e) => { if (e.key === SAMPLE_STORE) { reread(); listeners.forEach((l) => l()); } });
   await svc.purgeExpired(s);
   await seedSample(s);
   const changed = <T,>(p: Promise<T>) => p.finally(() => listeners.forEach((l) => l()));

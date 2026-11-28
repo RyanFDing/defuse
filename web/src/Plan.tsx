@@ -47,7 +47,7 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       </section>
     );
 
-  const over = !as && planIsOver(view.days, Date.now()); // the sample's day is always ahead
+  const over = !as && planIsOver(view.days, Date.now()); // the sample reseeds itself once its day has passed (sample.ts)
   const showMember = !as || as.viewer !== "group";
   const isOrganiser = !!device.organiserKey && (!as || as.viewer === "organiser");
   const RESULTS = (
@@ -71,7 +71,7 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       )}
       {isOrganiser && <OrganiserPanel over={over && view.status !== "final"} tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
       {view.status === "final" && RESULTS}
-      {over ? null : showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
+      {showMember && <MemberPanel over={over} be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
       {view.status !== "final" && !over && RESULTS}
       <p class="footnote">Before anything goes to the group, we check it doesn't include anyone's private answers. <a href="#/about">How Defuse keeps answers private</a></p>
     </div>
@@ -80,11 +80,12 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
 
 // ---------------- member ----------------
 
-function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; memberKey?: string; isOrganiser: boolean; sample: boolean; onKey: (k: string) => void; onChanged: () => void }) {
+function MemberPanel(p: { over?: boolean; be: Backend; groupKey: string; view: GroupView; memberKey?: string; isOrganiser: boolean; sample: boolean; onKey: (k: string) => void; onChanged: () => void }) {
   const { view, be } = p;
   const [entry, setEntry] = useState<MyEntry | null | undefined>(p.memberKey ? undefined : null);
   const draftKey = p.sample ? undefined : `defuse.draft.${p.groupKey}`;
-  const [mode, setMode] = useState<"intro" | "later" | "form" | "saved">(() => (hasDraft(draftKey) ? "form" : "intro"));
+  const draftOk = view.status !== "final" && !p.over; // a leftover draft never reopens the form on a locked or past plan (REGRESSION-REVIEW m2)
+  const [mode, setMode] = useState<"intro" | "later" | "form" | "saved">(() => (draftOk && hasDraft(draftKey) ? "form" : "intro"));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState<"" | "collecting" | "voting">("");
@@ -96,7 +97,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     if (!p.memberKey) return;
     // Someone who only voted keeps the intro card, so the page doesn't jump under a second tap (QA-PASS-2 m2); someone who
     // saved with every question skipped still sees their saved card after a reload (1500-review M2).
-    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !e.vote_only && !hasDraft(draftKey)) setMode("saved"); }, (e) => setError(errorText(e)));
+    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !e.vote_only && !(draftOk && hasDraft(draftKey))) setMode("saved"); }, (e) => setError(errorText(e)));
   }, [be, p.memberKey]);
   const [counted, setCounted] = useState<boolean | null>(null);
   useEffect(() => {
@@ -155,11 +156,63 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   };
 
   // After the lock nobody is asked to answer, including people who only voted or skipped everything (1500-review M1).
+  // Delete and forget stay reachable on every card where this phone has something stored (REGRESSION-REVIEW M2, M3).
+  const manage = (kind: "answers" | "vote") => (
+    <>
+      {!confirmDelete && <button class="btn quiet" onClick={() => setConfirmDelete(true)}>{kind === "vote" ? "Delete my vote" : "Delete my answers"}</button>}
+      {confirmDelete && (
+        <div class="confirm">
+          <p>{kind === "vote" ? "Delete your vote? This can't be undone." : `Delete your answers? This can't be undone.${view.status === "voting" ? ` The places stay as they are until ${org} updates them.` : ""}`}</p>
+          <div class="row">
+            <button class="btn danger" disabled={saving} onClick={del}>Delete</button>
+            <button class="btn quiet" onClick={() => setConfirmDelete(false)}>Keep {kind === "vote" ? "it" : "them"}</button>
+          </div>
+        </div>
+      )}
+      {p.memberKey && !p.sample && !p.isOrganiser && kind === "answers" && (
+        <details class="more">
+          <summary>Your private link</summary>
+          <p class="small">Anyone with it can read and change your answers. Don't send it to the group.</p>
+          <CopyButton kind="quiet" text={link(`/me/${p.groupKey}.${p.memberKey}`)}>Copy my private link</CopyButton>
+        </details>
+      )}
+      {!p.sample && (
+        <details class="more">
+          <summary>On a shared phone or computer?</summary>
+          <p class="small">This phone remembers your private link{p.isOrganiser ? " and your organiser controls" : ""} so you can come back. Forgetting removes {p.isOrganiser ? "both" : "it"} from this phone only. Your answers stay saved until you delete them above or the plan ends. {p.isOrganiser ? "Copy your organiser link first (under More) if you want to come back." : "Copy your private link first if you want to come back."}</p>
+          {!confirmForget ? (
+            <button class="btn quiet" onClick={() => setConfirmForget(true)}>Forget this plan on this phone…</button>
+          ) : (
+            <div class="row">
+              <button class="btn" onClick={() => { forget(p.groupKey); location.reload(); }}>Forget it</button>
+              <button class="btn quiet" onClick={() => setConfirmForget(false)}>Keep it</button>
+            </div>
+          )}
+        </details>
+      )}
+      {error && <Notice tone="warn">{error}</Notice>}
+    </>
+  );
+  const kind = entry?.vote_only ? "vote" : "answers";
+
   if (view.status === "final" && (!entry || blank(entry))) {
-    if (p.isOrganiser) return null; // the organiser locked it; the final card above says so
+    if (!entry && p.isOrganiser) return null; // the organiser locked it; the final card above says so
     return (
       <section class="card">
-        <p>{org} has locked the plan. If something doesn't work for you, tell the group.</p>
+        <p>{p.isOrganiser ? "The plan is locked." : `${org} has locked the plan. If something doesn't work for you, tell the group.`}</p>
+        {entry && manage(kind)}
+      </section>
+    );
+  }
+
+  // A past plan: nothing to answer any more, but what's stored can still be deleted (REGRESSION-REVIEW M3).
+  if (p.over && view.status !== "final") {
+    if (!entry) return null;
+    return (
+      <section class="card mine" aria-labelledby="mine-h">
+        <h2 id="mine-h" tabIndex={-1}>{kind === "vote" ? "Your vote" : "Your answers"}</h2>
+        <p class="small">Saved until the plan deletes itself, 7 days after it was made, unless you delete {kind === "vote" ? "it" : "them"} now.</p>
+        {manage(kind)}
       </section>
     );
   }
@@ -176,7 +229,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
             <button class="btn" onClick={() => { setMode("form"); setJustSaved(""); }}>Add mine</button>
           </div>
         )}
-        {error && <Notice tone="warn">{error}</Notice>}
+        {manage("answers")}
       </section>
     );
   }
@@ -194,40 +247,9 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
         {view.status !== "final" && (
           <div class="row">
             <button class="btn" onClick={() => { setMode("form"); setJustSaved(""); }}>Edit</button>
-            {!confirmDelete && <button class="btn quiet" onClick={() => setConfirmDelete(true)}>Delete my answers</button>}
           </div>
         )}
-        {confirmDelete && (
-          <div class="confirm">
-            <p>Delete your answers? This can't be undone. The places stay as they are until {org} updates them.</p>
-            <div class="row">
-              <button class="btn danger" disabled={saving} onClick={del}>Delete</button>
-              <button class="btn quiet" onClick={() => setConfirmDelete(false)}>Keep them</button>
-            </div>
-          </div>
-        )}
-        {p.memberKey && !p.sample && !p.isOrganiser && (
-          <details class="more">
-            <summary>Your private link</summary>
-            <p class="small">Anyone with it can read and change your answers. Don't send it to the group.</p>
-            <CopyButton kind="quiet" text={link(`/me/${p.groupKey}.${p.memberKey}`)}>Copy my private link</CopyButton>
-          </details>
-        )}
-        {!p.sample && (
-          <details class="more">
-            <summary>On a shared phone or computer?</summary>
-            <p class="small">This phone remembers your private link{p.isOrganiser ? " and your organiser controls" : ""} so you can come back. Forgetting removes {p.isOrganiser ? "both" : "it"} from this phone only. Your answers stay saved until you tap "Delete my answers" above or the plan ends. {p.isOrganiser ? "Copy your organiser link first (under More) if you want to come back." : "Copy your private link first if you want to come back."}</p>
-            {!confirmForget ? (
-              <button class="btn quiet" onClick={() => setConfirmForget(true)}>Forget this plan on this phone…</button>
-            ) : (
-              <div class="row">
-                <button class="btn" onClick={() => { forget(p.groupKey); location.reload(); }}>Forget it</button>
-                <button class="btn quiet" onClick={() => setConfirmForget(false)}>Keep it</button>
-              </div>
-            )}
-          </details>
-        )}
-        {error && <Notice tone="warn">{error}</Notice>}
+        {manage("answers")}
       </section>
     );
   }
@@ -257,6 +279,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
         </div>
         {mode === "later" && <p class="small">No problem. This link keeps working until the plan ends.</p>}
         <p class="small">No account. This plan deletes itself after 7 days. You can delete your answers any time. The site's operator can read answers. <a href="#/about">See About.</a></p>
+        {entry && manage(kind)}
       </section>
     );
   }
