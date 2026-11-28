@@ -46,7 +46,7 @@ The same planner also works as a **bot you add to a group chat**: it posts in th
 
 Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person. The update then publishes at the next full hour. The group sees "The places changed. Votes start again." and never a name.
 
-Prices: groups of 3 or fewer see none. Groups of 4 or more always see $ and $$ tiers (hiding an all-$ list would itself be a signal). Money answers are Free, $10 or less, $15 or less, $25 or less, or Any price. All prices are estimates. The final card says "Most votes in the group." only when more than half the group voted for it, counting only people who answered, otherwise "Locked by {organiser}."
+Prices: groups of 3 or fewer see no price tiers (free places still say Free). Groups of 4 or more always see $ and $$ tiers (hiding an all-$ list would itself be a signal). Money answers are Free, $10 or less, $15 or less, $25 or less, or Any price. All prices are estimates. The final card says "Most votes in the group." only when more than half the group voted for it, counting only people who answered, otherwise "Locked by {organiser}."
 
 ## Honest privacy limits
 

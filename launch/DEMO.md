@@ -15,11 +15,11 @@ Before you record or present: open both pages once, tap "Reset the sample" on th
 | "(For a serious allergy, still tell the group or the restaurant: Defuse can only filter what you tell it.)" | Same slide; the small line under the headline. |
 | "Defuse. Plan the meetup. Keep the awkward part private." | Title card: Defuse, with the verb line. |
 | "One link goes in the group chat. No account, no app." | https://www.rding.dev/defuse/#/sample opens. The banner reads "Sample run with a fictional group." Hold on it for a beat. |
-| "Each person opens it on their own phone and answers privately: free times, how much they want to spend, foods they can't or won't eat, how far they'll walk." | Tap the tab "Blake, privately". Show Blake's answers and the line that says only Blake sees this. |
+| "Each person opens it on their own phone and answers privately: free times, how much they want to spend, foods they can't or won't eat, how far they'll walk." | Tap "A private view", then "Blake". Show Blake's answers and the line "Nobody else in the group sees this". |
 | "The group only ever sees places that fit everyone. No names. No budgets. No reasons." | Tap "What the group sees". Scroll the places and the vote. Point at the "(estimate)" labels. |
-| "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update." | Still on "What the group sees". Tap the button "They answer, then Alex taps Update places". |
-| *(say nothing for three seconds)* | One place has been swapped for another. Hold on it. Let the green note show: "nothing on the page says why, or whose answer did it." |
-| "A place changed. Nothing on the page says why, or whose answer did it. Places only change after two people's answers have changed, and then on the hour, so one answer can't be singled out, except in very small groups." | Same screen, then tap "Alex as organiser" to show the Update places step for a second. |
+| "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update." | Still on "What the group sees". Under "Later, more answers come in privately", tap "Skip ahead to the hour". |
+| *(say nothing for three seconds)* | One place has been swapped for another. Hold on it. Let the green note show: "The page doesn't say why a place came or went." |
+| "A place changed. Nothing on the page says why, or whose answer did it. Places only change after two people's answers have changed, and then on the hour, so one answer can't be singled out, except in very small groups." | Same screen, then tap "A private view", then "Alex as organiser", to show the organiser's side for a second. |
 | "The same planner also runs as an agent in a group chat. Here it is in the simulator: it texts each person once, privately, and posts only the places that fit everyone. Connecting it to iMessage needs a line." | Open https://www.rding.dev/defuse/#/sim. Tap "Play the sample conversation". Show the group thread and one private thread. |
 | *(no words)* | In the group thread, point at "Options updated." and the new list; nothing in the group says why. |
 | "That is a simulator. It runs in the simulator; iMessage hookup needs a line." | Hold on the simulator banner: "Simulator. ... not connected to iMessage." |
@@ -34,10 +34,10 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 | "Think of the last time a group picked a place and you went along. You don't have to say anything. That quiet is what Defuse is for." | Deck slide 2. No hands, no show of who. |
 | "Plan the meetup. Keep the awkward part private." | Deck slide 1. |
 | "This is the sample. It runs in your browser with a fictional group, so nothing here is a real person." | The sample page. Point at the banner: "Sample run with a fictional group." |
-| "One link for the group chat. Each person answers on their own phone: free times, a spending band from up to ten dollars to no limit, foods they can't or won't eat, diet, how far they'll walk. No account, no app." | Tap "Blake, privately". Scroll Blake's answers. Point at "Only Blake sees this". |
+| "One link for the group chat. Each person answers on their own phone: free times, a spending band from up to ten dollars to no limit, foods they can't or won't eat, diet, how far they'll walk. No account, no app." | Tap "A private view", then "Blake". Scroll Blake's answers. Point at "Nobody else in the group sees this". |
 | "Nobody in the group sees anyone's answers. No names, no budgets, no reasons. Vote counts go to the organiser only." | Tap "What the group sees". Show the places and the vote. Point at the "(estimate)" labels: "Prices, hours and walk times are our estimates." |
 | "Before anything reaches the group it goes through a leak check. If the check can't run, nothing is shown. The page itself is built only from place names and fixed labels, so the check is a second line of defence." | Stay on the group view. Point to the line at the foot of the page about the check. |
-| "Here is the moment. A fourth person answers late and privately. Another changes one answer. The organiser, Alex, taps Update." | Tap "They answer, then Alex taps Update places". |
+| "Here is the moment. A fourth person answers late and privately. Another changes one answer. The organiser, Alex, taps Update." | Under "Later, more answers come in privately", tap "Skip ahead to the hour". |
 | *(pause, no words, five seconds)* | One place is swapped for another. Keep the screen still. |
 | "Drew never had to type 'no pizza' in the chat." | Same screen. |
 | "One place changed. Nothing on the page says why. Places update only when the organiser taps Update, and only once at least two people's answers have changed, so one answer can't be singled out, except in very small groups." | Stay on the group view; then tap "Alex as organiser" to show that Update is the organiser's step. |
@@ -56,4 +56,4 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 - Anything that says it works in iMessage today.
 - That the multi-phone flow is verified live. It is tested on a mock backend and in sample mode only. The sample page itself is fictional.
 - Any promise about what nobody can work out. Say "nothing on the page says why".
-- The name of any other app or company.
+- The name of any competing app or company.

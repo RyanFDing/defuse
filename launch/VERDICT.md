@@ -45,7 +45,7 @@ Rule: **Grok Bot works only with the organiser and public data. Code handles eve
 
 **Three biggest weaknesses**
 1. **No real user, live system unproven.** The Convex backend is deployed (since the morning of 2026-11-28), but this session couldn't reach it, so `web/src/backend.ts` has not been seen talking to it. No iMessage has been sent. All 82 tests run against mocks and a fake `chat.db`.
-2. **Venue data can't yet carry the promise.** Of 21 places, 9 still have no source link and 14 prices are estimates. The pick rule turns the list into a readable signal (section 3).
+2. **Venue data can't yet carry the promise.** Of 21 places, 9 still have no source link and 14 prices are estimates. (Relay update, 15:20 PST: now 30 places, 9 without a source and 16 price estimates.) The pick rule turns the list into a readable signal (section 3).
 3. **Privacy is weakest at the group sizes people actually have, and the operator sees everything.** Groups of 2 and 3 are disclosed as unprotected or partly protected. Answers sit in Convex as plain JSON. The timing fixes (organiser-gated updates, the two-change rule, delays) add friction no real organiser has tried.
 
 **Next, in order**

@@ -71,7 +71,7 @@ export function SamplePage() {
           {!joined ? (
             <div class="card">
               <p class="eyebrow">Later that day</p>
-              <p>Later, Alex updates the places. The list changes at the next full hour.</p>
+              <p>Later, more answers come in privately and Alex taps Update. The list changes at the next full hour.</p>
               <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "Skip ahead to the hour"}</button>
             </div>
           ) : (
