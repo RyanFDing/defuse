@@ -28,6 +28,7 @@ export default defineSchema({
     memberHash: v.string(),
     entry: v.any(), // Entry, checked by validateEntry; readable only with the member's own key
     updatedAt: v.number(),
+    voteOnly: v.optional(v.boolean()), // saved only so its owner could vote; not counted as an answer
   })
     .index("by_member", ["memberHash"])
     .index("by_plan", ["planId"]),

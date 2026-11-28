@@ -150,6 +150,22 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     );
   }
 
+  // Someone who only voted, or skipped every question: nothing of theirs is "saved", so don't say so (0700-review M1).
+  if (mode === "saved" && entry && blank(entry)) {
+    return (
+      <section class="card mine" aria-labelledby="mine-h">
+        <h2 id="mine-h" tabIndex={-1}>You haven't added any times or limits</h2>
+        <p class="small">So far, any time and place works for you. {view.status === "voting" ? `If something should be planned around, add it. It counts the next time ${org} updates the places.` : "If something should be planned around, add it."}</p>
+        {view.status !== "final" && (
+          <div class="row">
+            <button class="btn" onClick={() => { setMode("form"); setJustSaved(""); }}>Add mine</button>
+          </div>
+        )}
+        {error && <Notice tone="warn">{error}</Notice>}
+      </section>
+    );
+  }
+
   if (mode === "saved" && entry) {
     return (
       <section class="card mine" aria-labelledby="mine-h">
@@ -235,10 +251,12 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
       <h2 id="form-h" tabIndex={-1} class="sr-only">Your answers</h2>
       <p class="small">The group doesn't see this. Every part is optional.</p>
       {error && <Notice tone="warn">{error}</Notice>}
-      <MemberForm view={view} initial={entry} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
+      <MemberForm view={view} initial={entry && !blank(entry) ? entry : null} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
     </section>
   );
 }
+
+const blank = (e: Entry) => e.slots === null && e.budget === null && e.avoid.length === 0 && e.diet.length === 0 && e.walk_min === null;
 
 // ---------------- organiser ----------------
 
@@ -430,7 +448,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
       if (!key) {
         // Voting without answering: save an empty answer (it changes nothing), then vote.
         key = newKey();
-        await p.be.saveEntry({ groupKey: p.groupKey, memberKey: key, entry: {} });
+        await p.be.saveEntry({ groupKey: p.groupKey, memberKey: key, entry: {}, voteOnly: true });
         p.onKey(key);
       }
       await p.be.vote({ groupKey: p.groupKey, memberKey: key, optionId: o.id });

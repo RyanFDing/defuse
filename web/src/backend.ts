@@ -14,7 +14,7 @@ export interface Backend {
   organiserView(organiserKey: string): Promise<OrganiserView | null>;
   myEntry(memberKey: string): Promise<Entry | null>;
   myStatus(memberKey: string): Promise<{ counted: boolean } | null>;
-  saveEntry(a: { groupKey: string; memberKey: string; entry: unknown }): Promise<{ status: string }>;
+  saveEntry(a: { groupKey: string; memberKey: string; entry: unknown; voteOnly?: boolean }): Promise<{ status: string }>;
   deleteEntry(memberKey: string): Promise<void>;
   vote(a: { groupKey: string; memberKey: string; optionId: string }): Promise<void>;
   showOptions(a: { organiserKey: string; confirmFew?: boolean }): Promise<ShowResult>;

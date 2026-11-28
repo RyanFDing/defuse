@@ -30,7 +30,7 @@ export const organiserView = query({ args: { organiserKey: key }, handler: (ctx,
 export const myStatus = query({ args: { memberKey: key }, handler: (ctx, a) => run(() => svc.myStatus(convexStore(ctx.db), a)) });
 export const myEntry = query({ args: { memberKey: key }, handler: (ctx, a) => run(() => svc.myEntry(convexStore(ctx.db), a)) });
 export const saveEntry = mutation({
-  args: { groupKey: key, memberKey: key, entry: v.any() },
+  args: { groupKey: key, memberKey: key, entry: v.any(), voteOnly: v.optional(v.boolean()) },
   handler: (ctx, a) => run(() => svc.saveEntry(convexStore(ctx.db), a)),
 });
 export const deleteEntry = mutation({ args: { memberKey: key }, handler: (ctx, a) => run(() => svc.deleteEntry(convexStore(ctx.db), a)) });

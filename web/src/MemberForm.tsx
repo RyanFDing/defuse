@@ -4,6 +4,7 @@ import type { Diet } from "../../src/core/lexicon";
 import { canonical, type Budget, type Entry, type Walk } from "../../src/core/pool";
 import type { GroupView } from "../../src/core/service";
 import { Chip } from "./ui";
+import { pacific } from "../../src/core/time";
 import { lastAnswers, rememberAnswers } from "./device";
 
 // PRO-BAR M3: an honest answer for someone who can spend nothing, and no word like "cheap". "or less" because a place
@@ -56,6 +57,10 @@ export function MemberForm(p: {
     setOther((last.avoid ?? []).filter((a) => !AVOID_CHIPS.some((c) => c.v === a)).join(", "));
   };
   const hours = Array.from({ length: v.to_hour - v.from_hour }, (_, i) => v.from_hour + i);
+  // Hours that have already started aren't offered, and a day that's over isn't shown (0700-review B1).
+  const now = pacific(Date.now());
+  const hoursOf = (day: string) => (day < now.date ? [] : day === now.date ? hours.filter((h) => h > now.hour) : hours);
+  const openDays = v.days.filter((d) => hoursOf(d).length > 0);
 
   const toggleHour = (day: string, h: number) => {
     const cur = slots ?? {};
@@ -101,11 +106,12 @@ export function MemberForm(p: {
       <div class="progress" aria-hidden="true">{steps.map((_, i) => <span key={i} class={i === step ? "on" : i < step ? "done" : ""} />)}</div>
       <fieldset>
         <legend id="step-h" tabIndex={-1} class="sentence"><span class="sr-only">Question {step + 1} of {steps.length}: </span>{steps[step].title}</legend>
-        {step === 0 && v.days.map((day) => (
+        {step === 0 && openDays.length === 0 && <p class="hint">All of this plan's times have passed. Skip this one.</p>}
+        {step === 0 && openDays.map((day) => (
           <div class="day" key={day}>
             <div class="daylabel">{dayLabel(day)}</div>
             <div class="chips">
-              {hours.map((h) => (
+              {hoursOf(day).map((h) => (
                 <Chip key={h} on={!!slots?.[day]?.includes(h)} onClick={() => toggleHour(day, h)} label={`${dayLabel(day)}, ${hourLabel(h)} to ${hourLabel(h + 1)}`}>
                   {hourLabel(h).replace(":00", "")}
                 </Chip>

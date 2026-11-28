@@ -37,7 +37,7 @@ export interface PlanRow {
   createdAt: number;
   expiresAt: number;
 }
-export interface EntryRow { _id: string; planId: string; memberHash: string; entry: Entry; updatedAt: number }
+export interface EntryRow { _id: string; planId: string; memberHash: string; entry: Entry; updatedAt: number; voteOnly?: boolean } // voteOnly: saved only so its owner could vote; not counted as an answer
 export interface VoteRow { _id: string; planId: string; memberHash: string; optionId: string; round: number }
 
 export interface Store {
@@ -183,7 +183,7 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
     votes,
     voted: Object.values(votes).reduce((a, b) => a + b, 0),
     update_at: p.updateAt ?? null,
-    answered: entries.length,
+    answered: entries.filter((e) => !e.voteOnly).length, // someone who only voted hasn't answered (0700-review M1)
     new_answers: !!p.published && p.status === "voting" && (p.changedSince ?? []).length > 0,
     can_update: !!p.published && p.status === "voting" && !p.updateAt && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
@@ -208,7 +208,7 @@ export async function myStatus(s: Store, a: { memberKey: string }): Promise<{ co
   return { counted: !!p.published && row.updatedAt <= p.publishedAt };
 }
 
-export async function saveEntry(s: Store, a: { groupKey: string; memberKey: string; entry: unknown }): Promise<{ status: PlanRow["status"] }> {
+export async function saveEntry(s: Store, a: { groupKey: string; memberKey: string; entry: unknown; voteOnly?: boolean }): Promise<{ status: PlanRow["status"] }> {
   const p = await livePlan(s, await s.planByGroup(await hashKey(a.groupKey)));
   if (p.status === "final") throw new UserError(`${p.settings.organiser_name} has locked the plan.`);
   const entry = validateEntry(a.entry, p.settings);
@@ -217,8 +217,8 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   const existing = await s.entryByMember(memberHash);
   if (existing && existing.planId !== p._id) throw new UserError("bad key");
   // No cap on the number of answers: any cap would let the group link count answers by filling it (SECURITY-REVIEW M1).
-  if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now() });
-  else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now() });
+  if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now(), ...(existing.voteOnly && !a.voteOnly ? { voteOnly: false } : {}) });
+  else await s.insertEntry({ planId: p._id, memberHash, entry, updatedAt: s.now(), ...(a.voteOnly && isEmpty(entry) ? { voteOnly: true } : {}) });
   if (p.published && (!isEmpty(entry) || (existing && !isEmpty(existing.entry)))) await markChanged(s, p, memberHash, "save");
   return { status: p.status };
 }
@@ -294,7 +294,7 @@ export async function publishScheduled(s: Store, a: { planId: string }): Promise
 
 async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowResult> {
   const round = p.round + 1;
-  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash);
+  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash, s.now());
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
   const from = entries.filter((e) => !isEmpty(e.entry)).map((e) => e.memberHash);
   if (p.published && samePlaces(r.published, p.published)) {

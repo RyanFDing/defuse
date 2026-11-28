@@ -3,6 +3,7 @@
 
 import { UserError } from "./errors";
 import { ALIASES, DIETS, type Diet } from "./lexicon";
+import { pacific } from "./time";
 
 export type Budget = 0 | 10 | 15 | 20 | 25 | 30 | null; // 0 = free spots only, null = no limit / skipped
 export type Walk = 5 | 10 | 15 | 25 | null;
@@ -97,13 +98,17 @@ export function validateEntry(raw: unknown, plan: PlanShape): Entry {
 /**
  * The earliest block of `session_hours` consecutive hours inside everyone's free hours, trying the days in order.
  * A person who skipped times counts as free all day. Fixes pool.py's greedy overlap and missing day (docs/AUDIT.md gap 1).
+ * With `now`, days already gone are skipped and today starts at the next full hour, Berkeley time (0700-review B1).
  */
-export function sharedWindow(entries: Entry[], plan: PlanShape): Window | null {
+export function sharedWindow(entries: Entry[], plan: PlanShape, now?: number): Window | null {
+  const today = now === undefined ? null : pacific(now);
   for (const day of plan.days) {
+    if (today && day < today.date) continue;
+    const first = today && day === today.date ? Math.max(plan.from_hour, today.hour + 1) : plan.from_hour;
     const free = (h: number) =>
       entries.every((e) => e.slots === null || allDaysSkipped(e) || (e.slots[day] ?? []).includes(h));
     let run = 0;
-    for (let h = plan.from_hour; h < plan.to_hour; h++) {
+    for (let h = first; h < plan.to_hour; h++) {
       run = free(h) ? run + 1 : 0;
       if (run >= plan.session_hours) return { day, start: h - plan.session_hours + 1, end: h + 1 };
     }
@@ -116,14 +121,14 @@ function allDaysSkipped(e: Entry): boolean {
   return e.slots !== null && Object.values(e.slots).every((hs) => hs.length === 0);
 }
 
-export function pool(entries: Entry[], plan: PlanShape): Pooled {
+export function pool(entries: Entry[], plan: PlanShape, now?: number): Pooled {
   const budgets = entries.map((e) => e.budget).filter((b): b is Exclude<Budget, null> => b !== null);
   const walks = entries.map((e) => e.walk_min).filter((w): w is Exclude<Walk, null> => w !== null);
   return {
     budget_cap: budgets.length ? (Math.min(...budgets) as Budget) : null,
     exclude: [...new Set(entries.flatMap((e) => e.avoid))].sort(),
     diets: [...new Set(entries.flatMap((e) => e.diet))].sort() as Diet[],
-    window: sharedWindow(entries, plan),
+    window: sharedWindow(entries, plan, now),
     max_walk: walks.length ? (Math.min(...walks) as Walk) : null,
     n: entries.length,
   };

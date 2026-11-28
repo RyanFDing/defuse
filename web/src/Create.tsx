@@ -4,6 +4,7 @@ import { newKey } from "../../src/core/keys";
 import { errorText, type Backend } from "./backend";
 import { saveKeys } from "./device";
 import { isoDay } from "./sample";
+import { pacific } from "../../src/core/time";
 import { Chip, Notice } from "./ui";
 
 export function Create({ be, params }: { be: Backend; params: URLSearchParams }) {
@@ -12,7 +13,9 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   const [size, setSize] = useState(Math.min(MAX_SIZE, Math.max(MIN_SIZE, Number(params.get("size")) || 4)));
   // Six days: plans delete themselves 7 days after they're made, so a later day could vanish before it happens (PRO-BAR M4).
   const nextDays = Array.from({ length: 6 }, (_, i) => isoDay(i));
-  const [days, setDays] = useState<string[]>(nextDays.slice(0, 3));
+  // Late in the day there's no 2-hour block left today, so don't pre-pick it (0700-review B1).
+  const lateToday = pacific(Date.now()).hour + 1 + 2 > 22;
+  const [days, setDays] = useState<string[]>(nextDays.slice(lateToday ? 1 : 0, lateToday ? 4 : 3));
   const [from, setFrom] = useState(10);
   const [to, setTo] = useState(22);
   const [len, setLen] = useState(2);

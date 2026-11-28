@@ -33,6 +33,17 @@ describe("pooling", () => {
     expect(sharedWindow([a, d], plan)).toBeNull();
   });
 
+  it("never picks a time that has already passed (0700-review B1)", () => {
+    const evening = Date.parse("2026-12-04T04:30:00Z"); // Thu 2026-12-03, 20:30 PST
+    expect(sharedWindow([e({}), e({}), e({})], plan, evening)).toEqual({ day: "2026-12-04", start: 10, end: 12 });
+    const morning = Date.parse("2026-12-03T17:10:00Z"); // 09:10 PST: today's 10 AM still counts
+    expect(sharedWindow([e({})], plan, morning)).toEqual({ day: "2026-12-03", start: 10, end: 12 });
+    const noon = Date.parse("2026-12-03T20:10:00Z"); // 12:10 PST: starts at 1 PM at the earliest
+    expect(sharedWindow([e({})], plan, noon)).toEqual({ day: "2026-12-03", start: 13, end: 15 });
+    const later = Date.parse("2026-12-06T20:00:00Z"); // every plan day has gone
+    expect(sharedWindow([e({})], plan, later)).toBeNull();
+  });
+
   it("validates entries and canonicalises foods", () => {
     expect(canonical("Peanuts")).toBe("peanut");
     expect(canonical("tree nuts")).toBe("tree nut");

@@ -70,6 +70,21 @@ describe("backend isolation", () => {
     expect(JSON.stringify(view)).not.toMatch(/budget|avoid|peanut|sushi|vegetarian|private note|Hash/);
   });
 
+  it("someone who only voted isn't counted as having answered (0700-review M1)", async () => {
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const { options } = await t.query(api.groupView, { groupKey: g });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: {}, voteOnly: true });
+    await t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: options[0].id });
+    expect(await t.query(api.organiserView, { organiserKey: o })).toMatchObject({ answered: 3, voted: 1 });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: { avoid: ["pizza"] } });
+    expect((await t.query(api.organiserView, { organiserKey: o })).answered).toBe(4);
+    // voteOnly is ignored on an entry with answers in it
+    const late = newKey();
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: late, entry: { budget: 15 }, voteOnly: true });
+    expect((await t.query(api.organiserView, { organiserKey: o })).answered).toBe(5);
+  });
+
   it("the database stores only hashes of keys", async () => {
     const { t, g, o, people } = await setup();
     const dump = JSON.stringify(await t.run(async (ctx) => ({

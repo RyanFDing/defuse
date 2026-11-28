@@ -1,6 +1,7 @@
 // The sample run: a fictional group of four; three have answered, Drew answers late in the demo. Names and limits are made up.
 import * as svc from "../../src/core/service";
 import type { Store } from "../../src/core/service";
+import { pacific } from "../../src/core/time";
 
 export const SAMPLE = {
   groupKey: "SAMPLE-group-000000001",
@@ -14,9 +15,9 @@ export const SAMPLE = {
   caseyChange: "Actually, I won't walk more than 5 minutes.",
 };
 
-export function isoDay(offset: number, from = new Date()): string {
-  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** The date `offset` days from today, Berkeley time, whatever the phone's own time zone (0700-review m4). */
+export function isoDay(offset: number, now = Date.now()): string {
+  return new Date(Date.parse(pacific(now).date + "T00:00:00Z") + offset * 86400000).toISOString().slice(0, 10);
 }
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
