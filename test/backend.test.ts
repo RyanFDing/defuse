@@ -282,3 +282,23 @@ describe("organiser HTTP API (for a Grok Bot organiser)", () => {
     expect((await post("/api/plans", { title: "Cheap eats", organiser_name: "Sam", size: 3 })).status).toBe(400);
   });
 });
+
+describe("chat link preview (PRO-BAR step 3)", () => {
+  it("serves this plan's title and days, no organiser name, then opens the plan page", async () => {
+    const { t, g } = await setup();
+    const r = await t.fetch(`/p/${g}`, { method: "GET" });
+    expect(r.status).toBe(200);
+    const html = await r.text();
+    expect(html).toContain('<meta property="og:title" content="CS 61B study session · Thu, Dec 3">');
+    expect(html).toContain("Add your free times and anything to plan around. Takes about a minute.");
+    expect(html).toContain(`#/g/${g}`);
+    expect(html).not.toMatch(/Sam|answer privately|Nobody sees/i);
+    expect((await t.fetch("/p/not-a-key", { method: "GET" })).status).toBe(404);
+    const gone = await (await t.fetch(`/p/${newKey()}`, { method: "GET" })).text();
+    expect(gone).toContain("This plan has ended, or the link is incomplete.");
+  });
+  it("escapes the title", async () => {
+    const { previewHtml } = await import("../src/core/preview");
+    expect(previewHtml("https://x.test/defuse", "K", { title: '"><script>', days: ["2026-12-03"] })).not.toContain('"><script>');
+  });
+});

@@ -9,7 +9,7 @@ import { errorText, type Backend } from "./backend";
 import { forget, keysFor, saveKeys } from "./device";
 import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
-import { download, link } from "./util";
+import { download, link, shareLink, shareMessage } from "./util";
 import { timeLabel } from "../../src/core/time";
 
 export interface PlanProps {
@@ -252,7 +252,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
   const [msg, setMsg] = useState<{ tone: "info" | "warn" | "ok"; text: string } | null>(null);
   const [confirmFew, setConfirmFew] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const groupLink = link(`/g/${p.groupKey}`);
+  const groupLink = shareLink(p.groupKey, p.sample);
 
   // Read on page load and after each action, not live (AUDIT M4).
   const refresh = useCallback(() => be.organiserView(p.organiserKey).then(setOv, (e) => setMsg({ tone: "warn", text: errorText(e) })), [be, p.organiserKey]);
@@ -297,7 +297,9 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
     <section class="card organiser" aria-labelledby="org-h">
       <h2 id="org-h">You're the organiser</h2>
       {view.status === "collecting" && <p>Paste this link in your group chat. Everyone answers privately on their own phone.</p>}
-      <CopyButton text={groupLink} done="Copied. Paste it in the group chat.">Copy link for the group chat</CopyButton>
+      <CopyButton text={shareMessage(view.title, groupLink)} done="Copied. Paste it in the group chat.">Copy message for the group chat</CopyButton>
+      <p class="small preview-line">“made a quick plan for {view.title}, add your times + anything to plan around (the group doesn't see your answers), takes a min → link”</p>
+      <CopyButton kind="quiet" text={groupLink} done="Copied.">Copy just the link</CopyButton>
       {p.sample && <p class="small">Sample mode: this link only works in this browser.</p>}
 
       <div class="count">

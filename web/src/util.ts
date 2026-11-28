@@ -4,6 +4,18 @@ export function link(hash: string): string {
   return `${location.origin}${BASE}#${hash}`;
 }
 
+/** The group link for the chat. With a backend it's the backend's /p/ page, which gives each plan its own preview
+ * (title and days) and then opens the plan here; in sample mode it's this page's own link. */
+export function shareLink(groupKey: string, sample: boolean): string {
+  const cloud = (import.meta.env.PUBLIC_CONVEX_URL as string | undefined)?.trim() ?? "";
+  return !sample && /\.convex\.cloud\/?$/.test(cloud) ? `${cloud.replace(/\.convex\.cloud\/?$/, ".convex.site")}/p/${groupKey}` : link(`/g/${groupKey}`);
+}
+
+/** What the organiser pastes: a line in their own voice, so they don't look odd posting a bare link (PRO-BAR). */
+export function shareMessage(title: string, url: string): string {
+  return `made a quick plan for ${title}, add your times + anything to plan around (the group doesn't see your answers), takes a min → ${url}`;
+}
+
 export async function copy(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

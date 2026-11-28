@@ -1,4 +1,6 @@
 import { httpActionGeneric as httpAction, httpRouter, makeFunctionReference } from "convex/server";
+import { KEY_RE } from "../src/core/keys";
+import { previewHtml } from "../src/core/preview";
 
 // Relay webhook: POST /relay/sendblue?secret=<SENDBLUE_WEBHOOK_SECRET>. Off (404) unless the relay is configured.
 // The relay's docs show no signing header, so a long random secret in the URL is the check (docs/IMESSAGE-RELAY-API.md).
@@ -36,6 +38,20 @@ async function readJson(req: Request): Promise<Record<string, unknown> | null> {
 }
 const errorOf = (e: unknown) => ({ error: (e as { data?: string })?.data ?? "Something went wrong. Try again." });
 const site = () => (process.env.SITE_URL ?? "https://www.rding.dev/defuse/").replace(/\/?$/, "/");
+
+// The group link people paste into a chat: /p/<groupKey> serves this plan's preview tags, then opens the plan page.
+http.route({
+  pathPrefix: "/p/",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const groupKey = new URL(req.url).pathname.slice(3);
+    if (!KEY_RE.test(groupKey)) return new Response("not found", { status: 404 });
+    const plan = await ctx.runQuery(makeFunctionReference<"query">("plans:preview"), { groupKey }).catch(() => null);
+    return new Response(previewHtml(site(), groupKey, plan), {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=300", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" },
+    });
+  }),
+});
 
 http.route({
   path: "/api/plans",
