@@ -200,13 +200,16 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
 }
 
 /** A member's own entry, found by their key. The entry is the only private thing any call returns, and only to its owner. */
-export async function myEntry(s: Store, a: { memberKey: string }): Promise<Entry | null> {
+export async function myEntry(s: Store, a: { memberKey: string }): Promise<MyEntry | null> {
   const row = await s.entryByMember(await hashKey(a.memberKey));
   if (!row) return null;
   const p = await s.getPlan(row.planId);
   if (!p || p.expiresAt <= s.now()) return null;
-  return row.entry;
+  // vote_only tells the owner's page "only voted" apart from "saved with nothing to plan around" (1500-review M2).
+  return row.voteOnly ? { ...row.entry, vote_only: true } : row.entry;
 }
+
+export type MyEntry = Entry & { vote_only?: true };
 
 /** Whether the places on the page include this person's latest answers. About their own entry only. */
 export async function myStatus(s: Store, a: { memberKey: string }): Promise<{ counted: boolean } | null> {

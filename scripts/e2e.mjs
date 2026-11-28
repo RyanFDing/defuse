@@ -144,6 +144,9 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByText("Saved. The group can't see your answers.").waitFor();
   await page.getByText("1 of 2 answered").waitFor();
   ok(true, "organiser sees the answered count");
+  await page.reload();
+  await page.getByText("Any time and place works for you").waitFor();
+  ok(true, "a saved skip-everything answer still shows as saved after a reload");
   await page.getByRole("button", { name: "Show places to the group" }).click();
   await page.getByText("Waiting for one more answer before places can be shown").waitFor();
   ok(true, "one answer is not enough to show places");
@@ -168,6 +171,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(await page.getByText(/1 of 2 has voted so far/).isVisible(), "locking early asks first, with waiting as the default");
   await page.getByRole("button", { name: "Lock it" }).click();
   await page.getByText("The plan", { exact: true }).waitFor();
+  ok(await page.getByRole("button", { name: /^Add mine/ }).count() === 0, "after the lock nobody is asked to answer");
   await shot(page, "final");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Add to calendar" }).click()]);
   const ics = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());

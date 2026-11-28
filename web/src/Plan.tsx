@@ -3,7 +3,7 @@ import { MAX_CUSTOM_VENUES } from "../../src/core/engine";
 import { makeIcs } from "../../src/core/ics";
 import { newKey } from "../../src/core/keys";
 import type { Entry } from "../../src/core/pool";
-import type { GroupView, OrganiserView } from "../../src/core/service";
+import type { GroupView, MyEntry, OrganiserView } from "../../src/core/service";
 import type { PublicOption } from "../../src/core/venues";
 import { errorText, type Backend } from "./backend";
 import { clearVoteMarks, forget, keysFor, rememberAnswers, saveKeys } from "./device";
@@ -82,7 +82,7 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
 
 function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; memberKey?: string; isOrganiser: boolean; sample: boolean; onKey: (k: string) => void; onChanged: () => void }) {
   const { view, be } = p;
-  const [entry, setEntry] = useState<Entry | null | undefined>(p.memberKey ? undefined : null);
+  const [entry, setEntry] = useState<MyEntry | null | undefined>(p.memberKey ? undefined : null);
   const draftKey = p.sample ? undefined : `defuse.draft.${p.groupKey}`;
   const [mode, setMode] = useState<"intro" | "later" | "form" | "saved">(() => (hasDraft(draftKey) ? "form" : "intro"));
   const [saving, setSaving] = useState(false);
@@ -94,8 +94,9 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
 
   useEffect(() => {
     if (!p.memberKey) return;
-    // A blank entry (only voted) keeps the intro card, so the page doesn't jump under a second tap (QA-PASS-2 m2).
-    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !blank(e) && !hasDraft(draftKey)) setMode("saved"); }, (e) => setError(errorText(e)));
+    // Someone who only voted keeps the intro card, so the page doesn't jump under a second tap (QA-PASS-2 m2); someone who
+    // saved with every question skipped still sees their saved card after a reload (1500-review M2).
+    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !e.vote_only && !hasDraft(draftKey)) setMode("saved"); }, (e) => setError(errorText(e)));
   }, [be, p.memberKey]);
   const [counted, setCounted] = useState<boolean | null>(null);
   useEffect(() => {
@@ -153,7 +154,9 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     }
   };
 
-  if (view.status === "final" && !entry) {
+  // After the lock nobody is asked to answer, including people who only voted or skipped everything (1500-review M1).
+  if (view.status === "final" && (!entry || blank(entry))) {
+    if (p.isOrganiser) return null; // the organiser locked it; the final card above says so
     return (
       <section class="card">
         <p>{org} has locked the plan. If something doesn't work for you, tell the group.</p>

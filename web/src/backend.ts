@@ -4,7 +4,7 @@
 import type { Entry } from "../../src/core/pool";
 import * as svc from "../../src/core/service";
 import { memoryStore, type Tables } from "../../src/core/memoryStore";
-import type { GroupView, OrganiserView, ShowResult } from "../../src/core/service";
+import type { GroupView, MyEntry, OrganiserView, ShowResult } from "../../src/core/service";
 import { seedSample } from "./sample";
 
 export interface Backend {
@@ -12,7 +12,7 @@ export interface Backend {
   createPlan(a: { groupKey: string; organiserKey: string; settings: unknown }): Promise<void>;
   watchGroup(groupKey: string, cb: (v: GroupView | null) => void, onError: (e: Error) => void): () => void;
   organiserView(organiserKey: string): Promise<OrganiserView | null>;
-  myEntry(memberKey: string): Promise<Entry | null>;
+  myEntry(memberKey: string): Promise<MyEntry | null>;
   myStatus(memberKey: string): Promise<{ counted: boolean } | null>;
   saveEntry(a: { groupKey: string; memberKey: string; entry: unknown; voteOnly?: boolean }): Promise<{ status: string }>;
   deleteEntry(memberKey: string): Promise<void>;
