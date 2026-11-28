@@ -2,6 +2,8 @@
 It is a better product than the one you demoed and a worse entry: its best decision (no model in the core, the five templates kept "unchanged" as a side door) takes the sponsor's product out of everything a judge sees.
 The version that serves both keeps members on the link and puts Grok Bot on the organiser's side and on the venue data, where a model helps and can't leak. Outside a hackathon nothing is proven: no real person has used it.
 
+*Update 05:20 PST: the pick rule in section 3 has since changed: places are now taken in a per-plan order seeded from the organiser key's hash, not the three cheapest (`src/core/venues.ts` `chooseOptions`), so the shown list is no longer a lookup table for members. The rest stands.*
+
 *Private, not linked from the site. Written 2026-11-28 ~05:00 PST from `finish`; `npx vitest run`: 81 tests, all green.*
 
 ## 1. Would it have won?
