@@ -222,3 +222,21 @@ describe("group-chat agent on Convex (relay transport)", () => {
     expect(JSON.stringify(state)).not.toMatch(/organiserHash/);
   });
 });
+
+describe("two people at once", () => {
+  it("simultaneous answers, edits and votes all land, once each", async () => {
+    const { t, g, o, people } = await setup();
+    const extra = Array.from({ length: 6 }, () => newKey());
+    await Promise.all([
+      ...extra.map((k, i) => t.mutation(api.saveEntry, { groupKey: g, memberKey: k, entry: { budget: [10, 15, 20, 30, 10, 15][i] } })),
+      t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 15 } }),
+      t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 20 } }),
+    ]);
+    const entries = await t.run(async (ctx) => ctx.db.query("entries").collect());
+    expect(entries).toHaveLength(3 + 6); // no duplicate for the same key
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const view = await t.query(api.groupView, { groupKey: g });
+    await Promise.all([...people.slice(0, 3), ...extra].map((k) => t.mutation(api.vote, { groupKey: g, memberKey: k, optionId: view.options[0].id })));
+    expect((await t.query(api.groupView, { groupKey: g })).votes[view.options[0].id]).toBe(9);
+  });
+});

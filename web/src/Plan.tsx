@@ -86,10 +86,13 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   const save = async (e: Entry) => {
     setSaving(true);
     setError("");
+    // Keep the key before sending, so a save that lands on a flaky connection is never orphaned or duplicated on retry.
     const key = p.memberKey ?? newKey();
+    if (!p.memberKey) p.onKey(key);
+    const slowTimer = setTimeout(() => setError("Still saving… check your connection. Your answers aren't saved until this says Saved."), 8000);
     try {
       const r = await be.saveEntry({ groupKey: p.groupKey, memberKey: key, entry: e });
-      if (!p.memberKey) p.onKey(key);
+      setError("");
       setEntry(e);
       setMode("saved");
       setJustSaved(r.status === "voting" ? "voting" : "collecting");
@@ -97,6 +100,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     } catch (err) {
       setError(errorText(err));
     } finally {
+      clearTimeout(slowTimer);
       setSaving(false);
     }
   };
