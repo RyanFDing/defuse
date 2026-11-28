@@ -86,6 +86,7 @@ Other commands: `npm run typecheck`, `npm run e2e` (a headless walk of every flo
 | Core rules | `src/core/` | Pooling, venue filter, shared time, leak check, publishing, calendar file. Plain functions, no model. The TypeScript port is proven equal to the original Python (`pool.py`, `filter_venues.py`, `leakcheck.py`) on `example/` and 300 random cases. |
 | Backend | `convex/` over `src/core/service.ts` | Every call takes the caller's own key and finds rows by its hash. Hourly purge of expired plans. |
 | Site | `web/` (Preact + Vite) → `site/` | Phone-first. Sample mode runs the same service in the browser. |
+| Organiser API | `convex/http.ts`, `defuse_api.py` | Lets a script or a Grok Bot organiser start a plan, check the count, show places and lock one, with the organiser key only. |
 | Group-chat agent | `src/agent/` | Text in, bubbles out. Transports: simulator, Mac (`imessage/mac/`), relay (`src/agent/transports/sendblue.ts` on Convex). |
 | Venues | `data/venues.json` | A small curated list near campus plus free campus spots; organisers can add places. Unconfirmed values are labelled estimates ([`data/VENUES-SOURCES.md`](data/VENUES-SOURCES.md)). |
 
