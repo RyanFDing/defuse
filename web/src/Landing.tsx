@@ -16,7 +16,7 @@ export function Landing() {
         <li><strong>The group votes</strong> on places that already fit everyone, and gets a calendar file.</li>
       </ol>
       <p><a href="#/sim">See Defuse in a group chat (simulator)</a>: the same planner as a bot you add to the chat, which asks each person privately.</p>
-      <p class="small">Nobody has to say "I can't afford that" or "I can't eat that". The page never says why a place is or isn't on the list.</p>
+      <p class="small">Nobody has to announce their budget or the foods they skip, and the page never says why a place is or isn't on the list. For a serious allergy, still tell the group or the place: Defuse can only filter what you tell it.</p>
     </div>
   );
 }

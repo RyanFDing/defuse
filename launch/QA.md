@@ -21,7 +21,7 @@ We can only filter what people tell us, and a hidden allergy can't be filtered. 
 A poll makes everyone's choice public, and the person with the tightest limit has to say it out loud or go along. Defuse collects those limits privately and only shows places that already fit everyone.
 
 **7. Why would anyone install another app?**
-They don't: it's one link in the group chat, with no account and no app. Each person opens it on their phone, answers in about a minute, and the organiser pastes one link instead of running a 40-message thread.
+They don't: it's one link in the group chat, with no account and no app. Each person opens it on their phone, answers a few quick questions, and the organiser pastes one link instead of running a long thread.
 
 **8. Can the operator read my answers?**
 Yes, whoever runs the backend can read answers; they are stored as plain JSON, and we say so on the first screen and on About. What we built is that private links are 128-bit random keys, the server stores only SHA-256 hashes of them, and plans and answers delete after 7 days.
@@ -33,7 +33,7 @@ You shouldn't rely on it alone. On three held-out sets written to slip past it, 
 On the web page, group text is built only from place names and fixed labels, so the check is a second line of defence and nobody types free text to the group. It matters most for the group-chat agent, where wording is fixed templates and every group-bound message must pass the check or nothing is sent.
 
 **11. What does it cost to run?**
-$0: free hosting tiers, and no model is needed for the core. An optional model key only reads free text in the group-chat agent.
+The web link costs $0 to run: free hosting tiers, and no model is needed for the core. An optional model key only reads free text in the group-chat agent.
 
 **12. Does the iMessage agent actually work?**
 It runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage; a Mac left on is free, and a relay line is about $100 a month, which is an estimate from search results.

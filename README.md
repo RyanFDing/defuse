@@ -3,11 +3,14 @@
 <p align="center">
   <b>Plan the meetup. Keep the awkward part private.</b><br>
   One link for your group chat. Everyone says privately what to plan around: budget, food, time.<br>
-  The group only sees places that work for everyone. Nobody has to say "I can't afford that" or "I can't eat that".
+  The group only sees places that work for everyone. Nobody has to announce their budget or the foods they skip.<br>
+  <i>If an allergy is serious, still tell the group or the restaurant: Defuse can only filter what you tell it.</i>
 </p>
 
+> **Status, honestly.** The site runs in **sample mode**: there is no backend deployed yet, so a plan you start there lives only in your browser, and the people in the sample are fictional. The real multi-phone flow is built and tested (`convex/`, `test/backend.test.ts`) and switches on with one deploy (see [Run your own copy](#run-your-own-copy-for-free)). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
+
 <p align="center">
-  <a href="https://www.rding.dev/defuse/"><b>Open the live sample</b></a> ·
+  <a href="https://www.rding.dev/defuse/"><b>Open the sample</b></a> ·
   <a href="https://www.rding.dev/defuse/#/sample">See a fictional group plan</a> ·
   <a href="https://www.rding.dev/defuse/#/sim">Try the group-chat agent (simulator)</a> ·
   <a href="https://www.rding.dev/defuse/launch/deck/">Pitch deck</a>
@@ -20,7 +23,6 @@
   <img src="docs/screens/phone-11-final-plan.png" width="24%" alt="The final plan with a calendar file">
 </p>
 
-> **Status, honestly.** The live site runs in **sample mode**: there is no backend deployed yet, so a plan you start there lives only in your browser. The real multi-phone flow is built and tested (`convex/`, `test/backend.test.ts`) and switches on with one deploy (see [Run your own copy](#run-your-own-copy-for-free)). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
 
 ## What it is
 
@@ -49,6 +51,7 @@ Places only change when the organiser taps **Update places**, and only once at l
 The full threat model, row by row with the code that enforces each line, is in [`docs/PRIVACY.md`](docs/PRIVACY.md). The short version:
 
 - **Built:** nobody in the group can read anyone's answers; the group page has no names, numbers, reasons or counts; every group-visible text passes a leak check before it's published, and if the check can't run nothing is shown; plans and answers delete themselves after 7 days; anyone can delete their own answers; private links are 128-bit random keys and the server stores only their hashes.
+- **Allergies:** Defuse can only filter what people tell it, and menus change. For a serious allergy, still tell the group or the restaurant. The product never says "safe".
 - **Not protected, and the interface says so:** with two people (and sometimes three) the places that show up can hint at the other person's answers; the site's operator can read answers in the database; Defuse can only filter what people tell it, so a hidden allergy can't be filtered and the product never says "safe"; venue data are estimates.
 
 The leak check was red-teamed with 181 leaky and 109 clean messages across four sets; on hard text it had never seen it caught about two thirds on first pass, with no false alarms ([`docs/AUDIT.md`](docs/AUDIT.md)). On the web page that's a second line of defence: group text is built only from place names and fixed labels.
