@@ -59,4 +59,11 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **A real test with a real group** of friends who agreed to it (web link first; then the group-chat agent).
 - **For the group-chat agent:** a line (a relay account, see `docs/IMESSAGE-COSTS.md`, or a Mac and an Apple ID that can stay on), a model key in the backend environment if you want free-text reading beyond the plain parser, and the first real group test.
 - **Paste the updated `bots/1-manager.md` and `bots/2-intake.md` into the published Grok Bot templates** (the links in the README), if you want the second front door to match.
+- **Optional: run the tests in CI.** HANDOFF rule 6 kept me out of `.github/workflows/`. To fail a deploy when tests fail, in `.github/workflows/site.yml` change the build step's script so `npm ci` is followed by the tests:
+  ```yaml
+            npm ci
+            npm run typecheck
+            npm test
+  ```
+  (insert the last two lines right after the existing `npm ci` line inside `if … then`).
 - **Venue facts:** check each place's current hours and a typical price, and Moffitt's status (`data/VENUES-SOURCES.md`). This session could not reach any venue site.
