@@ -51,6 +51,7 @@ export const W = {
   cantDo: "No, I can't do that. I can plan this meetup: text me what to plan around.",
   noPlan: "I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say \"defuse plan dinner Thursday\".",
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
+  daysOver: (title: string) => `The days for ${planName(title)} have passed, so I've closed it and deleted everyone's answers. Say "defuse plan" with a new day to start again.`,
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
   needMore: (answered: number, size: number, need: number) => size <= 3 ? "Not enough answers yet. Say \"go\" again in a while." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
@@ -61,7 +62,8 @@ export const W = {
   status: (n: number, size: number) => `${n} of ${size} answered so far. Say "go" in the group when you want the places posted.`,
   options: (when: string | null, opts: PublicOption[], closes: string): string[] => {
     const priced = opts.some((o) => o.kind !== "free" && o.price_label !== null);
-    const price = (o: PublicOption) => (o.kind === "free" ? ", free" : o.price_label === null ? "" : `, ${o.price_label.replace("Price not listed", "price not listed")}`);
+    // No prices at all in small groups, not even ", free": that alone hints at a $0 limit (QA-PASS-3 m5).
+    const price = (o: PublicOption) => (!priced ? "" : o.kind === "free" ? ", free" : o.price_label === null ? "" : `, ${o.price_label.replace("Price not listed", "price not listed")}`);
     const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Time to pick in the chat"}. ` : ""}${i + 1}) ${o.name}${price(o)}`);
     lines[lines.length - 1] += `\n${priced ? OPTIONS_FOOTER : OPTIONS_FOOTER_SMALL} Reply with a number to vote, or react 👍. Closes ${closes}.`;
     return lines;

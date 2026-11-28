@@ -70,6 +70,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **Typed paths `/defuse/new`, `/defuse/about`, `/defuse/sample`, `/defuse/sim` open their pages** through a `404.html` that forwards to the hash route (PRO-BAR Part 2 gap 2). Any other path goes to the start page; a plan key in a path is never forwarded or read.
 
+- **QA-PASS-3 (group-chat agent) applied** (`docs/reviews/QA-PASS-3.md`, sonnet, 1 BLOCKER, 3 MAJOR): "cancel plan" now drops every queued text for that plan, including first private texts held until 8 AM (B1); the newest plan wins for a member in two plans (M1, an id-parsing bug); a plan whose last day is over closes with one line in the group instead of posting or locking for a past day (M2); someone who said stop can't vote (M3). Minors done: m5 (no ", free" in small groups), m7 (a `keySecret` under 32 characters is refused), m8 (spec text). Left: m1 (the first-text cap can skip a whole group after the intro), m2 (relay "Not yet" nudge to the organiser), m3 (members named Will or Mark), m4 (votes cleared silently on update), m6 ("this weekend" said on a Sunday): all agent-only, and the agent isn't connected to a line yet.
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.

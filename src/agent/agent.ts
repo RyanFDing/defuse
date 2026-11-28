@@ -61,7 +61,7 @@ export interface AgentState {
   plans: AgentPlan[];
   stopped: Record<string, number>; // handle -> when they said stop; never texted privately again
   lastInbound: Record<string, number>; // handle or group id -> last message time
-  outbox: { notBefore: number; action: Action }[];
+  outbox: { notBefore: number; action: Action; plan?: string }[]; // plan: dropped if that plan is cancelled or closed (QA-PASS-3 B1)
   modelDay: { day: string; count: number };
   log: { at: number; event: string }[]; // categories only, never content
   firstTexts?: { hour: number; count: number };
@@ -102,7 +102,10 @@ function quietEnd(ms: number, tz: string): number {
 }
 
 export class Agent {
-  constructor(private deps: AgentDeps, public state: AgentState = newAgentState()) {}
+  constructor(private deps: AgentDeps, public state: AgentState = newAgentState()) {
+    // A short secret would make every derived key guessable (QA-PASS-3 m7).
+    if (deps.keySecret !== undefined && deps.keySecret.length < 32) throw new Error("keySecret must be at least 32 characters");
+  }
 
   private get tz() { return this.deps.tz ?? "America/Los_Angeles"; }
   private async gk(p: AgentPlan) { return this.deps.keySecret ? deriveKey(this.deps.keySecret, `${p.id}|group`) : p.groupKey; }
@@ -131,7 +134,9 @@ export class Agent {
 
   private activePlan(group: string) { return this.state.plans.find((p) => p.group === group && (p.status === "collecting" || p.status === "voting")); }
   private plansOf(handle: string) {
-    return this.state.plans.filter((p) => p.status !== "cancelled" && p.members.some((m) => m.handle === handle)).sort((a, b) => Number(b.id.split("-")[1]) - Number(a.id.split("-")[1]));
+    // Newest first. Ids hold the start time in base 36 (QA-PASS-3 M1: a Number() parse made every id NaN, so the oldest plan won).
+    const started = (p: AgentPlan) => p.createdAt ?? parseInt(p.id.split("-")[1], 36);
+    return this.state.plans.filter((p) => p.status !== "cancelled" && p.members.some((m) => m.handle === handle)).sort((a, b) => started(b) - started(a));
   }
   private nameOf(p: AgentPlan, handle: string) { return p.members.find((m) => m.handle === handle)?.name ?? ""; }
   private activeMembers(p: AgentPlan) { return p.members.filter((m) => !this.state.stopped[m.handle]); }
@@ -162,7 +167,7 @@ export class Agent {
         if (this.state.stopped[m.handle] || p.contacted[m.handle] || !this.takeFirstText()) continue;
         p.contacted[m.handle] = this.deps.now();
         const at = this.deps.now() + 60_000;
-        for (const t of W.privateFirst(m.name, this.nameOf(p, p.organiser), p.title, "")) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
+        for (const t of W.privateFirst(m.name, this.nameOf(p, p.organiser), p.title, "")) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t), plan: p.id });
       }
     }
 
@@ -207,9 +212,7 @@ export class Agent {
         return this.postOptions(p, out, intent.anyway);
       case "cancel":
         if (!isOrg) return this.deliver(out, [text("private", msg.from, W.notOrganiser(this.nameOf(p, p.organiser)))]);
-        await svc.deletePlan(this.deps.store, { organiserKey: await this.ok(p) });
-        p.status = "cancelled";
-        p.memberKeys = {};
+        await this.close(p);
         return reply(W.cancelled(p.title));
       case "lock": {
         if (!isOrg) return this.deliver(out, [text("private", msg.from, W.notOrganiser(this.nameOf(p, p.organiser)))]);
@@ -280,7 +283,7 @@ export class Agent {
       if (this.state.stopped[m.handle] || !this.takeFirstText()) return;
       p.contacted[m.handle] = this.deps.now(); // one private message per person per plan, never a second nudge
       const at = this.deps.now() + 60_000 + i * 7_000;
-      for (const t of W.privateFirst(m.name, organiser.name, title, dayWord, m.handle === organiser.handle)) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
+      for (const t of W.privateFirst(m.name, organiser.name, title, dayWord, m.handle === organiser.handle)) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t), plan: p.id });
     });
   }
 
@@ -407,8 +410,23 @@ export class Agent {
     this.state.outbox = this.state.outbox.filter((o) => o.action.thread.id !== who);
   }
 
+  /** Ends a plan: deletes it and its answers, and drops anything still queued for it (QA-PASS-3 B1). */
+  private async close(p: AgentPlan) {
+    await svc.deletePlan(this.deps.store, { organiserKey: await this.ok(p) });
+    p.status = "cancelled";
+    p.memberKeys = {};
+    this.state.outbox = this.state.outbox.filter((o) => o.plan !== p.id && !(o.action.thread.kind === "group" && o.action.thread.id === p.group));
+  }
+
+  /** The plan's last day is over in Berkeley (QA-PASS-3 M2). */
+  private daysOver(p: AgentPlan, now: number): boolean {
+    const days = p.settings.days;
+    return days.length > 0 && pacific(now).date > [...days].sort()[days.length - 1];
+  }
+
   private async vote(p: AgentPlan, who: string, optionId: string, msg: Inbound, out: Action[], receipt: boolean) {
     if (!p.members.some((m) => m.handle === who)) return; // never act for someone outside the group
+    if (this.state.stopped[who]) return; // someone who said stop doesn't vote either (QA-PASS-3 M3)
     const fresh = !this.hasKey(p, who);
     const key = await this.mk(p, who);
     if (fresh) await svc.saveEntry(this.deps.store, { groupKey: await this.gk(p), memberKey: key, entry: {} }); // changes nothing
@@ -559,10 +577,18 @@ export class Agent {
     const now = this.deps.now();
     const due = this.state.outbox.filter((o) => o.notBefore <= now);
     this.state.outbox = this.state.outbox.filter((o) => o.notBefore > now);
-    for (const d of due) if (!(d.action.thread.kind === "private" && this.state.stopped[d.action.thread.id])) out.push(d.action);
+    const live = (id?: string) => !id || this.state.plans.some((p) => p.id === id && (p.status === "collecting" || p.status === "voting"));
+    for (const d of due) if (live(d.plan) && !(d.action.thread.kind === "private" && this.state.stopped[d.action.thread.id])) out.push(d.action);
     this.prune(now);
     for (const p of this.state.plans) {
       try {
+        // A plan whose days are over closes with one line in the group instead of posting or locking for a past day (QA-PASS-3 M2).
+        if ((p.status === "collecting" || p.status === "voting") && this.daysOver(p, now)) {
+          await this.close(p);
+          this.log("plan-days-over");
+          this.deliver(out, [text("group", p.group, W.daysOver(p.title))]); // held to 8 AM if it is night
+          continue;
+        }
         if (p.status === "collecting" && p.postDueAt && p.postDueAt <= now) { p.postDueAt = null; await this.postOptions(p, out); }
         if (p.status === "voting" && p.updateDueAt !== null && p.updateDueAt <= now) await this.update(p, out);
         if (p.status === "voting" && p.voteClosesAt !== null && p.voteClosesAt <= now) await this.finish(p, await this.leader(p), out);

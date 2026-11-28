@@ -374,3 +374,46 @@ describe("late joiners", () => {
   });
 });
 
+
+describe("QA-PASS-3 regressions", () => {
+  it("B1: cancel plan drops the queued first private texts", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner thursday");
+    await h.group(ALEX, "cancel plan");
+    const later = await h.advance(10 * 60_000);
+    expect(texts(later, "private")).toHaveLength(0);
+  });
+
+  it("M1: a second plan in the same group collects answers, not the locked first one", async () => {
+    const h = harness();
+    await startAndAnswer(h);
+    await h.group(ALEX, "lock 1");
+    await h.advance(24 * 3600_000 + 60_000); // the next day: a new plan is allowed
+    await h.group(ALEX, "defuse plan lunch friday");
+    await h.advance(2 * 60_000);
+    const out = await h.dm(BLAKE, "after 12");
+    expect(texts(out, "private", BLAKE).join(" ")).not.toMatch(/locked/i);
+  });
+
+  it("M2: a plan whose days are over closes with one line instead of posting for a past day", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner today");
+    await h.advance(2 * 60_000);
+    const out = [...(await h.advance(36 * 3600_000)), ...(await h.advance(9 * 3600_000))]; // past midnight: held until 8 AM
+    const group = texts(out, "group");
+    expect(group.join(" ")).toMatch(/have passed, so I've closed it/);
+    expect(group.join(" ")).not.toMatch(/\d\) /);
+    expect(h.agent.state.plans.some((p) => p.status === "collecting" || p.status === "voting")).toBe(false);
+  });
+
+  it("M3: someone who said stop can't tip the vote", async () => {
+    const h = harness();
+    await startAndAnswer(h);
+    await h.dm(DREW, "anytime");
+    await h.advance(6 * 60_000); // everyone answered: the places go up
+    expect(h.agent.state.plans[0].status).toBe("voting");
+    await h.dm(DREW, "stop");
+    for (const w of [DREW, ALEX, BLAKE]) await h.group(w, "2");
+    expect(h.agent.state.plans[0].status).toBe("voting"); // Casey hasn't voted; Drew's vote doesn't count
+  });
+});

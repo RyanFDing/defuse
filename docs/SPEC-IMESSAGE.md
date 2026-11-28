@@ -17,7 +17,8 @@ Status: v1, 2026-11-28. Built from `IMESSAGE.md` (I1-I7) and `docs/PSYCH-IMESSAG
 collecting --everyone answered, or organiser "go" (needs ≥2 answers, ≥3 if group > 3)--> voting
 voting --private change × 2 people, on the next full hour--> voting (round + 1, "Options updated." in groups of 4+)
 voting --everyone voted | organiser "lock [n]" | vote closes--> final (plan bubble + web link bubble)
-any --organiser "cancel plan"--> cancelled (all answers deleted)
+any --organiser "cancel plan"--> cancelled (all answers deleted, queued texts dropped)
+collecting/voting --the plan's last day is over (Berkeley)--> cancelled, one line in the group (held to 8 AM at night)
 ```
 Vote closes 24 hours after the places are posted, or two hours before the meetup, whichever is sooner (the options bubble says when). One plan per group at a time.
 
@@ -30,7 +31,7 @@ All wording lives in `src/agent/words.ts` so it can be reviewed in one place.
 | Plan started | group | 2: who asked + "I'll text each of you separately"; "what you tell me stays with me… skip it if you like… say stop" |
 | First private text | private, 60 s after the intro, staggered 7 s apart | 2: "Hi {name}, it's Defuse, the bot {organiser} added to your group chat to plan {the title}. That's how I have your number."; "Quick one: what time works for you {Day}? … The group won't see your answer. No reply is fine. Say stop and I'm gone." (The organiser gets "You added me…".) |
 | Each reply | private | ✅ tapback (iMessage only) + "Got it: {what I understood}." + the next single question (spend, then food) only if not yet asked |
-| Places | group | up to 3: "{time}. 1) {place}, {$ tier}" … the last bubble ends with the fixed footer "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍. Closes {day} at {hour}." No per-place reasons. |
+| Places | group | up to 3: "{time}. 1) {place}, {$ tier}" … the last bubble ends with the fixed footer "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍. Closes {day} at {hour}." In groups of 3 or fewer: no prices at all (not even "free") and the footer "These fit the answers I have. Check menus for allergies. …" No per-place reasons. |
 | Late change | private | "The places already posted may not fit this, so please check the menu. I'll update them once more answers change. The group won't see this." (food) or "The posted places don't reflect this yet…" (other); later, privately: "The places in the group now account for what you told me." |
 | Update | group | the new list, prefixed "Options updated." only in groups of 4 or more |
 | Plan | group | 2: "Most votes: {place}, {time}. {address}." (or "Going with:" when the organiser locks a choice); the web link alone |
