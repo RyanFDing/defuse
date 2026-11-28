@@ -7,7 +7,7 @@ import type { GroupView, OrganiserView } from "../../src/core/service";
 import type { PublicOption } from "../../src/core/venues";
 import { errorText, type Backend } from "./backend";
 import { clearVoteMarks, forget, keysFor, rememberAnswers, saveKeys } from "./device";
-import { MemberForm } from "./MemberForm";
+import { hasDraft, MemberForm, writeDraft } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
 import { download, finalMessage, link, shareLink, shareMessage } from "./util";
 import { planIsOver, timeLabel } from "../../src/core/time";
@@ -83,7 +83,8 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
 function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; memberKey?: string; isOrganiser: boolean; sample: boolean; onKey: (k: string) => void; onChanged: () => void }) {
   const { view, be } = p;
   const [entry, setEntry] = useState<Entry | null | undefined>(p.memberKey ? undefined : null);
-  const [mode, setMode] = useState<"intro" | "later" | "form" | "saved">("intro");
+  const draftKey = p.sample ? undefined : `defuse.draft.${p.groupKey}`;
+  const [mode, setMode] = useState<"intro" | "later" | "form" | "saved">(() => (hasDraft(draftKey) ? "form" : "intro"));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState<"" | "collecting" | "voting">("");
@@ -93,7 +94,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
 
   useEffect(() => {
     if (!p.memberKey) return;
-    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e) setMode("saved"); }, (e) => setError(errorText(e)));
+    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !hasDraft(draftKey)) setMode("saved"); }, (e) => setError(errorText(e)));
   }, [be, p.memberKey]);
   const [counted, setCounted] = useState<boolean | null>(null);
   useEffect(() => {
@@ -261,7 +262,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
       <h2 id="form-h" tabIndex={-1} class="sr-only">Your answers</h2>
       <p class="small">The group doesn't see this. Every part is optional.</p>
       {error && <Notice tone="warn">{error}</Notice>}
-      <MemberForm view={view} initial={entry && !blank(entry) ? entry : null} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
+      <MemberForm view={view} initial={entry && !blank(entry) ? entry : null} saving={saving} smallGroup={view.size <= 3} onSave={save} draftKey={draftKey} onCancel={() => { writeDraft(draftKey, null); setMode(entry ? "saved" : "intro"); }} />
     </section>
   );
 }

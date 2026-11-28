@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { dayLabel, hourLabel } from "../../src/core/engine";
 import type { Diet } from "../../src/core/lexicon";
 import { canonical, type Budget, type Entry, type Walk } from "../../src/core/pool";
@@ -34,17 +34,21 @@ export function MemberForm(p: {
   smallGroup: boolean;
   onSave: (e: Entry) => void;
   onCancel?: () => void;
+  /** Where this tab keeps a half-done form, so a reload doesn't lose it (QA-PASS-2 m9). */
+  draftKey?: string;
 }) {
   const v = p.view;
   const init = p.initial ?? EMPTY_ENTRY;
-  const [slots, setSlots] = useState<Record<string, number[]> | null>(init.slots);
-  const [budget, setBudget] = useState<Budget | undefined>(p.initial ? init.budget : undefined);
-  const [avoid, setAvoid] = useState<string[]>(init.avoid);
-  const [diet, setDiet] = useState<Diet[]>(init.diet);
-  const [walk, setWalk] = useState<Walk | undefined>(p.initial ? init.walk_min : undefined);
-  const [other, setOther] = useState(init.avoid.filter((a) => !AVOID_CHIPS.some((c) => c.v === a)).join(", "));
+  const [d] = useState(() => readDraft(p.draftKey));
+  const [slots, setSlots] = useState<Record<string, number[]> | null>(d ? d.slots : init.slots);
+  const [budget, setBudget] = useState<Budget | undefined>(d ? d.budget : p.initial ? init.budget : undefined);
+  const [avoid, setAvoid] = useState<string[]>(d ? d.avoid : init.avoid);
+  const [diet, setDiet] = useState<Diet[]>(d ? d.diet : init.diet);
+  const [walk, setWalk] = useState<Walk | undefined>(d ? d.walk : p.initial ? init.walk_min : undefined);
+  const [other, setOther] = useState(d ? d.other : init.avoid.filter((a) => !AVOID_CHIPS.some((c) => c.v === a)).join(", "));
   const [note, setNote] = useState(init.note ?? "");
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(d ? d.step : 0);
+  useEffect(() => writeDraft(p.draftKey, { slots, budget, avoid, diet, walk, other, step }), [slots, budget, avoid, diet, walk, other, step]);
   const last = p.initial ? null : lastAnswers();
   const [remember, setRemember] = useState(false); // never pre-ticked: the next person on a shared phone shouldn't inherit it
   const [filled, setFilled] = useState(false);
@@ -79,6 +83,7 @@ export function MemberForm(p: {
     const typed = other.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).map(canonical);
     const chipAvoid = avoid.filter((a) => AVOID_CHIPS.some((c) => c.v === a));
     const allAvoid = [...new Set([...chipAvoid, ...typed])].slice(0, 30);
+    writeDraft(p.draftKey, null);
     rememberAnswers(remember ? { budget: budget === undefined ? null : budget, avoid: allAvoid, diet, walk_min: walk === undefined ? null : walk } : null);
     p.onSave({
       slots,
@@ -176,4 +181,33 @@ export function MemberForm(p: {
       </div>
     </form>
   );
+}
+
+// A half-done form lives in this tab's sessionStorage only: it's gone when the tab closes, and saving or cancelling clears it.
+interface Draft { slots: Record<string, number[]> | null; budget: Budget | undefined; avoid: string[]; diet: Diet[]; walk: Walk | undefined; other: string; step: number }
+
+export function hasDraft(key?: string): boolean {
+  return !!readDraft(key);
+}
+
+function readDraft(key?: string): Draft | null {
+  if (!key) return null;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const x = JSON.parse(raw);
+    return { ...x, budget: x.budget === "skip" ? undefined : x.budget, walk: x.walk === "skip" ? undefined : x.walk, step: Math.min(3, Math.max(0, Number(x.step) || 0)) };
+  } catch {
+    return null;
+  }
+}
+
+export function writeDraft(key: string | undefined, d: Draft | null) {
+  if (!key) return;
+  try {
+    if (!d) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify({ ...d, budget: d.budget === undefined ? "skip" : d.budget, walk: d.walk === undefined ? "skip" : d.walk }));
+  } catch {
+    /* storage blocked: no draft */
+  }
 }

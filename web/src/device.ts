@@ -34,6 +34,7 @@ export function forget(groupKey: string) {
   try {
     localStorage.removeItem(K(groupKey));
     clearVoteMarks(groupKey);
+    sessionStorage.removeItem(`defuse.draft.${groupKey}`);
   } catch {
     /* nothing stored */
   }
