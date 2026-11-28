@@ -4,7 +4,7 @@
 import { UserError } from "./errors";
 import { ALIASES, DIETS, type Diet } from "./lexicon";
 
-export type Budget = 0 | 10 | 15 | 20 | 30 | null; // 0 = free spots only, null = no limit / skipped
+export type Budget = 0 | 10 | 15 | 20 | 25 | 30 | null; // 0 = free spots only, null = no limit / skipped
 export type Walk = 5 | 10 | 15 | 25 | null;
 
 export interface Entry {
@@ -38,7 +38,7 @@ export interface Pooled {
   n: number;
 }
 
-export const BUDGETS: Exclude<Budget, null>[] = [0, 10, 15, 20, 30];
+export const BUDGETS: Exclude<Budget, null>[] = [0, 10, 15, 20, 25, 30]; // the site offers 0/10/15/25 (PRO-BAR M3); 20 and 30 stay valid for older answers and the chat agent
 export const WALKS: Exclude<Walk, null>[] = [5, 10, 15, 25];
 
 /** Lower-case, trim, and map common spellings to one canonical word ("Peanuts" -> "peanut"). */

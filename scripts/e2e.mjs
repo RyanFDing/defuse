@@ -17,6 +17,18 @@ async function newPage(viewport = { width: 390, height: 844 }) {
   page.on("pageerror", (e) => errors.push(String(e)));
   return { ctx, page };
 }
+/** Walks the private answers, one question per screen: picks[i] = chip names (or a RegExp for hour chips) on step i, then saves. */
+async function fillAnswers(page, picks = {}) {
+  await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
+  for (let i = 0; i < 5; i++) {
+    for (const name of picks[i] ?? []) {
+      if (name instanceof RegExp) for (const chip of await page.getByRole("button", { name }).all()) await chip.click();
+      else await page.getByRole("button", { name, exact: true }).click();
+    }
+    if (i < 4) await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+  }
+  await page.getByRole("button", { name: "Save my answers" }).click();
+}
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); };
 const noHScroll = async (page, where) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no horizontal scroll: ${where}`);
 
@@ -43,7 +55,8 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   }
   await page.getByRole("button", { name: "Blake, privately" }).click();
   await page.getByRole("button", { name: "Edit" }).click();
-  ok(await page.getByRole("button", { name: "Up to $10" }).getAttribute("aria-pressed") === "true", "Blake's private view shows Blake's own answer");
+  await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+  ok(await page.getByRole("button", { name: "$10 or less" }).getAttribute("aria-pressed") === "true", "Blake's private view shows Blake's own answer");
   await shot(page, "sample-private");
   await page.getByRole("button", { name: "What the group sees" }).click();
   await page.getByRole("button", { name: "Skip ahead to the hour" }).click();
@@ -64,16 +77,12 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.goto(base + "#/sample"); // seeds the sample in this browser
   await page.getByText("Places that work for everyone").waitFor();
   await page.goto(base + "#/g/SAMPLE-group-000000001");
-  await page.getByRole("heading", { name: "Answer privately" }).waitFor();
-  ok(await page.getByText("not even Alex").isVisible(), "member sees 'not even Alex'");
+  await page.getByRole("heading", { name: "You haven't added yours. You still can." }).waitFor();
+  ok(await page.getByText("including Alex").isVisible(), "member sees the answers stay private from the group, including Alex");
   ok(await page.getByText("These places are already shown.").isVisible(), "a late member is told before any field that the places are already shown");
   await shot(page, "member-intro");
-  await page.getByRole("button", { name: "Start (about a minute)" }).click();
-  await page.getByRole("button", { name: "Up to $15" }).click();
-  ok(true, "member form opens");
-  await page.getByRole("button", { name: "Shellfish" }).click();
-  await shot(page, "member-form");
-  await page.getByRole("button", { name: "Save my answers" }).click();
+  await fillAnswers(page, { 1: ["$15 or less"], 2: ["Shellfish"] });
+  ok(true, "member answers one question at a time");
   await page.getByText("may not include your answers yet").waitFor();
   ok(true, "late answer gets the 'may not include your answers yet' confirmation");
   await page.getByRole("button", { name: "Vote" }).first().click();
@@ -81,7 +90,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(true, "member can vote");
   await page.getByRole("button", { name: "Delete my answers" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.getByRole("heading", { name: "Answer privately" }).waitFor();
+  await page.getByRole("heading", { name: "You haven't added yours. You still can." }).waitFor();
   ok(true, "member can delete their answers");
   await ctx.close();
 }
@@ -105,8 +114,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(await page.getByText("may hint at the other person's answers").isVisible(), "organiser of two gets the two-person warning");
   ok(await page.getByText("Places show up here when Sam is ready.").isVisible(), "group sees no count while collecting");
   await shot(page, "organiser-start");
-  await page.getByRole("button", { name: "Start (about a minute)" }).click();
-  await page.getByRole("button", { name: "Save my answers" }).click();
+  await fillAnswers(page);
   await page.getByText("Saved. The group can't see your answers.").waitFor();
   await page.getByText("1 of 2 answered").waitFor();
   ok(true, "organiser sees the answered count");
@@ -118,9 +126,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   const keys = await page.evaluate((g) => localStorage.getItem("defuse.plan." + g), g);
   await page.evaluate((g) => localStorage.removeItem("defuse.plan." + g), g);
   await page.reload();
-  await page.getByRole("button", { name: "Start (about a minute)" }).click();
-  await page.getByRole("button", { name: "Up to $20" }).click();
-  await page.getByRole("button", { name: "Save my answers" }).click();
+  await fillAnswers(page, { 1: ["$25 or less"] });
   await page.getByText("Saved. The group can't see your answers.").waitFor();
   await page.evaluate(([g, k]) => localStorage.setItem("defuse.plan." + g, k), [g, keys]);
   await page.reload();
@@ -159,9 +165,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("button", { name: "Make the link" }).click();
   await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
   const answerAt = async (hourLabel) => {
-    await page.getByRole("button", { name: "Start (about a minute)" }).click();
-    for (const chip of await page.getByRole("button", { name: new RegExp(`, ${hourLabel} to `) }).all()) await chip.click();
-    await page.getByRole("button", { name: "Save my answers" }).click();
+    await fillAnswers(page, { 0: [new RegExp(`, ${hourLabel} to `)] });
     await page.getByText("Your answers are saved").waitFor();
   };
   await answerAt("10:00 AM");

@@ -11,6 +11,7 @@ import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
 import { download, link, shareLink, shareMessage } from "./util";
 import { timeLabel } from "../../src/core/time";
+import { dayRange } from "../../src/core/preview";
 
 export interface PlanProps {
   be: Backend;
@@ -57,7 +58,7 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       <header class="planhead">
         <p class="eyebrow">{view.organiser_name} started a plan</p>
         <h1>{view.title}</h1>
-        <p class="sub">Near UC Berkeley campus · {view.size} people</p>
+        <p class="sub">{dayRange(view.days)} · near campus</p>
       </header>
       {loadError && <Notice tone="warn">{loadError} Showing what we had.</Notice>}
       {isOrganiser && <OrganiserPanel tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
@@ -204,7 +205,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
   if (mode === "intro" || mode === "later") {
     return (
       <section class="card intro" aria-labelledby="intro-h">
-        <h2 id="intro-h" tabIndex={-1}>{p.isOrganiser ? "Now add your own answers" : "Answer privately"}</h2>
+        <h2 id="intro-h" tabIndex={-1}>{p.isOrganiser ? "Now add your own" : view.status === "voting" ? "You haven't added yours. You still can." : "Add your times and anything to plan around"}</h2>
         {two ? (
           <p class="lead">
             {p.isOrganiser
@@ -212,19 +213,14 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
               : `With just two of you, ${org} may be able to guess your answers from which places show up. You can answer anyway, skip anything, or just tell each other.`}
           </p>
         ) : (
-          <p class="lead">{p.isOrganiser ? "Nobody in the group sees what you type." : `Nobody in the group sees what you type, not even ${org}.`}</p>
+          <p class="lead">{p.isOrganiser ? "Your answers stay private from the group." : `The group only sees places that fit everyone. Your answers stay private from the group, including ${org}.`}</p>
         )}
         {view.status === "voting" && (
           <Notice tone="warn">These places are already shown. Your answers only count after {org} updates them, which can happen once at least two people's answers have changed. If something matters, like an allergy, tell the group directly.</Notice>
         )}
-        {!two && (
-          <p>
-            The group only sees places that work for everyone. No names, no numbers.
-            {three && " With only three of you, someone could sometimes guess an answer from which places show up."}
-          </p>
-        )}
+        {three && <p>With only three of you, someone could sometimes guess an answer from which places show up.</p>}
         <div class="row">
-          <button class="btn primary big" onClick={() => setMode("form")}>Start (about a minute)</button>
+          <button class="btn primary big" onClick={() => setMode("form")}>Add mine (about a minute)</button>
           {mode === "intro" && !p.isOrganiser && <button class="btn quiet" onClick={() => setMode("later")}>Not now</button>}
         </div>
         {mode === "later" && <p class="small">No problem. This link keeps working until the plan ends.</p>}
@@ -235,8 +231,8 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
 
   return (
     <section class="card" aria-labelledby="form-h">
-      <h2 id="form-h" tabIndex={-1}>Your answers</h2>
-      <p class="small">Nobody in the group sees this. Every part is optional.</p>
+      <h2 id="form-h" tabIndex={-1} class="sr-only">Your answers</h2>
+      <p class="small">The group doesn't see this. Every part is optional.</p>
       {error && <Notice tone="warn">{error}</Notice>}
       <MemberForm view={view} initial={entry} saving={saving} smallGroup={view.size <= 3} onSave={save} onCancel={entry ? () => setMode("saved") : () => setMode("intro")} />
     </section>
