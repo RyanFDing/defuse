@@ -126,7 +126,7 @@ describe("backend isolation", () => {
     const { t, g, o } = await setup();
     const { MAX_ENTRIES_PER_PLAN } = await import("../src/core/service");
     for (let i = 3; i < MAX_ENTRIES_PER_PLAN; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} });
-    await expect(t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/can't take more answers/);
+    await expect(t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/plan is full/);
     await t.mutation(api.deletePlan, { organiserKey: o });
     expect(await t.run(async (ctx) => (await ctx.db.query("entries").collect()).length)).toBe(0);
   });

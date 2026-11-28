@@ -73,10 +73,9 @@ export function validateSettings(raw: unknown, now?: number): PlanSettings {
   const session_hours = Number(r.session_hours);
   if (![from_hour, to_hour, session_hours].every(Number.isInteger) || from_hour < 6 || to_hour > 24 || to_hour - from_hour < session_hours || session_hours < 1 || session_hours > 3)
     throw new UserError("Check the times.");
-  for (const [text, field] of [[title, "the plan's name"], [organiser_name, "your first name"]] as const) {
-    const r = leakCheck(text, { terms: [], budgets: [], names: [], excludedPlaces: [], shownPlaces: [] });
-    if (!r.pass) throw new UserError(`Defuse keeps food, money and other limits private, so ${field} can't mention them. Try a name like "CS 61B study session".`);
-  }
+  const limitWords = (text: string) => !leakCheck(text, { terms: [], budgets: [], names: [], excludedPlaces: [], shownPlaces: [] }).pass;
+  if (limitWords(title)) throw new UserError(`Defuse keeps food, money and other limits private, so the plan's name can't include them. Try a name like "CS 61B study session".`);
+  if (limitWords(organiser_name)) throw new UserError(`Defuse keeps food, money and other limits private, so please leave them out of your name. Just your first name is fine, like "Sam".`);
   return { title, organiser_name, size, days: [...new Set(days)].sort(), from_hour, to_hour, session_hours };
 }
 
@@ -91,7 +90,7 @@ export function validateCustomVenue(raw: unknown, id: string): Venue {
   const foodWord = Object.values(FAMILIES).flat().some((w) => !/^\p{Extended_Pictographic}/u.test(w) && wordRe(w).test(address));
   if (foodWord || !leakCheck(address, { terms: [], budgets: [], names: [], excludedPlaces: [], shownPlaces: [] }).pass) throw new UserError("Leave food and price words out of the address.");
   const price = r.typical_usd === null || r.typical_usd === undefined || r.typical_usd === "" ? null : Number(r.typical_usd);
-  if (price !== null && (!Number.isFinite(price) || price < 0 || price > 200)) throw new UserError("Check the price: a number like 12, from 0 to 200.");
+  if (price !== null && (!Number.isFinite(price) || price < 0 || price > 200)) throw new UserError("Check the price: a number of dollars like 12, from 0 to 200.");
   const serves = Array.isArray(r.serves) ? r.serves.map((s) => clean(String(s)).toLowerCase().replace(/\s+/g, " ").trim().slice(0, 30)).filter(Boolean).slice(0, 10) : [];
   const free = price === 0;
   return {

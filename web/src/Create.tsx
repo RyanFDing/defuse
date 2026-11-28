@@ -107,7 +107,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
       {slow && <Notice tone="warn">Still making the link. The connection may be slow. Keep this page open; it keeps trying.</Notice>}
 
       <div class="actionbar">
-        <span class="summary" aria-live="polite">{days.length === 0 ? "Pick at least one day" : summary}</span>
+        <span class="summary" aria-live="polite">{days.length === 0 ? "Pick a day to make the link" : summary}</span>
         <button class="btn primary" disabled={busy || days.length === 0}>{busy ? "Making the link…" : "Make the link"}</button>
       </div>
       <p class="small center">Free. No account. Gone 7 days after it's made.</p>

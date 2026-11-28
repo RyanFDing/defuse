@@ -128,7 +128,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByLabel("What's it for?").fill("Cheap eats");
   await page.getByLabel("Your first name").fill("Sam");
   await page.getByRole("button", { name: "Make the link" }).click();
-  await page.getByText("can't mention them").waitFor();
+  await page.getByText("name can't include them").waitFor();
   ok(true, "plan name with a limit word is refused");
   await page.getByLabel("What's it for?").fill("Stats 20 review");
   await page.getByRole("button", { name: "Fewer" }).click();
@@ -158,9 +158,9 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.reload();
   await page.getByText("2 of 2 answered").waitFor();
   await page.getByRole("button", { name: "Show places to the group" }).click();
-  await page.getByText("Everyone has answered. With only 2 of you").waitFor();
+  await page.getByText("Everyone has answered. In a group of 2").waitFor();
   ok(true, "few-answers warning before showing");
-  await page.getByRole("button", { name: "Show anyway" }).click();
+  await page.getByRole("button", { name: "Show the places" }).click();
   await page.getByText("Places that work for everyone").waitFor();
   await page.getByRole("button", { name: "Vote" }).first().click();
   await page.getByText("1 vote", { exact: true }).waitFor();
@@ -203,7 +203,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.evaluate(([g, k]) => localStorage.setItem("defuse.plan." + g, k), [g, keys]);
   await page.reload();
   await page.getByRole("button", { name: "Show places to the group" }).click();
-  await page.getByRole("button", { name: "Show anyway" }).click();
+  await page.getByRole("button", { name: /^Show (anyway|the places)$/ }).click();
   await page.getByText("Pick a time in the chat.").first().waitFor();
   ok(true, "no shared time: places shown with 'Pick a time in the chat.'");
   await page.getByRole("button", { name: /^Lock .+ as the plan$/ }).first().click();

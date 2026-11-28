@@ -225,7 +225,7 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   if (memberHash === p.organiserHash || memberHash === p.groupHash) throw new UserError("bad key");
   const existing = await s.entryByMember(memberHash);
   if (existing && existing.planId !== p._id) throw new UserError("bad key");
-  if (!existing && (await s.entriesOf(p._id)).length >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan can't take more answers.");
+  if (!existing && (await s.entriesOf(p._id)).length >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan is full, so your answers were not saved. Ask whoever started it to make a new plan.");
   // Vote-only stays only while the row stays empty and was vote-only from the start, so a real answer is always counted.
   const voteOnly = !!a.voteOnly && isEmpty(entry) && (!existing || !!existing.voteOnly);
   if (existing) await s.patchEntry(existing._id, { entry, updatedAt: s.now(), voteOnly });
@@ -325,7 +325,7 @@ export async function addPlace(s: Store, a: { organiserKey: string; place: unkno
   // A random id, so option ids don't tell the group how many places were added (SECURITY-REVIEW m6).
   const venue = validateCustomVenue(a.place, `custom-${Math.random().toString(36).slice(2, 10)}`);
   const same = (n: string) => n.toLowerCase().replace(/\s+/g, " ").trim();
-  if (p.customVenues.some((v) => same(v.name) === same(venue.name))) throw new UserError("You've already added a place with that name.");
+  if (p.customVenues.some((v) => same(v.name) === same(venue.name))) throw new UserError("That place is already on your list.");
   await s.patchPlan(p._id, { customVenues: [...p.customVenues, venue] });
   return { message: "Added. Places are checked when you show options." };
 }
@@ -333,7 +333,7 @@ export async function addPlace(s: Store, a: { organiserKey: string; place: unkno
 export async function lockPlan(s: Store, a: { organiserKey: string; optionId: string }): Promise<void> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") throw new UserError("The plan is already locked.");
-  if (planIsOver(p.settings.days, s.now())) throw new UserError("This plan's days have passed. Start a new one.");
+  if (planIsOver(p.settings.days, s.now())) throw new UserError("This plan's days have passed, so nothing can be locked now. Start a new plan with new days.");
   if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new UserError("Pick one of the places on the list.");
   // Majority is frozen at the lock, so a later deletion can't flip it (SECURITY-REVIEW-3 m2).
   // Only votes from people who answered count toward "Most votes", so vote-only throwaways can't claim it (SECURITY-REVIEW-4 m1).

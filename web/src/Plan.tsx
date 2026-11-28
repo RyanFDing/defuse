@@ -62,14 +62,14 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
         <p class="sub">{dayRange(view.days)} · near campus</p>
       </header>
       {loadError && <Notice tone="warn">{loadError} Showing what we had.</Notice>}
-      {isOrganiser && <OrganiserPanel tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
       {over && view.status !== "final" && (
         <section class="card">
           <h2>This plan's days have passed</h2>
-          <p>Nothing was locked in. Start a new plan with new days.</p>
-          <a class="btn primary" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Plan the next one</a>
+          <p>No place was locked in. You can start a new plan with new days. Answers to this one delete themselves 7 days after it was made.</p>
+          <a class="btn primary" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Start a new plan</a>
         </section>
       )}
+      {isOrganiser && <OrganiserPanel over={over && view.status !== "final"} tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
       {view.status === "final" && RESULTS}
       {over ? null : showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
       {view.status !== "final" && !over && RESULTS}
@@ -270,7 +270,7 @@ const blank = (e: Entry) => e.slots === null && e.budget === null && e.avoid.len
 
 // ---------------- organiser ----------------
 
-function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organiserKey: string; memberKey?: string; view: GroupView; sample: boolean; onDeleted: () => void }) {
+function OrganiserPanel(p: { over?: boolean; tick: number; be: Backend; groupKey: string; organiserKey: string; memberKey?: string; view: GroupView; sample: boolean; onDeleted: () => void }) {
   const { be, view } = p;
   const [ov, setOv] = useState<OrganiserView | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -318,6 +318,26 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
   };
 
   const nudge = `Still need a few answers for ${view.title}. Takes about a minute: ${groupLink}`;
+  if (p.over) {
+    // Past plan: nothing to show, vote on or lock; deleting stays (PSYCH-RELAY-1100-2 M1).
+    return (
+      <section class="card organiser" aria-labelledby="org-h">
+        <h2 id="org-h">You're the organiser</h2>
+        {!confirmDelete ? (
+          <button class="btn quiet danger-text" onClick={() => setConfirmDelete(true)}>Delete this plan now</button>
+        ) : (
+          <div class="confirm">
+            <p>Delete the plan and everyone's answers now? This can't be undone.</p>
+            <div class="row">
+              <button class="btn danger" disabled={busy} onClick={del}>Delete everything</button>
+              <button class="btn quiet" onClick={() => setConfirmDelete(false)}>Keep it</button>
+            </div>
+          </div>
+        )}
+        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      </section>
+    );
+  }
   return (
     <section class="card organiser" aria-labelledby="org-h">
       <h2 id="org-h">You're the organiser</h2>
@@ -372,18 +392,18 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
       {confirmFew !== null && (
         <div class="confirm" role="alertdialog" aria-label="Few answers">
           {confirmFew >= view.size ? (
-            <p>Everyone has answered. With only {confirmFew} of you, the places on the page can hint at what people said. Show them anyway?</p>
+            <p>Everyone has answered. In a group of {confirmFew}, the places on the page could let you guess what a friend left out, like a food limit or a tight budget. Show the places?</p>
           ) : (
             <p>Only {confirmFew} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway.{view.size > 3 && " The people who answered were told the group has " + view.size + " people, so they weren't warned it would be this small."}</p>
           )}
           <div class="row">
-            <button class="btn" disabled={busy} onClick={() => show(true)}>Show anyway</button>
-            <button class="btn quiet" onClick={() => setConfirmFew(null)}>Wait</button>
+            <button class="btn" disabled={busy} onClick={() => show(true)}>{confirmFew >= view.size ? "Show the places" : "Show anyway"}</button>
+            <button class="btn quiet" onClick={() => setConfirmFew(null)}>{confirmFew >= view.size ? "Not yet" : "Wait"}</button>
           </div>
         </div>
       )}
       {view.status === "voting" && view.empty && <Notice>Nothing on our list fits everyone. You can add a place you know, or pick a place in the chat.</Notice>}
-      {view.status === "voting" && !view.empty && !view.window_label && <p class="small">No time fits everyone's free hours, so the group is asked to pick one in the chat.</p>}
+      {view.status === "voting" && !view.empty && !view.window_label && <p class="small">No time works for the whole group, so the page will ask people to pick one in the chat.</p>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       {view.status !== "final" && <AddPlace be={be} organiserKey={p.organiserKey} left={ov.custom_places_left} />}

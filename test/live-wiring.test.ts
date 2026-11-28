@@ -42,6 +42,6 @@ describe("browser → Convex wiring", () => {
     const t = convexTest(schema, modules);
     const be = wrapClient({ query: (r, a) => (t.query as any)(r, a), mutation: (r, a) => (t.mutation as any)(r, a), onUpdate: () => () => {} }, anyApi);
     const err = await be.createPlan({ groupKey: newKey(), organiserKey: newKey(), settings: { title: "Cheap eats", organiser_name: "Sam", size: 3, days: ["2026-12-03"], from_hour: 10, to_hour: 22, session_hours: 2 } }).catch((e) => e);
-    expect(errorText(err)).toMatch(/can't mention them/);
+    expect(errorText(err)).toMatch(/name can't include them/);
   });
 });

@@ -58,7 +58,7 @@ export function Spinner(p: { label?: string }) {
         <span class="dot" aria-hidden="true" /> {p.label ?? "Loading…"}
       </p>
       {slow && <p class="small center" role="status">Still loading. The connection may be slow. This page keeps trying.</p>}
-      {stuck && <p class="row center"><button class="btn" onClick={() => location.reload()}>Try again</button></p>}
+      {stuck && <p class="row center"><button class="btn" onClick={() => location.reload()}>Reload the page</button></p>}
     </>
   );
 }
