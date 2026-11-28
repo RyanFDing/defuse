@@ -93,6 +93,7 @@ async function sampleBackend(): Promise<Backend> {
     }
   };
   const s = memoryStore(t, save);
+  sampleStore = s;
   await svc.purgeExpired(s);
   await seedSample(s);
   const changed = <T,>(p: Promise<T>) => p.finally(() => listeners.forEach((l) => l()));
@@ -125,6 +126,13 @@ export function resetSample() {
   } catch {
     /* nothing stored */
   }
+}
+
+let sampleStore: import("../../src/core/service").Store | null = null;
+/** The in-browser store behind sample mode; the group-chat simulator plans into it so its links open real plan pages here. */
+export async function sampleStoreOnce() {
+  await sampleBackendOnce();
+  return sampleStore!;
 }
 
 let current: Promise<Backend> | null = null;

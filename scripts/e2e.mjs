@@ -146,6 +146,35 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await ctx.close();
 }
 
+// 4b. Group-chat simulator: the scripted conversation runs the real agent
+{
+  const { ctx, page } = await newPage();
+  await page.goto(base + "#/sim");
+  await page.getByText("Simulator. This runs the real Defuse agent").waitFor();
+  await page.getByRole("button", { name: "Play the sample conversation" }).click();
+  await page.getByRole("button", { name: "Play the sample conversation" }).waitFor();
+  await page.waitForFunction(() => !document.querySelector(".sim button.primary")?.textContent?.includes("Playing"), null, { timeout: 60000 });
+  await page.getByRole("tab", { name: "Group chat" }).click();
+  const group = (await page.locator(".phone.active .bubble").allTextContents()).join("\n");
+  ok(/Hi, I'm Defuse, a bot\./.test(group), "sim: group intro");
+  ok(/1\) /.test(group), "sim: places posted in the group");
+  ok(/Options updated\./.test(group), "sim: late private changes reach the group as 'Options updated.'");
+  ok(/Plan: /.test(group), "sim: plan posted after the votes");
+  ok(!/peanut|\bnuts?\b|vegetarian|dairy|\$10|\$15|\$20|walk more/i.test(group.replace(/within walking distance/g, "")), "sim: nothing private in the group thread");
+  await noHScroll(page, "sim");
+  await shot(page, "sim-group");
+  await page.getByRole("tab", { name: "Blake ↔ Defuse" }).click();
+  const blake = (await page.locator(".phone.active .bubble").allTextContents()).join("\n");
+  ok(/Hi Blake, it's Defuse, a bot/.test(blake) && /peanut/.test(blake), "sim: Blake's private thread shows only Blake's answers");
+  await shot(page, "sim-private");
+  await page.getByRole("tab", { name: "Group chat" }).click();
+  const link = page.locator(".phone.active .linkcard").first();
+  await link.click();
+  await page.getByText("The plan", { exact: true }).waitFor();
+  ok(true, "sim: the plan link opens the real plan page");
+  await ctx.close();
+}
+
 // 5. Desktop width and a broken link
 {
   const { ctx, page } = await newPage({ width: 1280, height: 800 });

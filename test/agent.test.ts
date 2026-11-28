@@ -317,3 +317,17 @@ describe("how it texts (IMESSAGE.md I5)", () => {
     expect(texts(h.sent.slice(mark))).toEqual([expect.stringMatching(/^Got it: up to \$15\./), expect.stringMatching(/^Anything you can't or won't eat\?/)]);
   });
 });
+
+describe("the plain reader", () => {
+  it("reads common phrasings", async () => {
+    const { parseLimits } = await import("../src/agent/parse");
+    const plan = { days: ["2026-12-03"], from_hour: 10, to_hour: 22, session_hours: 2 };
+    expect(parseLimits("also I can't walk more than 5 min this week", plan).entry.walk_min).toBe(5);
+    expect(parseLimits("10 minute walk max", plan).entry.walk_min).toBe(10);
+    expect(parseLimits("wait, actually no dairy for me", plan).entry.avoid).toEqual(["dairy"]);
+    expect(parseLimits("honestly like $12", plan).entry.budget).toBe(10);
+    expect(parseLimits("free 6-9", plan).entry.slots).toEqual({ "2026-12-03": [18, 19, 20] });
+    expect(parseLimits("allergic to peanuts and tree nuts", plan).entry.avoid?.sort()).toEqual(["peanut", "tree nut"]);
+    expect(parseLimits("I'm vegan", plan).entry.diet).toEqual(["vegan"]);
+  });
+});

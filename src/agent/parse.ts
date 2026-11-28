@@ -116,7 +116,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); found.push("no " + [...avoid].join(", ")); }
 
   // Walking.
-  const walk = /(\d+)\s?(?:min(?:ute)?s?)\s?(?:walk|away|max)|walk(?:ing)?\s(?:up to\s|max\s)?(\d+)\s?min/.exec(t);
+  const walk = /(\d+)\s?(?:min(?:ute)?s?)\s?(?:walk|away|max)|walk\w*\D{0,20}?(\d+)\s?min/.exec(t);
   if (walk) {
     const n = Number(walk[1] ?? walk[2]);
     const opts: Exclude<Walk, null>[] = [5, 10, 15, 25];

@@ -8,13 +8,14 @@ import { ClaimLink } from "./ClaimLink";
 import { Landing } from "./Landing";
 import { PlanPage } from "./Plan";
 import { SamplePage } from "./Sample";
+import { SimPage } from "./Sim";
 import { Spinner } from "./ui";
 import "./styles.css";
 
 type Route =
   | { name: "home" } | { name: "new"; params: URLSearchParams } | { name: "plan"; groupKey: string }
   | { name: "claim"; kind: "me" | "o"; groupKey: string; key: string; memberKey?: string }
-  | { name: "sample" } | { name: "about" } | { name: "bad" };
+  | { name: "sample" } | { name: "sim" } | { name: "about" } | { name: "bad" };
 
 /** Private links (#/me/…, #/o/…) are taken out of the address bar at once, then checked before this phone keeps their keys (SECURITY-REVIEW B1). */
 function parse(): Route {
@@ -24,6 +25,7 @@ function parse(): Route {
   if (parts.length === 0) return { name: "home" };
   if (parts[0] === "new") return { name: "new", params: new URLSearchParams(query) };
   if (parts[0] === "sample") return { name: "sample" };
+  if (parts[0] === "sim") return { name: "sim" };
   if (parts[0] === "about") return { name: "about" };
   if (parts[0] === "g" && KEY_RE.test(parts[1] ?? "")) return { name: "plan", groupKey: parts[1] };
   if ((parts[0] === "me" || parts[0] === "o") && parts[1]) {
@@ -53,7 +55,7 @@ function App() {
         <a class="brand" href="#/">defuse<span>.</span></a>
         <a href="#/about">Privacy</a>
       </nav>
-      {!CONVEX_URL && route.name !== "sample" && route.name !== "plan" && (
+      {!CONVEX_URL && route.name !== "sample" && route.name !== "sim" && route.name !== "plan" && (
         <div class="banner" role="note">
           Sample mode. This copy has no server yet, so a plan you start here lives only in this browser and can't be opened on another phone. <a href="#/sample">See the sample run</a>
         </div>
@@ -67,6 +69,7 @@ function App() {
         {route.name === "home" && <Landing />}
         {route.name === "about" && <About />}
         {route.name === "sample" && <SamplePage />}
+        {route.name === "sim" && <SimPage />}
         {route.name === "bad" && (
           <section class="card">
             <h1>That link doesn't look complete</h1>
