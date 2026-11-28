@@ -80,6 +80,11 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
     if (!p.memberKey) return;
     be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e) setMode("saved"); }, (e) => setError(errorText(e)));
   }, [be, p.memberKey]);
+  const [counted, setCounted] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!p.memberKey) return;
+    be.myStatus(p.memberKey).then((r) => setCounted(r ? r.counted : null), () => setCounted(null));
+  }, [be, p.memberKey, view.round, mode]);
 
   // Move focus to the new section's heading when the mode changes (start, save, edit, cancel, delete), not on first load.
   const firstMode = useRef(true);
@@ -144,6 +149,9 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
         {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
         {justSaved === "voting" && <Notice tone="warn">Saved. The places on the page may not include your answers yet. If it matters, tell the group directly.</Notice>}
         <p class="small">Only you can see or change them, from this phone or your private link.</p>
+        {view.status === "voting" && !justSaved && counted !== null && (
+          <p class="small">{counted ? "The places on the page include your answers." : `The places on the page don't include your latest answers yet. ${org} can update them once at least two people's answers have changed.`}</p>
+        )}
         {view.status !== "final" && (
           <div class="row">
             <button class="btn" onClick={() => { setMode("form"); setJustSaved(""); }}>Edit</button>

@@ -25,6 +25,7 @@ export const createPlan = mutation({
 });
 export const groupView = query({ args: { groupKey: key }, handler: (ctx, a) => run(() => svc.groupView(convexStore(ctx.db), a)) });
 export const organiserView = query({ args: { organiserKey: key }, handler: (ctx, a) => run(() => svc.organiserView(convexStore(ctx.db), a)) });
+export const myStatus = query({ args: { memberKey: key }, handler: (ctx, a) => run(() => svc.myStatus(convexStore(ctx.db), a)) });
 export const myEntry = query({ args: { memberKey: key }, handler: (ctx, a) => run(() => svc.myEntry(convexStore(ctx.db), a)) });
 export const saveEntry = mutation({
   args: { groupKey: key, memberKey: key, entry: v.any() },

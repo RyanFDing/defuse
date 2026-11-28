@@ -163,6 +163,15 @@ export async function myEntry(s: Store, a: { memberKey: string }): Promise<Entry
   return row.entry;
 }
 
+/** Whether the places on the page include this person's latest answers. About their own entry only. */
+export async function myStatus(s: Store, a: { memberKey: string }): Promise<{ counted: boolean } | null> {
+  const row = await s.entryByMember(await hashKey(a.memberKey));
+  if (!row) return null;
+  const p = await s.getPlan(row.planId);
+  if (!p || p.expiresAt <= s.now()) return null;
+  return { counted: !!p.published && row.updatedAt <= p.publishedAt };
+}
+
 export async function saveEntry(s: Store, a: { groupKey: string; memberKey: string; entry: unknown }): Promise<{ status: PlanRow["status"] }> {
   const p = await livePlan(s, await s.planByGroup(await hashKey(a.groupKey)));
   if (p.status === "final") throw new UserError(`${p.settings.organiser_name} has locked the plan.`);

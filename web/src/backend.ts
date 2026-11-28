@@ -13,6 +13,7 @@ export interface Backend {
   watchGroup(groupKey: string, cb: (v: GroupView | null) => void, onError: (e: Error) => void): () => void;
   organiserView(organiserKey: string): Promise<OrganiserView | null>;
   myEntry(memberKey: string): Promise<Entry | null>;
+  myStatus(memberKey: string): Promise<{ counted: boolean } | null>;
   saveEntry(a: { groupKey: string; memberKey: string; entry: unknown }): Promise<{ status: string }>;
   deleteEntry(memberKey: string): Promise<void>;
   vote(a: { groupKey: string; memberKey: string; optionId: string }): Promise<void>;
@@ -58,6 +59,7 @@ export function wrapClient(client: ClientLike, anyApi: any): Backend {
     },
     organiserView: (organiserKey) => client.query(api.organiserView, { organiserKey }),
     myEntry: (memberKey) => client.query(api.myEntry, { memberKey }),
+    myStatus: (memberKey) => client.query(api.myStatus, { memberKey }),
     saveEntry: (a) => client.mutation(api.saveEntry, a),
     deleteEntry: (memberKey) => client.mutation(api.deleteEntry, { memberKey }),
     vote: (a) => client.mutation(api.vote, a),
@@ -110,6 +112,7 @@ async function sampleBackend(): Promise<Backend> {
     },
     organiserView: (organiserKey) => slow(() => svc.organiserView(s, { organiserKey })),
     myEntry: (memberKey) => slow(() => svc.myEntry(s, { memberKey })),
+    myStatus: (memberKey) => svc.myStatus(s, { memberKey }),
     saveEntry: (a) => changed(slow(() => svc.saveEntry(s, a))),
     deleteEntry: (memberKey) => changed(slow(() => svc.deleteEntry(s, { memberKey }))),
     vote: (a) => changed(slow(() => svc.vote(s, a))),

@@ -97,6 +97,7 @@ describe("the flow", () => {
     expect(view.votes[first]).toBe(2);
     await expect(t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: first })).rejects.toThrow(/Answer first/);
 
+    expect(await t.query(api.myStatus, { memberKey: people[0] })).toEqual({ counted: true });
     // A late answer changes nothing until the organiser updates, and one change alone can't be shown (it would point at one person).
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: { budget: 0 } });
     expect((await t.query(api.groupView, { groupKey: g })).options).toEqual(view.options);
@@ -104,6 +105,7 @@ describe("the flow", () => {
     expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: false, needMore: 1 });
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 20, avoid: ["sushi"] } });
     expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true);
+    expect(await t.query(api.myStatus, { memberKey: people[3] })).toEqual({ counted: false });
     expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true });
     view = await t.query(api.groupView, { groupKey: g });
     expect(view.round).toBe(2);
