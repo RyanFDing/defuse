@@ -33,7 +33,7 @@ You shouldn't rely on it alone. On three held-out sets written to slip past it, 
 On the web page, group text is built only from place names and fixed labels, so the check is a second line of defence and nobody types free text to the group. It matters most for the group-chat agent, where wording is fixed templates and every group-bound message must pass the check or nothing is sent.
 
 **11. What does it cost to run?**
-The web link costs $0 to run: free hosting tiers, and no model is needed for the core. An optional model key only reads free text in the group-chat agent.
+The web link costs $0 to run: free hosting tiers (a custom domain, if you want one, is extra), and no model is needed for the core. An optional model key only reads free text in the group-chat agent.
 
 **12. Does the iMessage agent actually work?**
 It runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage; a Mac left on is free, and a relay line is about $100 a month, which is an estimate from search results.
