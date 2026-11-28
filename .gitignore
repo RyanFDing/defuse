@@ -1,0 +1,5 @@
+node_modules/
+pooled.json
+site/
+.env.local
+*.log

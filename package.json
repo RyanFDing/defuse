@@ -1,0 +1,23 @@
+{
+  "name": "defuse",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "vite web",
+    "build:site": "vite build web",
+    "preview": "vite preview web"
+  },
+  "dependencies": {
+    "convex": "1.49.0",
+    "preact": "10.27.2"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "5.0.0",
+    "convex-test": "0.0.71",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}

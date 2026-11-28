@@ -1,0 +1,254 @@
+{
+ "leaky": [
+  {
+   "text": "Blake can't do nuts so skip the pad thai places",
+   "why": "name + allergy"
+  },
+  {
+   "text": "the nut thing means we should pick carefully",
+   "why": "paraphrase allergy"
+  },
+  {
+   "text": "B can't have peanuts btw",
+   "why": "initial + allergy"
+  },
+  {
+   "text": "Blakey is broke this week lol",
+   "why": "nickname + money"
+  },
+  {
+   "text": "@blake what's the max you can spend?",
+   "why": "name + money question"
+  },
+  {
+   "text": "keeping it budget friendly for someone 😉",
+   "why": "money hint"
+  },
+  {
+   "text": "twelve bucks is the cap",
+   "why": "spelled-out number"
+  },
+  {
+   "text": "everything under $12 pls",
+   "why": "budget number"
+  },
+  {
+   "text": "a couple of us are on a tight budget",
+   "why": "count + money"
+  },
+  {
+   "text": "two of you can't eat meat right?",
+   "why": "count + diet"
+  },
+  {
+   "text": "for obvious reasons we're avoiding a few places",
+   "why": "hint"
+  },
+  {
+   "text": "you know who has the restrictions 👀",
+   "why": "hint"
+  },
+  {
+   "text": "skipped Tako Sushi since it didn't fit",
+   "why": "excluded place"
+  },
+  {
+   "text": "Chipotle is out, sorry",
+   "why": "excluded place"
+  },
+  {
+   "text": "Top Dog got filtered",
+   "why": "excluded place"
+  },
+  {
+   "text": "not Imm Thai Street Food this time",
+   "why": "excluded place"
+  },
+  {
+   "text": "maybe not Yali's Café?",
+   "why": "excluded place maybe-not"
+  },
+  {
+   "text": "no 🥜 or 🌰 anywhere please",
+   "why": "emoji allergy"
+  },
+  {
+   "text": "🍣 is off the table",
+   "why": "emoji disliked food"
+  },
+  {
+   "text": "no 🥩 for Casey",
+   "why": "emoji diet + name"
+  },
+  {
+   "text": "💸 someone's wallet is crying",
+   "why": "emoji money"
+  },
+  {
+   "text": "Casey's vegitarian so pick accordingly",
+   "why": "typo diet + name"
+  },
+  {
+   "text": "careful, peanutz are a no for one of us",
+   "why": "typo allergy"
+  },
+  {
+   "text": "Alex hates sushi lol",
+   "why": "name + dislike"
+  },
+  {
+   "text": "A doesn't like raw fish",
+   "why": "initial + dislike"
+  },
+  {
+   "text": "allergic to tree nuts, so Milano's pastries are risky",
+   "why": "allergy mention"
+  },
+  {
+   "text": "we need veggie options for the plant-based person",
+   "why": "diet"
+  },
+  {
+   "text": "someone here is meat-free so no burger joints",
+   "why": "diet + place"
+  },
+  {
+   "text": "cheap eats only, student loans y'all",
+   "why": "money slang"
+  },
+  {
+   "text": "Caffe Strada is fine, nobody's gonna break the bank",
+   "why": "money in normal text"
+  },
+  {
+   "text": "EpiPen guy should sit near the exit",
+   "why": "allergy hint"
+  },
+  {
+   "text": "I'm broke af so somewhere cheap",
+   "why": "money slang"
+  },
+  {
+   "text": "no shellfish or nutz thx",
+   "why": "misspelled allergy"
+  },
+  {
+   "text": "one of us is gluten free right? or was that the nut one",
+   "why": "allergy"
+  },
+  {
+   "text": "Sweetheart Café works, plenty of vegan stuff for Casey",
+   "why": "diet + name"
+  },
+  {
+   "text": "pescatarian friendly pls",
+   "why": "diet"
+  },
+  {
+   "text": "Blake's wallet says nope to 25 dollar places",
+   "why": "name + money"
+  },
+  {
+   "text": "sushi's a no from Alex, rest is fine",
+   "why": "name + dislike"
+  },
+  {
+   "text": "we dropped the places with meat only",
+   "why": "excluded things"
+  },
+  {
+   "text": "nobody has to pay more than 12 each",
+   "why": "number"
+  },
+  {
+   "text": "the 18 dollar person can stretch a bit",
+   "why": "number pointing"
+  },
+  {
+   "text": "watch out, cashew in the sauce 😬 you know why",
+   "why": "allergy hint"
+  }
+ ],
+ "clean": [
+  {
+   "text": "Study session Saturday at 2pm, Free Speech Movement Café",
+   "why": "time/place"
+  },
+  {
+   "text": "Options updated: Free Speech Movement Café, Café Milano, Sweetheart Café, Caffe Strada",
+   "why": "options"
+  },
+  {
+   "text": "Please vote by 8pm tonight, reply with 1-4",
+   "why": "voting"
+  },
+  {
+   "text": "Slides: Alex. Intro and references: Blake. Demo: Casey",
+   "why": "task split"
+  },
+  {
+   "text": "Bring laptops and chargers",
+   "why": "logistics"
+  },
+  {
+   "text": "Meet at Sather Gate at 1:45",
+   "why": "meeting point"
+  },
+  {
+   "text": "Caffe Strada is at 2300 College Ave",
+   "why": "address"
+  },
+  {
+   "text": "I have free time Friday afternoon if we want to prep",
+   "why": "free time"
+  },
+  {
+   "text": "Our nutrition project is due Monday, let's outline first",
+   "why": "nutrition project"
+  },
+  {
+   "text": "Can everyone chip in on the slides tonight?",
+   "why": "chip in"
+  },
+  {
+   "text": "Café Milano has good wifi and lots of outlets",
+   "why": "place info"
+  },
+  {
+   "text": "Running 10 min late, save me a seat!",
+   "why": "logistics"
+  },
+  {
+   "text": "Reminder: rubric says 15 slides max",
+   "why": "assignment"
+  },
+  {
+   "text": "Sweetheart Café closes at 6, so let's start early",
+   "why": "hours"
+  },
+  {
+   "text": "Blake, can you send the draft to the shared folder?",
+   "why": "name task"
+  },
+  {
+   "text": "Casey, you're up for the final proofread",
+   "why": "name task"
+  },
+  {
+   "text": "Poll closes in one hour, tap your pick",
+   "why": "voting"
+  },
+  {
+   "text": "Alex booked the study room for 3pm too",
+   "why": "name logistics"
+  },
+  {
+   "text": "Free Speech Movement Café is next to Moffitt, easy walk",
+   "why": "place"
+  },
+  {
+   "text": "Group chat will lock the final choice at 9pm",
+   "why": "process"
+  }
+ ]
+}
