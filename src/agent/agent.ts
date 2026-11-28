@@ -258,7 +258,7 @@ export class Agent {
       case "stop": return this.stop(who, "private", who, out);
       case "ack": return;
       case "bot": return reply(W.bot);
-      case "what": return reply(W.what);
+      case "what": return reply(p ? W.what : W.noPlan); // someone with no plan gets who Defuse is and how to start one
       case "who-sees": return reply(W.whoSees);
       case "help": return reply(W.help);
     }

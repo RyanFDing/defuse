@@ -161,5 +161,5 @@ These fit the answers I have. Check menus for allergies. $ means under $12 each,
 - **to Alex:** I can't use that as the plan's name, because the whole chat sees it. Try "defuse plan study session Thursday".
 
 ### 42. zz → Defuse privately: "hi who is this"
-- **to zz:** I'm Defuse, a bot that plans this meetup. Each person tells me privately what to plan around; the group only sees places that work for everyone.
+- **to zz:** I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say "defuse plan dinner Thursday".
 
