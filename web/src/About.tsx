@@ -18,6 +18,7 @@ export function About() {
       <ul>
         <li><strong>Small groups.</strong> With two people, the places that show up can tell the other person about your answers. With three, someone can sometimes guess. Defuse tells you before you answer.</li>
         <li><strong>Late answers.</strong> If the places change after one person answers late, the group may guess it was them. Places only change when the organiser taps "Update places", never the moment someone saves.</li>
+        <li><strong>Places the organiser adds.</strong> A place the organiser adds by hand only shows up if it works for everyone. An organiser who adds several could learn a little about the group's limits from which ones appear. Defuse allows five per plan and gives the same reply either way.</li>
         <li><strong>What you don't tell it.</strong> Defuse can only filter what you tell it, and venue menus change. For a serious allergy, also tell the group or the place.</li>
         <li><strong>Your phone.</strong> Your private link is saved on this phone so you can come back. On a shared computer, delete your answers or clear the site's data when you're done.</li>
       </ul>
