@@ -94,7 +94,8 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
 
   useEffect(() => {
     if (!p.memberKey) return;
-    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !hasDraft(draftKey)) setMode("saved"); }, (e) => setError(errorText(e)));
+    // A blank entry (only voted) keeps the intro card, so the page doesn't jump under a second tap (QA-PASS-2 m2).
+    be.myEntry(p.memberKey).then((e) => { setEntry(e); if (e && !blank(e) && !hasDraft(draftKey)) setMode("saved"); }, (e) => setError(errorText(e)));
   }, [be, p.memberKey]);
   const [counted, setCounted] = useState<boolean | null>(null);
   useEffect(() => {
