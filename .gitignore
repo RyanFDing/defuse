@@ -3,3 +3,4 @@ pooled.json
 site/
 .env.local
 *.log
+__pycache__/

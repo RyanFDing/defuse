@@ -33,7 +33,7 @@ export function SamplePage() {
   return (
     <div class="sample">
       <div class="banner strong" role="note">
-        Sample run with a fictional group. Alex, Blake and Casey are made up, and so are their answers. Prices and walk times are estimates.
+        Sample run with a fictional group. Alex, Blake, Casey and Drew are made up, and so are their answers. Prices and walk times are estimates.
       </div>
       <div class="tabs" role="tablist" aria-label="Whose screen">
         {tabs.map(([t, label]) => (
@@ -48,18 +48,21 @@ export function SamplePage() {
         </div>
       )}
       {tab === "group" && (
-        <div class="card private">
-          <p class="eyebrow">Everyone in the group sees this</p>
-          <p class="small">No names next to answers, no budgets, nothing about what was left out.</p>
+        <>
+          <div class="card private">
+            <p class="eyebrow">Everyone in the group sees the page below</p>
+            <p class="small">No names next to answers, no budgets, nothing about what was left out.</p>
+          </div>
           {!joined ? (
-            <>
-              <p>Try it: a fourth person, Drew, joins late and privately answers <em>"{SAMPLE.fourth.says}"</em></p>
-              <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Drew is answering…" : "Drew joins and answers privately"}</button>
-            </>
+            <div class="card">
+              <p class="eyebrow">Fictional: only Drew sees this</p>
+              <p>Drew, the fourth person, answers late and privately: <em>"{SAMPLE.fourth.says}"</em></p>
+              <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "Drew answers, then Alex taps Update places"}</button>
+            </div>
           ) : (
-            <Notice tone="ok">The places changed. Nothing on the page says why, or whose answer did it. (In a group this small, people can still guess that the newest person changed something. Defuse says so before anyone answers.)</Notice>
+            <Notice tone="ok">Alex tapped Update places, and the group now sees fewer places. Nothing on the page says why. In a group this small, people could guess the newest answer caused it; Defuse tells people that before they answer.</Notice>
           )}
-        </div>
+        </>
       )}
       <PlanPage key={tab} be={be} groupKey={SAMPLE.groupKey} as={as} />
       <button class="btn quiet" onClick={() => { resetSample(); location.reload(); }}>Reset the sample</button>

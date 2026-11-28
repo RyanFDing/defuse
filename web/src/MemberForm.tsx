@@ -70,7 +70,7 @@ export function MemberForm(p: {
     <form class="form" onSubmit={submit}>
       <fieldset>
         <legend>When are you free?</legend>
-        <p class="hint">Tap each hour you could be there. Skip = free any time.</p>
+        <p class="hint">Tap each hour you could be there. Skip = free any time, so the time may not suit you.</p>
         {v.days.map((day) => (
           <div class="day" key={day}>
             <div class="daylabel">{dayLabel(day)}</div>
@@ -87,7 +87,7 @@ export function MemberForm(p: {
 
       <fieldset>
         <legend>How much would you like to spend?</legend>
-        <p class="hint">Per person. Skip = no limit.</p>
+        <p class="hint">Per person. Skip = no limit, so pricier places may show.</p>
         <div class="chips">
           {BUDGETS.map((b) => (
             <Chip key={String(b.v)} on={budget === b.v} onClick={() => setBudget(budget === b.v ? undefined : b.v)}>

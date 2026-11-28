@@ -163,4 +163,19 @@ describe("the flow", () => {
     for (let i = 0; i < 4; i++) await t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} });
     await expect(t.mutation(api.saveEntry, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/more answers/);
   });
+
+  it("an all-skip answer saved just to vote doesn't flag an update, and an update that changes nothing keeps votes (PSYCH-SITE M2)", async () => {
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const view = await t.query(api.groupView, { groupKey: g });
+    await t.mutation(api.vote, { groupKey: g, memberKey: people[0], optionId: view.options[0].id });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: {} });
+    await t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: view.options[0].id });
+    expect((await t.query(api.organiserView, { organiserKey: o })).new_answers).toBe(false);
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true });
+    const after = await t.query(api.groupView, { groupKey: g });
+    expect(after.round).toBe(view.round);
+    expect(after.votes[view.options[0].id]).toBe(2);
+  });
 });
+

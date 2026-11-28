@@ -46,13 +46,13 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(await page.getByRole("button", { name: "Up to $10" }).getAttribute("aria-pressed") === "true", "Blake's private view shows Blake's own answer");
   await shot(page, "sample-private");
   await page.getByRole("tab", { name: "What the group sees" }).click();
-  await page.getByRole("button", { name: "Drew joins and answers privately" }).click();
-  await page.getByText("The places changed.").waitFor();
+  await page.getByRole("button", { name: "Drew answers, then Alex taps Update places" }).click();
+  await page.getByText("Alex tapped Update places").waitFor();
   const after = await page.locator(".oname").allTextContents();
   ok(JSON.stringify(after) !== JSON.stringify(before), `places changed after Drew: ${after.join(", ")}`);
   ok(await page.getByText("updated the places. Please vote again.").isVisible(), "re-vote banner shows");
   const body = await page.locator("main").innerText();
-  ok(!/dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew joins.*|What .* told Defuse.*|"No dairy.*"/g, "")), "group page shows no private value");
+  ok(!/dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew, the fourth.*|What .* told Defuse.*|"No dairy.*"/g, "")), "group page shows no private value");
   await shot(page, "sample-after-drew");
   await ctx.close();
 }
@@ -65,10 +65,11 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.goto(base + "#/g/SAMPLE-group-000000001");
   await page.getByRole("heading", { name: "Answer privately" }).waitFor();
   ok(await page.getByText("not even Alex").isVisible(), "member sees 'not even Alex'");
-  ok(await page.getByText("With only three of you").isVisible(), "group-of-three warning shows before any field");
+  ok(await page.getByText("These places are already shown.").isVisible(), "a late member is told before any field that the places are already shown");
   await shot(page, "member-intro");
   await page.getByRole("button", { name: "Start (about a minute)" }).click();
   await page.getByRole("button", { name: "Up to $15" }).click();
+  ok(true, "member form opens");
   await page.getByRole("button", { name: "Shellfish" }).click();
   await shot(page, "member-form");
   await page.getByRole("button", { name: "Save my answers" }).click();
@@ -115,7 +116,8 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByText("Places that work for everyone").waitFor();
   await page.getByRole("button", { name: "Vote" }).first().click();
   await page.getByText("1 vote").waitFor();
-  await page.getByRole("button", { name: "Lock this place" }).first().click();
+  await page.getByRole("button", { name: "Lock this place…" }).first().click();
+  await page.getByRole("button", { name: "Lock it" }).click();
   await page.getByText("The plan", { exact: true }).waitFor();
   await shot(page, "final");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Add to calendar" }).click()]);
@@ -136,7 +138,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByText("That link doesn't look complete").waitFor();
   ok(true, "broken link message");
   await page.goto(base + "#/g/AAAAAAAAAAAAAAAAAAAAAA");
-  await page.getByText("This plan has ended").waitFor();
+  await page.getByText("We can't find this plan from here").waitFor();
   ok(true, "unknown plan message");
   await ctx.close();
 }

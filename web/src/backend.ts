@@ -36,7 +36,17 @@ export function errorText(e: unknown): string {
 
 async function liveBackend(url: string): Promise<Backend> {
   const [{ ConvexClient }, { anyApi }] = await Promise.all([import("convex/browser"), import("convex/server")]);
-  const client = new ConvexClient(url);
+  return wrapClient(new ConvexClient(url), anyApi);
+}
+
+/** The subset of ConvexClient the site uses. Exported so test/live-wiring.test.ts can run it against convex-test. */
+export interface ClientLike {
+  query(ref: unknown, args: object): Promise<any>;
+  mutation(ref: unknown, args: object): Promise<any>;
+  onUpdate(ref: unknown, args: object, cb: (v: any) => void, onError: (e: Error) => void): () => void;
+}
+
+export function wrapClient(client: ClientLike, anyApi: any): Backend {
   const api = anyApi.plans;
   return {
     mode: "live",
@@ -60,7 +70,7 @@ async function liveBackend(url: string): Promise<Backend> {
 // ---------- sample ----------
 
 interface Tables { plans: PlanRow[]; entries: EntryRow[]; votes: VoteRow[]; n: number }
-const SAMPLE_STORE = "defuse.sample.v1";
+const SAMPLE_STORE = "defuse.sample.v2";
 
 function loadTables(): Tables {
   try {

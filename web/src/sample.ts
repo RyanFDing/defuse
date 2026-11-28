@@ -1,4 +1,4 @@
-// The sample run: a fictional group of three. Their names and limits are made up.
+// The sample run: a fictional group of four; three have answered, Drew answers late in the demo. Names and limits are made up.
 import * as svc from "../../src/core/service";
 import type { Store } from "../../src/core/service";
 
@@ -27,7 +27,7 @@ export async function seedSample(s: Store): Promise<void> {
   await svc.createPlan(s, {
     groupKey: SAMPLE.groupKey,
     organiserKey: SAMPLE.organiserKey,
-    settings: { title: "CS 61B study session", organiser_name: "Alex", size: 3, days: [day], from_hour: 12, to_hour: 23, session_hours: 2 },
+    settings: { title: "CS 61B study session", organiser_name: "Alex", size: 4, days: [day], from_hour: 12, to_hour: 23, session_hours: 2 },
   });
   const [a, b, c] = SAMPLE.people;
   await svc.saveEntry(s, { groupKey: SAMPLE.groupKey, memberKey: a.key, entry: { budget: 20, avoid: ["sushi"], slots: { [day]: range(17, 22) } } });

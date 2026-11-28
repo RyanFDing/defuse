@@ -69,7 +69,7 @@ export interface GroupView {
 
 export interface OrganiserView extends GroupView {
   answered: number;
-  new_answers: boolean; // someone answered or changed answers since the places were shown
+  new_answers: boolean; // tapping Update would change the places (answers that change nothing, like an all-skip vote, don't count)
   custom_places_left: number;
   rejected_reason?: never;
 }
@@ -129,7 +129,7 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
   return {
     ...(await groupViewOf(s, p)),
     answered: entries.length,
-    new_answers: !!p.published && entries.some((e) => e.updatedAt > p.publishedAt),
+    new_answers: !!p.published && p.status === "voting" && entries.some((e) => e.updatedAt > p.publishedAt) && wouldChange(p, entries),
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
   };
 }
@@ -180,6 +180,17 @@ export async function vote(s: Store, a: { groupKey: string; memberKey: string; o
   else await s.insertVote({ planId: p._id, memberHash, optionId: a.optionId, round: p.published.round });
 }
 
+function samePlaces(a: Published, b: Published): boolean {
+  // Field by field: the database may store object keys in a different order.
+  const key = (p: Published) => JSON.stringify([p.options.map((o) => o.id), p.window ? [p.window.day, p.window.start, p.window.end] : null]);
+  return key(a) === key(b);
+}
+
+function wouldChange(p: PlanRow, entries: EntryRow[]): boolean {
+  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], p.round + 1);
+  return !r.ok || !p.published || !samePlaces(r.published, p.published);
+}
+
 export type ShowResult = { ok: true } | { ok: false; needsConfirm: number } | { ok: false; error: string };
 
 /** Shows (or updates) the places. Late answers are folded in only here, never live (PSYCH finding 4). */
@@ -191,6 +202,10 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
   const round = p.round + 1;
   const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
+  if (p.published && samePlaces(r.published, p.published)) {
+    await s.patchPlan(p._id, { publishedAt: s.now() }); // nothing changed: keep the round and everyone's votes
+    return { ok: true };
+  }
   for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
   await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now() });
   return { ok: true };

@@ -27,7 +27,7 @@ export function About() {
       <p>Plans and every answer delete themselves 7 days after the plan was made. You can delete your own answers any time; the organiser can delete the whole plan.</p>
 
       <h2>The check before anything is shown</h2>
-      <p>Before anything goes to the group, we check it doesn't include anyone's private answers. If the check can't run, nothing new is shown. The group page is built only from a fixed list of places and labels, so there's no free text from anyone's answers to leak.</p>
+      <p>Before anything goes to the group, we check it doesn't include anyone's private answers. If the check can't run, nothing new is shown.</p>
 
       <p class="small">
         {CONVEX_URL ? "This copy stores plans on Convex (a hosted database)." : "This copy is in sample mode: it has no server, and everything stays in this browser."} The full threat model is in <a href="https://github.com/RyanFDing/defuse/blob/finish/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">docs/PRIVACY.md</a>. Venue prices, hours and walk times are estimates unless marked otherwise.

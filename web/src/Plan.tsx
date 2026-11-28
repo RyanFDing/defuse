@@ -35,8 +35,12 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
   if (view === null)
     return (
       <section class="card">
-        <h1>This plan has ended</h1>
-        <p>Plans delete themselves 7 days after they're made, or when the organiser deletes them. The link may also be incomplete: check you copied all of it.</p>
+        <h1>{be.mode === "sample" && !as ? "We can't find this plan from here" : "This plan has ended"}</h1>
+        {be.mode === "sample" && !as ? (
+          <p>This copy of Defuse has no server, so plans made on someone else's phone can't be opened here. If a friend sent you this, ask them for a link from a copy with a server.</p>
+        ) : (
+          <p>Plans delete themselves 7 days after they're made, or when the organiser deletes them. The link may also be incomplete: check you copied all of it.</p>
+        )}
         <a class="btn primary" href="#/new">Start a new plan</a>
       </section>
     );
@@ -53,7 +57,8 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       {loadError && <Notice tone="warn">{loadError} Showing what we had.</Notice>}
       {isOrganiser && <OrganiserPanel tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
       {showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
-      <Results be={be} groupKey={groupKey} view={view} memberKey={showMember ? device.memberKey : undefined} organiserKey={isOrganiser ? device.organiserKey : undefined} />
+      <Results be={be} groupKey={groupKey} view={view} canVote={showMember} memberKey={showMember ? device.memberKey : undefined} organiserKey={isOrganiser ? device.organiserKey : undefined}
+        onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); bump((n) => n + 1); }} />
       <p class="footnote">Before anything goes to the group, we check it doesn't include anyone's private answers. <a href="#/about">How Defuse keeps answers private</a></p>
     </div>
   );
@@ -136,7 +141,7 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
         )}
         {confirmDelete && (
           <div class="confirm">
-            <p>Delete your answers? The places on the page won't change until {org} updates them.</p>
+            <p>Delete your answers? This can't be undone. The places stay as they are until {org} updates them.</p>
             <div class="row">
               <button class="btn danger" disabled={saving} onClick={del}>Delete</button>
               <button class="btn quiet" onClick={() => setConfirmDelete(false)}>Keep them</button>
@@ -169,6 +174,9 @@ function MemberPanel(p: { be: Backend; groupKey: string; view: GroupView; member
           </p>
         ) : (
           <p class="lead">{p.isOrganiser ? "Nobody in the group sees what you type." : `Nobody in the group sees what you type, not even ${org}.`}</p>
+        )}
+        {view.status === "voting" && (
+          <Notice tone="warn">These places are already shown. Your answers only count after {org} updates them. If something matters, like an allergy, tell the group directly.</Notice>
         )}
         {!two && (
           <p>
@@ -258,7 +266,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
       )}
       {view.status === "voting" && ov.new_answers && (
         <>
-          <p class="small">There are new or changed answers since you showed the places.</p>
+          <p class="small">There are new answers since you showed the places.</p>
           <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Update places"}</button>
         </>
       )}
@@ -266,7 +274,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
 
       {confirmFew !== null && (
         <div class="confirm" role="alertdialog" aria-label="Few answers">
-          <p>Only {confirmFew} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway.</p>
+          <p>Only {confirmFew} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway.{view.size > 3 && " The people who answered were told the group has " + view.size + " people, so they weren't warned it would be this small."}</p>
           <div class="row">
             <button class="btn" disabled={busy} onClick={() => show(true)}>Show anyway</button>
             <button class="btn quiet" onClick={() => setConfirmFew(null)}>Wait</button>
@@ -346,20 +354,28 @@ function AddPlace(p: { be: Backend; organiserKey: string; left: number }) {
 
 // ---------------- results (everyone) ----------------
 
-function Results(p: { be: Backend; groupKey: string; view: GroupView; memberKey?: string; organiserKey?: string }) {
+function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: boolean; memberKey?: string; organiserKey?: string; onKey: (k: string) => void }) {
   const { view } = p;
   const org = view.organiser_name;
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const [confirmLock, setConfirmLock] = useState<string | null>(null);
   const myVoteKey = `defuse.vote.${p.groupKey}.${view.round}`;
   const [myVote, setMyVote] = useState<string | null>(() => { try { return localStorage.getItem(myVoteKey); } catch { return null; } });
   useEffect(() => { try { setMyVote(localStorage.getItem(myVoteKey)); } catch { setMyVote(null); } }, [myVoteKey]);
 
   const vote = async (o: PublicOption) => {
-    if (!p.memberKey) { setErr("Answer first (you can skip everything), then vote."); return; }
+    if (!p.canVote) { setErr("This view is read-only."); return; }
     setBusy(o.id); setErr("");
     try {
-      await p.be.vote({ groupKey: p.groupKey, memberKey: p.memberKey, optionId: o.id });
+      let key = p.memberKey;
+      if (!key) {
+        // Voting without answering: save an empty answer (it changes nothing), then vote.
+        key = newKey();
+        await p.be.saveEntry({ groupKey: p.groupKey, memberKey: key, entry: {} });
+        p.onKey(key);
+      }
+      await p.be.vote({ groupKey: p.groupKey, memberKey: key, optionId: o.id });
       setMyVote(o.id);
       try { localStorage.setItem(myVoteKey, o.id); } catch { /* fine */ }
     } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
@@ -425,8 +441,17 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; memberKey?
                   {myVote === o.id ? "Your vote" : "Vote"}
                 </button>
                 <span class="votes">{view.votes[o.id] ?? 0} {view.votes[o.id] === 1 ? "vote" : "votes"}</span>
-                {p.organiserKey && <button class="btn quiet" disabled={!!busy} onClick={() => lock(o)}>Lock this place</button>}
+                {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} onClick={() => setConfirmLock(o.id)}>Lock this place…</button>}
               </div>
+              {confirmLock === o.id && (
+                <div class="confirm">
+                  <p>Lock {o.name} for everyone? Answers can't be changed after this.</p>
+                  <div class="row">
+                    <button class="btn primary" disabled={!!busy} onClick={() => lock(o)}>Lock it</button>
+                    <button class="btn quiet" onClick={() => setConfirmLock(null)}>Not yet</button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ol>

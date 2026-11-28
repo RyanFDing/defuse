@@ -12,7 +12,7 @@ export function Landing() {
       </section>
       <ol class="steps">
         <li><strong>Start a plan</strong> and paste the link in your group chat.</li>
-        <li><strong>Everyone answers privately</strong> on their own phone. Nobody sees anyone else's answers.</li>
+        <li><strong>Everyone answers privately</strong> on their own phone. Nobody else in the group sees your answers.</li>
         <li><strong>The group votes</strong> on places that already fit everyone, and gets a calendar file.</li>
       </ol>
       <p class="small">Nobody has to say "I can't afford that" or "I can't eat that". The page never says why a place is or isn't on the list.</p>

@@ -53,9 +53,14 @@ function App() {
         <a class="brand" href="#/">defuse<span>.</span></a>
         <a href="#/about">Privacy</a>
       </nav>
-      {!CONVEX_URL && route.name !== "sample" && (
+      {!CONVEX_URL && route.name !== "sample" && route.name !== "plan" && (
         <div class="banner" role="note">
           Sample mode. This copy has no server yet, so a plan you start here lives only in this browser and can't be opened on another phone. <a href="#/sample">See the sample run</a>
+        </div>
+      )}
+      {!CONVEX_URL && route.name === "plan" && (
+        <div class="banner" role="note">
+          This copy of Defuse has no server yet, so plans only open on the phone that made them.
         </div>
       )}
       <main id="main">
