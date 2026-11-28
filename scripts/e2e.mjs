@@ -159,13 +159,13 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(/Hi, I'm Defuse, a bot\./.test(group), "sim: group intro");
   ok(/1\) /.test(group), "sim: places posted in the group");
   ok(/Options updated\./.test(group), "sim: late private changes reach the group as 'Options updated.'");
-  ok(/Plan: /.test(group), "sim: plan posted after the votes");
-  ok(!/peanut|\bnuts?\b|vegetarian|dairy|\$10|\$15|\$20|walk more/i.test(group.replace(/within walking distance/g, "")), "sim: nothing private in the group thread");
+  ok(/Most votes: /.test(group), "sim: plan posted after the votes");
+  ok(!/peanut|\bnuts?\b|vegetarian|dairy|\$10|\$15|\$20|walk more/i.test(group.replace(/These fit the answers I have\. Check menus for allergies\. \$ means under \$12 each, \$\$ under \$20\./g, "")), "sim: nothing private in the group thread");
   await noHScroll(page, "sim");
   await shot(page, "sim-group");
   await page.getByRole("tab", { name: "Blake ↔ Defuse" }).click();
   const blake = (await page.locator(".phone.active .bubble").allTextContents()).join("\n");
-  ok(/Hi Blake, it's Defuse, a bot/.test(blake) && /peanut/.test(blake), "sim: Blake's private thread shows only Blake's answers");
+  ok(/Hi Blake, it's Defuse, the bot/.test(blake) && /peanut/.test(blake), "sim: Blake's private thread shows only Blake's answers");
   await shot(page, "sim-private");
   await page.getByRole("tab", { name: "Group chat" }).click();
   const link = page.locator(".phone.active .linkcard").first();

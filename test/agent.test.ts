@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { Agent } from "../src/agent/agent";
 import type { Action, Person } from "../src/agent/types";
+import { OPTIONS_FOOTER } from "../src/agent/words";
 import { contextFromEntries, leakCheck } from "../src/core/leakcheck";
 import { emptyTables, memoryStore } from "../src/core/memoryStore";
 import type { Entry } from "../src/core/pool";
@@ -45,7 +46,7 @@ function assertGroupClean(sent: Action[], entries: Entry[]) {
   for (const t of texts(sent, "group")) {
     if (t.startsWith("https://")) continue;
     expect(leakCheck(t, ctx), t).toEqual({ pass: true, hits: [] });
-    expect(t).not.toMatch(/\$\d|peanut|\bnuts?\b|dairy|vegetarian|sushi|allerg|budget/i);
+    expect(t.replace(OPTIONS_FOOTER, "")).not.toMatch(/\$\d|peanut|\bnuts?\b|dairy|vegetarian|sushi|allerg|budget/i);
   }
 }
 
@@ -68,22 +69,23 @@ describe("the full flow", () => {
     expect(texts(intro, "group")[0]).toMatch(/^Hi, I'm Defuse, a bot\. Alex asked me/);
     expect(texts(intro, "private")).toHaveLength(0); // private texts wait a minute after the intro
     for (const who of [ALEX, BLAKE, CASEY]) expect(texts(firsts, "private", who)).toHaveLength(2);
-    expect(texts(firsts, "private", BLAKE)[0]).toMatch(/^Hi Blake, it's Defuse, a bot\. Alex added me/);
-    expect(texts(firsts, "private", BLAKE)[1]).toMatch(/what time works thursday/);
+    expect(texts(firsts, "private", BLAKE)[0]).toMatch(/^Hi Blake, it's Defuse, the bot Alex added to your group chat to plan the study session\./);
+    expect(texts(firsts, "private", BLAKE)[1]).toMatch(/what time works for you Thursday\?/);
+    expect(texts(firsts, "private", ALEX)[0]).toMatch(/^Hi Alex, it's Defuse\. You added me/);
     expect(texts(firsts, "private", BLAKE)[1]).not.toMatch(/budget/i); // the easy question first
 
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Got it: up to \$10; no peanut, tree nut; free 6pm–10pm\./);
-    expect(texts(h.sent, "private", CASEY).some((t) => t.startsWith("Roughly how much would you like to spend?"))).toBe(true); // one question at a time
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Got it: up to \$10, no peanuts or tree nuts, free 6pm–10pm\./);
+    expect(texts(h.sent, "private", CASEY).some((t) => t.startsWith("Roughly how much would you like to spend each?"))).toBe(true); // one question at a time
     const options = texts(h.sent, "group").filter((t) => /\d\) /.test(t));
     expect(options.length).toBeGreaterThanOrEqual(2);
     expect(options.length).toBeLessThanOrEqual(3);
     expect(options[0]).toMatch(/^Thu, Dec 3 · 6:00 PM–8:00 PM\. 1\) /);
-    expect(options.at(-1)).toMatch(/Vote with a number or a tapback\. Closes /);
+    expect(options.at(-1)).toMatch(/Check menus for allergies\..*Vote with a number or react 👍\. Closes /s);
     expect(options.join(" ")).not.toMatch(/Top Dog|Imm Thai|Chipotle/); // meat-only, peanut, over budget: invisible
 
     for (const who of [ALEX, BLAKE, CASEY]) await h.group(who, "1");
     const last = texts(h.sent, "group").slice(-2);
-    expect(last[0]).toMatch(/^Plan: .+, Thu, Dec 3 · 6:00 PM–8:00 PM\./);
+    expect(last[0]).toMatch(/^Most votes: .+, Thu, Dec 3 · 6:00 PM–8:00 PM\./);
     expect(last[1]).toMatch(/^https:\/\/example\.test\/defuse\/#\/g\/KEY-\d{18}$/); // the link alone, last
     const entries = await Promise.all([ALEX, BLAKE, CASEY].map((w) => h.agent.privateEntryOf(w)));
     assertGroupClean(h.sent, entries.filter((e): e is Entry => !!e));
@@ -113,11 +115,11 @@ describe("consent and silence", () => {
     await h.advance(2 * 60_000);
     await h.dm(BLAKE, "up to $15");
     await h.group(BLAKE, "go");
-    expect(texts(h.sent, "group").at(-1)).toMatch(/^No, only Alex can do that/);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Only Alex can do that/); // told privately, not in front of the group
     const mark = h.sent.length;
     await h.group(ALEX, "go");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // one answer isn't enough to post
-    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: I post places once at least two more people have answered/);
+    expect(texts(h.sent.slice(mark), "private", ALEX)[0]).toMatch(/^Not yet: 1 of 4 have answered\. I post once 3 have, so no one's answer can be guessed\./);
     await h.dm(CASEY, "after 5");
     await h.dm(ALEX, "nothing");
     await h.group(ALEX, "go");
@@ -166,7 +168,7 @@ describe("consent and silence", () => {
     await h.dm("+19999999999", "plan me something");
     const privateTo = new Set(h.sent.filter((a) => a.thread.kind === "private").map((a) => a.thread.id));
     for (const id of privateTo) expect([...PEOPLE.map((p) => p.handle), "+19999999999"]).toContain(id);
-    expect(texts(h.sent, "private", "+19999999999")).toEqual([expect.stringMatching(/^No plan going yet/)]); // a reply to someone who texted, nothing more
+    expect(texts(h.sent, "private", "+19999999999")).toEqual([expect.stringMatching(/^I'm Defuse, a bot that helps a group plan a meetup\./)]); // a reply to someone who texted, nothing more
   });
 });
 
@@ -182,7 +184,7 @@ describe("the wall between private and group", () => {
     const mark = h.sent.length;
     await h.dm(DREW, "actually no coffee, and 5 min walk max");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // nothing the moment Drew texts
-    expect(texts(h.sent.slice(mark), "private", DREW).join(" ")).toMatch(/don't include this yet/);
+    expect(texts(h.sent.slice(mark), "private", DREW).join(" ")).toMatch(/may not fit this, so please check the menu/);
     expect(texts(await h.advance(11 * 60_000), "group")).toHaveLength(0); // one change alone is never posted
     await h.dm(BLAKE, "make that up to $15");
     const later = await h.advance(11 * 60_000);
@@ -220,27 +222,28 @@ describe("questions and can't-dos", () => {
     const h = harness();
     await h.group(ALEX, "defuse plan dinner friday");
     await h.dm(BLAKE, "who can see what I tell you?");
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Only me\./);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Not the group\..*pass through the service that carries my messages/);
     await h.dm(BLAKE, "are you a bot?");
     expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Yes, I'm a bot\./);
     await h.group(CASEY, "what is this?");
-    expect(texts(h.sent, "group").at(-1)).toMatch(/^I'm Defuse, a bot/);
+    expect(texts(h.sent, "group").at(-1)).toMatch(/^I'm Defuse, a bot Alex asked to plan this/);
   });
 
   it("a can't-do is 'no' first, then the one thing it can do", async () => {
     const h = harness();
     await h.group(ALEX, "defuse plan dinner friday");
     await h.dm(BLAKE, "can you book us a table?");
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^No, I can't help with that\. I can plan this meetup/);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^No, I can't do that\. I can plan this meetup/);
     await h.group(ALEX, "defuse plan karaoke saturday");
-    expect(texts(h.sent, "group").at(-1)).toMatch(/^No, one plan at a time/);
+    expect(texts(h.sent, "group").at(-1)).toMatch(/^The dinner is still going, so I can't start another yet/);
   });
 
   it("refuses a plan name that states a limit, without repeating it", async () => {
     const h = harness();
     await h.group(ALEX, "defuse plan cheap eats for blake");
-    expect(texts(h.sent, "group").at(-1)).toMatch(/^No, I can't use that as the plan's name/);
-    expect(texts(h.sent, "group").at(-1)).not.toMatch(/cheap|blake/i);
+    expect(texts(h.sent, "group")).toHaveLength(0); // nothing in the group
+    expect(texts(h.sent, "private", ALEX).at(-1)).toMatch(/^I can't use that as the plan's name, because the whole chat sees it/);
+    expect(texts(h.sent, "private", ALEX).at(-1)).not.toMatch(/cheap|blake/i);
   });
 });
 
@@ -317,7 +320,7 @@ describe("how it texts (IMESSAGE.md I5)", () => {
     const mark = h.sent.length;
     await h.dm(BLAKE, "up to $15");
     expect(h.sent.slice(mark).filter((a) => a.type === "tapback")).toHaveLength(0);
-    expect(texts(h.sent.slice(mark))).toEqual([expect.stringMatching(/^Got it: up to \$15\./), expect.stringMatching(/^Anything you can't or won't eat\?/)]);
+    expect(texts(h.sent.slice(mark))).toEqual([expect.stringMatching(/^Got it: up to \$15\./), expect.stringMatching(/^Last one: anything you can't or won't eat\?/)]);
   });
 });
 

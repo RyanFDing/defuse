@@ -9,7 +9,7 @@ import * as svc from "../core/service";
 import type { Store } from "../core/service";
 import { daysFor, intentOf, parseLimits } from "./parse";
 import type { Action, Inbound, Person, ThreadKind } from "./types";
-import { REASONS, W } from "./words";
+import { W } from "./words";
 
 export interface AgentDeps {
   store: Store;
@@ -139,7 +139,7 @@ export class Agent {
         if (this.state.stopped[m.handle] || p.contacted[m.handle]) continue;
         p.contacted[m.handle] = this.deps.now();
         const at = this.deps.now() + 60_000;
-        for (const t of W.privateFirst(m.name, this.nameOf(p, p.organiser), p.title, "for this plan")) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
+        for (const t of W.privateFirst(m.name, this.nameOf(p, p.organiser), p.title, "")) this.state.outbox.push({ notBefore: this.later(at, m.handle), action: text("private", m.handle, t) });
       }
     }
 
@@ -155,11 +155,11 @@ export class Agent {
       case "stop": return this.stop(msg.from, "group", g, out);
       case "ack": return;
       case "bot": return reply(W.bot);
-      case "what": return reply(W.what);
+      case "what": return p ? reply(W.whatGroup(this.nameOf(p, p.organiser))) : addressed ? reply(W.what) : undefined;
       case "who-sees": return reply(W.whoSeesGroup);
       case "help": return addressed || p ? reply(W.help) : undefined;
       case "plan": {
-        if (p) return reply(W.onePlanAtATime(p.title));
+        if (p) return reply(W.onePlanAtATime(p.title, this.nameOf(p, p.organiser)));
         return this.startPlan(msg, intent.title, intent.dayHint, out);
       }
     }
@@ -177,20 +177,20 @@ export class Agent {
         return;
       }
       case "go":
-        if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+        if (!isOrg) return this.deliver(out, [text("private", msg.from, W.notOrganiser(this.nameOf(p, p.organiser)))]);
         if (p.status === "voting") return this.deliver(out, [text("private", p.organiser, W.alreadyUp)]);
         return this.postOptions(p, out, msg);
       case "cancel":
-        if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+        if (!isOrg) return this.deliver(out, [text("private", msg.from, W.notOrganiser(this.nameOf(p, p.organiser)))]);
         await svc.deletePlan(this.deps.store, { organiserKey: p.organiserKey });
         p.status = "cancelled";
         p.memberKeys = {};
         return reply(W.cancelled(p.title));
       case "lock": {
-        if (!isOrg) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
+        if (!isOrg) return this.deliver(out, [text("private", msg.from, W.notOrganiser(this.nameOf(p, p.organiser)))]);
         if (p.status !== "voting") return;
         const id = intent.choice ? p.optionOrder[intent.choice - 1] : await this.leader(p);
-        if (id) return this.finish(p, id, out);
+        if (id) return this.finish(p, id, out, !intent.choice);
         return;
       }
       case "vote": {
@@ -224,7 +224,7 @@ export class Agent {
     try {
       validateSettings(settings);
     } catch {
-      return this.deliver(out, [text("group", msg.thread.id, "No, I can't use that as the plan's name: I keep food, money and other limits private. Try \"plan study session Thursday\".")]);
+      return this.deliver(out, [text("private", msg.from, W.badTitle)]); // privately: nothing in the group points at anyone
     }
     const p: AgentPlan = {
       id: `plan-${this.state.plans.length + 1}`, group: msg.thread.id, groupKey: this.deps.newKey(), organiserKey: this.deps.newKey(),
@@ -236,7 +236,7 @@ export class Agent {
     this.log("plan-started");
     this.deliver(out, W.groupIntro(organiser.name, title).map((t) => text("group", p.group, t)));
     // The private texts follow a minute after the intro, staggered, so they read as the thing the group was just told about (PSYCH-IMESSAGE finding 1).
-    const dayWord = dayHint ? (dayHint === "tonight" ? "tonight" : dayHint === "tmrw" ? "tomorrow" : dayHint) : "in the next few days";
+    const dayWord = dayHint ? (dayHint === "tmrw" ? "tomorrow" : /day$/.test(dayHint) && !/^(today|yesterday)$/.test(dayHint) ? dayHint[0].toUpperCase() + dayHint.slice(1) : dayHint) : "in the next few days";
     members.forEach((m, i) => {
       if (this.state.stopped[m.handle]) return;
       p.contacted[m.handle] = this.deps.now(); // one private message per person per plan, never a second nudge
@@ -263,11 +263,11 @@ export class Agent {
     if (this.state.stopped[who]) delete this.state.stopped[who]; // texting again after stop is consent to reply
     if (!p) return reply(W.noPlan);
     if (p.status === "final") return reply(W.privateAckLocked(this.nameOf(p, p.organiser)));
-    if (intent.kind === "plan" || intent.kind === "go" || intent.kind === "cancel" || intent.kind === "lock") return reply("Say that in the group chat and I'll do it there.");
+    if (intent.kind === "plan" || intent.kind === "go" || intent.kind === "cancel" || intent.kind === "lock") return reply(W.sayInGroup);
 
     if (intent.kind === "status") {
       if (who !== p.organiser) return reply(W.notOrganiser(this.nameOf(p, p.organiser)));
-      if (p.members.length <= 3) return reply("I'll post the places once everyone has answered, or when you say \"go\" in the group.");
+      if (p.members.length <= 3) return reply(W.fewForStatus);
       return reply(W.status(Object.values(p.answered).filter(Boolean).length, p.members.length));
     }
     // Limits come only from the person they belong to; a message about someone else is not used.
@@ -276,7 +276,7 @@ export class Agent {
     const nothing = /^(nothing|none|no|nope|nah|all good|i'?m good|either|any ?time|whenever|n\/a|skip)\W*$/i.test(msg.text.trim());
     const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, msg.text);
     if (!parsed.found.length && !nothing) {
-      if (/\?\s*$/.test(msg.text)) return reply(W.cantDo);
+      if (/\b(can|could|will|would) you\b|\b(book|reserve|order|pay|call)\b/i.test(msg.text)) return reply(W.cantDo);
       return reply(W.privateUnclear);
     }
     const key = (p.memberKeys[who] ??= this.deps.newKey());
@@ -290,15 +290,15 @@ export class Agent {
     const asked = (p.asked[who] ??= []);
     const lines: string[] = [];
     if (parsed.found.length) lines.push(W.privateAck(parsed.found));
-    else lines.push("Got it.");
-    if (!asked.includes("spend") && entry.budget === null && parsed.entry.budget === undefined) { asked.push("spend"); lines.push(W.askSpend); }
-    else if (!asked.includes("food") && !entry.avoid.length && !entry.diet.length) { asked.push("food"); if (!asked.includes("spend")) asked.push("spend"); lines.push(W.askFood); }
+    const optional = !parsed.found.length; // after "nothing", the next question is clearly optional
+    if (p.status !== "voting" && !asked.includes("spend") && entry.budget === null && parsed.entry.budget === undefined) { asked.push("spend"); lines.push(W.askSpend(optional)); }
+    else if (p.status !== "voting" && !asked.includes("food") && !entry.avoid.length && !entry.diet.length) { asked.push("food", "spend"); lines.push(W.askFood(optional)); }
     else if (!lines.length) lines.push(W.privateAck([]));
     p.followedUp[who] = true;
     for (const l of lines.slice(0, 2)) reply(l);
     if (p.status === "voting") {
       p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
-      reply(W.privateAckLate);
+      reply(parsed.entry.avoid?.length || parsed.entry.diet?.length ? W.lateFood : W.lateOther);
     } else if (this.activeMembers(p).every((m) => p.answered[m.handle])) {
       // Everyone has answered: post a few minutes later, so the post doesn't point at whoever answered last.
       p.postDueAt ??= this.deps.now() + POST_DELAY_MS;
@@ -379,7 +379,7 @@ export class Agent {
     if (view.empty || !view.options.length) return { bubbles: [text("group", p.group, prefix + W.nothingFits(org))], ok: true };
     const opts = view.options.filter((o) => o.kind !== "free").length >= 2 ? view.options.filter((o) => o.kind !== "free") : view.options;
     const closes = this.closeLabel(p);
-    const lines = W.options(view.window_label, opts, REASONS, closes);
+    const lines = W.options(view.window_label, opts, closes);
     lines[0] = prefix + lines[0];
     const entries = await this.entries(p);
     const ctx = contextFromEntries(entries, [], opts.map((o) => o.name));
@@ -408,7 +408,10 @@ export class Agent {
   private async postOptions(p: AgentPlan, out: Action[], _trigger?: Inbound) {
     const r = await svc.showOptions(this.deps.store, { organiserKey: p.organiserKey, confirmFew: true });
     p.voteClosesAt = await this.closeTime(p);
-    if (!r.ok && "needMore" in r) return this.deliver(out, [text("private", p.organiser, W.needMore(r.needMore))]);
+    if (!r.ok && "needMore" in r) {
+      const answered = Object.values(p.answered).filter(Boolean).length;
+      return this.deliver(out, [text("private", p.organiser, W.needMore(answered, p.members.length, answered + r.needMore))]);
+    }
     if (!r.ok) return this.deliver(out, [text("private", p.organiser, W.couldNot)]);
     const { bubbles, ok } = await this.groupBubbles(p);
     if (!ok) { this.log("leak-check-blocked"); return this.deliver(out, [text("private", p.organiser, W.couldNot)]); }
@@ -433,13 +436,13 @@ export class Agent {
     this.deliver(out, bubbles);
   }
 
-  private async finish(p: AgentPlan, optionId: string, out: Action[]) {
+  private async finish(p: AgentPlan, optionId: string, out: Action[], byVotes = true) {
     if (p.status !== "voting") return;
     await svc.lockPlan(this.deps.store, { organiserKey: p.organiserKey, optionId });
     const view = await svc.groupView(this.deps.store, { groupKey: p.groupKey });
     const o = view?.final?.option;
     if (!o) return;
-    const line = W.plan(o, view!.final!.window_label);
+    const line = W.plan(o, view!.final!.window_label, byVotes);
     const ctx = contextFromEntries(await this.entries(p), [], [o.name]);
     ctx.names = p.members.map((m) => m.name);
     if (!leakCheck(line, ctx).pass) { this.log("leak-check-blocked"); return; }
@@ -461,7 +464,8 @@ export class Agent {
         if (d === w.day && localHour(t, this.tz) === w.start) { close = Math.min(close, t - 2 * 3600000); break; }
       }
     }
-    return Math.max(close, this.deps.now() + 30 * 60000);
+    close = Math.max(close, this.deps.now() + 30 * 60000);
+    return close - (close % 3600000) + (close % 3600000 ? 3600000 : 0); // on the hour, never earlier than computed
   }
 
   private closeLabel(p: AgentPlan): string {

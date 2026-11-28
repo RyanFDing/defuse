@@ -19,7 +19,7 @@ it("dumps replies", async () => {
     lines.push(`### ${++n}. ${who} → ${where}: "${text}"`);
     const t = out.filter((a) => a.type === "text") as Extract<Action, { type: "text" }>[];
     if (!t.length) lines.push("- (no reply)");
-    for (const a of t) lines.push(`- **${a.thread.kind === "group" ? "group" : "to " + P.find((p) => p.handle === a.thread.id)?.name}:** ${a.text}`);
+    for (const a of t) lines.push(`- **${a.thread.kind === "group" ? "group" : "to " + (P.find((p) => p.handle === a.thread.id)?.name ?? a.thread.id)}:** ${a.text}`);
     for (const a of out.filter((a) => a.type === "tapback")) lines.push(`- (tapback ${a.type === "tapback" ? a.emoji : ""} in ${a.thread.kind})`);
     lines.push("");
   };

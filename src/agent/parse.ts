@@ -45,7 +45,7 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   }
   if (/(who|anyone|everyone|group|others?).{0,20}(see|read|know)|is (this|it) private|private\?/.test(t)) return { kind: "who-sees" };
   if (/are you (a )?(bot|ai|real|human|robot)|is this (a )?(bot|ai)/.test(t)) return { kind: "bot" };
-  if (/^(what('?s| is) (this|defuse)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
+  if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
   if (/^(help|how does this work|what do i do)\W*$/.test(t)) return { kind: "help" };
   if (/^(status|how many (have )?answered|who'?s answered)\W*$/.test(t)) return { kind: "status" };
   return { kind: "other" };
@@ -113,7 +113,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
     if (!Object.values(DIET_WORDS).flat().includes(w)) avoid.add(canonical(w));
   }
   if (diet.has("vegetarian") || diet.has("vegan")) avoid.delete("meat");
-  if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); found.push("no " + [...avoid].join(", ")); }
+  if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); found.push("no " + listWords([...avoid].map(plural))); }
 
   // Walking.
   const walk = /(\d+)\s?(?:min(?:ute)?s?)\s?(?:walk|away|max)|walk\w*\D{0,20}?(\d+)\s?min/.exec(t);
@@ -147,5 +147,9 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   }
   return { entry, found };
 }
+
+const PLURAL: Record<string, string> = { peanut: "peanuts", "tree nut": "tree nuts", egg: "eggs", mushroom: "mushrooms", spicy: "spicy food" };
+const plural = (w: string) => PLURAL[w] ?? w;
+const listWords = (ws: string[]) => (ws.length <= 1 ? ws.join("") : `${ws.slice(0, -1).join(", ")} or ${ws[ws.length - 1]}`);
 
 const fmt = (h: number) => `${((h + 11) % 12) + 1}${h < 12 || h === 24 ? "am" : "pm"}`;

@@ -137,7 +137,7 @@ export function SimPage() {
         Simulator. This runs the real Defuse agent in your browser; it is not connected to iMessage. Alex, Blake, Casey and Drew are fictional. Places and prices are estimates.
       </div>
       <h1>Defuse in the group chat</h1>
-      <p class="small">Add Defuse to a group chat and it plans out loud there, while it asks each person privately what to plan around. Nothing said privately ever shows up in the group.</p>
+      <p class="small">In this simulator, Defuse plans out loud in a group thread while it asks each fictional person privately what to plan around. It isn't connected to iMessage yet: that needs a line (see the setup guide in the repo).</p>
       <div class="row">
         <button class="btn primary" disabled={playing || bubbles.length > 0} onClick={play}>{playing ? "Playing…" : "Play the sample conversation"}</button>
         <button class="btn quiet" disabled={playing} onClick={() => skip(10 * 60_000, "Ten minutes later")}>Skip 10 minutes</button>
