@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Defuse</title>
+<style>body{margin:0;padding:24px 16px;font:17px/1.42 -apple-system,system-ui,sans-serif;background:#f7f5f0;color:#1d1f23}a{color:#2f6f5e}@media(prefers-color-scheme:dark){body{background:#15161a;color:#ecebe7}a{color:#6cc3a8}}</style>
+<script>
+  // The site uses hash routes. A typed path like /defuse/new or /defuse/about goes to its page. Only these public pages:
+  // a path never carries a plan key, and nothing else is guessed from the address.
+  (function () {
+    var m = location.pathname.match(/^(.*?\/defuse)\/(new|about|sample|sim)\/?$/);
+    var base = (location.pathname.match(/^(.*?\/defuse)(\/|$)/) || [])[1] || "";
+    if (m) location.replace(m[1] + "/#/" + m[2]);
+    else if (base) location.replace(base + "/");
+  })();
+</script>
+</head>
+<body><p>Opening Defuse… <a href="./">Go to the start</a></p></body>
+</html>

@@ -68,6 +68,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **Two SECURITY-REVIEW-4 residuals accepted, not fixed (main session, 15:45 PST).** (1) The "your answers are counted" line (`myStatus.counted`) flips after any update, even one that leaves the places unchanged, so someone holding a throwaway key can tell an update ran, which means at least two answers changed. Any honest "your answers count now" line carries that signal; it says nothing about whose answers or what. Reverse: drop the line in `MemberPanel`. (2) No rate limit on making plans (see Needs Ryan).
 
+- **Typed paths `/defuse/new`, `/defuse/about`, `/defuse/sample`, `/defuse/sim` open their pages** through a `404.html` that forwards to the hash route (PRO-BAR Part 2 gap 2). Any other path goes to the start page; a plan key in a path is never forwarded or read.
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.
