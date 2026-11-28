@@ -73,6 +73,7 @@ export function MemberForm(p: {
 
   const submit = (ev: Event) => {
     ev.preventDefault();
+    if (!lastStep) { go(step + 1); return; } // Enter in a text box moves on, it doesn't save half the questions (QA-PASS-2 M1)
     const typed = other.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).map(canonical);
     const chipAvoid = avoid.filter((a) => AVOID_CHIPS.some((c) => c.v === a));
     const allAvoid = [...new Set([...chipAvoid, ...typed])].slice(0, 30);

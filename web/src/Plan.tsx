@@ -10,7 +10,7 @@ import { clearVoteMarks, forget, keysFor, rememberAnswers, saveKeys } from "./de
 import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
 import { download, finalMessage, link, shareLink, shareMessage } from "./util";
-import { timeLabel } from "../../src/core/time";
+import { planIsOver, timeLabel } from "../../src/core/time";
 import { dayRange } from "../../src/core/preview";
 
 export interface PlanProps {
@@ -47,6 +47,7 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       </section>
     );
 
+  const over = !as && planIsOver(view.days, Date.now()); // the sample's day is always ahead
   const showMember = !as || as.viewer !== "group";
   const isOrganiser = !!device.organiserKey && (!as || as.viewer === "organiser");
   const RESULTS = (
@@ -62,9 +63,16 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       </header>
       {loadError && <Notice tone="warn">{loadError} Showing what we had.</Notice>}
       {isOrganiser && <OrganiserPanel tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
+      {over && view.status !== "final" && (
+        <section class="card">
+          <h2>This plan's days have passed</h2>
+          <p>Nothing was locked in. Start a new plan with new days.</p>
+          <a class="btn primary" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}`}>Plan the next one</a>
+        </section>
+      )}
       {view.status === "final" && RESULTS}
-      {showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
-      {view.status !== "final" && RESULTS}
+      {over ? null : showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
+      {view.status !== "final" && !over && RESULTS}
       <p class="footnote">Before anything goes to the group, we check it doesn't include anyone's private answers. <a href="#/about">How Defuse keeps answers private</a></p>
     </div>
   );
@@ -363,7 +371,11 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
 
       {confirmFew !== null && (
         <div class="confirm" role="alertdialog" aria-label="Few answers">
-          <p>Only {confirmFew} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway.{view.size > 3 && " The people who answered were told the group has " + view.size + " people, so they weren't warned it would be this small."}</p>
+          {confirmFew >= view.size ? (
+            <p>Everyone has answered. With only {confirmFew} of you, the places on the page can hint at what people said. Show them anyway?</p>
+          ) : (
+            <p>Only {confirmFew} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway.{view.size > 3 && " The people who answered were told the group has " + view.size + " people, so they weren't warned it would be this small."}</p>
+          )}
           <div class="row">
             <button class="btn" disabled={busy} onClick={() => show(true)}>Show anyway</button>
             <button class="btn quiet" onClick={() => setConfirmFew(null)}>Wait</button>
@@ -498,7 +510,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         {o && <p>{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></p>}
         {o?.hours_label && <p class="small">{o.hours_label}</p>}
         {o && <p class="small">{f.by_majority ? "Most votes in the group." : `Locked by ${org}.`}</p>}
-        {ics && (
+        {ics && !planIsOver(view.days, Date.now()) && (
           <div class="row">
             <button class="btn primary" onClick={() => download("defuse-plan.ics", ics, "text/calendar")}>Add to calendar</button>
             <a class="btn quiet" href={gcal!} target="_blank" rel="noopener noreferrer">Google Calendar</a>

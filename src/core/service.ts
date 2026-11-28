@@ -9,7 +9,7 @@ import {
 } from "./engine";
 import { UserError } from "./errors";
 import { hashKey } from "./keys";
-import { nextFullHour } from "./time";
+import { nextFullHour, planIsOver } from "./time";
 import { validateEntry, type Entry, type Window } from "./pool";
 import type { PublicOption, Venue } from "./venues";
 
@@ -331,6 +331,7 @@ export async function addPlace(s: Store, a: { organiserKey: string; place: unkno
 export async function lockPlan(s: Store, a: { organiserKey: string; optionId: string }): Promise<void> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") throw new UserError("The plan is already locked.");
+  if (planIsOver(p.settings.days, s.now())) throw new UserError("This plan's days have passed. Start a new one.");
   if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new UserError("Pick one of the places on the list.");
   // Majority is frozen at the lock, so a later deletion can't flip it (SECURITY-REVIEW-3 m2).
   // Only votes from people who answered count toward "Most votes", so vote-only throwaways can't claim it (SECURITY-REVIEW-4 m1).

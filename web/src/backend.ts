@@ -96,6 +96,10 @@ async function sampleBackend(): Promise<Backend> {
   };
   const s = memoryStore(t, save);
   sampleStore = s;
+  // Another tab may have saved since: read the stored copy before every call, so tabs don't write over each other (QA-PASS-2 M3).
+  // shortcut: two tabs saving in the very same instant can still race; fine for a one-browser sample.
+  const fresh = <T,>(f: () => Promise<T>) => { Object.assign(t, loadTables()); return f(); };
+  addEventListener("storage", (e) => { if (e.key === SAMPLE_STORE) { Object.assign(t, loadTables()); listeners.forEach((l) => l()); } });
   await svc.purgeExpired(s);
   await seedSample(s);
   const changed = <T,>(p: Promise<T>) => p.finally(() => listeners.forEach((l) => l()));
@@ -108,19 +112,19 @@ async function sampleBackend(): Promise<Backend> {
   await publishDue();
   setInterval(publishDue, 20000);
   // No artificial delay: the sample runs in this browser, so it renders at once (PRO-BAR gap 11).
-  const slow = <T,>(f: () => Promise<T>) => f();
+  const slow = fresh;
   return {
     mode: "sample",
     createPlan: (a) => changed(slow(() => svc.createPlan(s, a))),
     watchGroup(groupKey, cb, onError) {
-      const run = () => svc.groupView(s, { groupKey }).then(cb, onError);
+      const run = () => fresh(() => svc.groupView(s, { groupKey })).then(cb, onError);
       listeners.add(run);
       run();
       return () => listeners.delete(run);
     },
     organiserView: (organiserKey) => slow(() => svc.organiserView(s, { organiserKey })),
     myEntry: (memberKey) => slow(() => svc.myEntry(s, { memberKey })),
-    myStatus: (memberKey) => svc.myStatus(s, { memberKey }),
+    myStatus: (memberKey) => fresh(() => svc.myStatus(s, { memberKey })),
     saveEntry: (a) => changed(slow(() => svc.saveEntry(s, a))),
     deleteEntry: (memberKey) => changed(slow(() => svc.deleteEntry(s, { memberKey }))),
     vote: (a) => changed(slow(() => svc.vote(s, a))),

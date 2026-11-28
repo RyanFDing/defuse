@@ -158,7 +158,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.reload();
   await page.getByText("2 of 2 answered").waitFor();
   await page.getByRole("button", { name: "Show places to the group" }).click();
-  await page.getByText("Only 2 answered.").waitFor();
+  await page.getByText("Everyone has answered. With only 2 of you").waitFor();
   ok(true, "few-answers warning before showing");
   await page.getByRole("button", { name: "Show anyway" }).click();
   await page.getByText("Places that work for everyone").waitFor();

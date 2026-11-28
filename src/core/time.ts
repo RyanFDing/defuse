@@ -42,5 +42,11 @@ export function nextFullHour(ms: number): number {
   return Math.floor(ms / 3600000) * 3600000 + 3600000;
 }
 
+/** Every day of the plan is before today, Berkeley time (QA-PASS-2 M2). */
+export function planIsOver(days: string[], now: number): boolean {
+  const today = pacific(now).date;
+  return days.every((d) => d < today);
+}
+
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export { DAY };

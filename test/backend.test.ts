@@ -105,6 +105,14 @@ describe("backend isolation", () => {
     expect((await t.query(api.groupView, { groupKey: g })).final.by_majority).toBe(false);
   });
 
+  it("a plan whose days have all passed can't be locked (QA-PASS-2 M2)", async () => {
+    const { t, g, o } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const { options } = await t.query(api.groupView, { groupKey: g });
+    vi.setSystemTime(Date.UTC(2026, 11, 5, 18)); // Dec 5: the plan's one day, Dec 3, is over; the plan itself lives to Dec 7
+    await expect(t.mutation(api.lockPlan, { organiserKey: o, optionId: options[0].id })).rejects.toThrow(/days have passed/);
+  });
+
   it("vote-only rows don't count toward the first showing either", async () => {
     const t = convexTest(schema, modules);
     const g = newKey(), o = newKey();
