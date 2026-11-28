@@ -47,6 +47,10 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
 
   const showMember = !as || as.viewer !== "group";
   const isOrganiser = !!device.organiserKey && (!as || as.viewer === "organiser");
+  const RESULTS = (
+    <Results be={be} groupKey={groupKey} view={view} canVote={showMember} memberKey={showMember ? device.memberKey : undefined} organiserKey={isOrganiser ? device.organiserKey : undefined}
+        onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); bump((n) => n + 1); }} />
+  );
   return (
     <div class="plan">
       <header class="planhead">
@@ -56,9 +60,9 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
       </header>
       {loadError && <Notice tone="warn">{loadError} Showing what we had.</Notice>}
       {isOrganiser && <OrganiserPanel tick={tick} be={be} groupKey={groupKey} organiserKey={device.organiserKey!} memberKey={device.memberKey} view={view} sample={!!as} onDeleted={() => { if (!as) forget(groupKey); onAfterDelete?.(); }} />}
+      {view.status === "final" && RESULTS}
       {showMember && <MemberPanel be={be} groupKey={groupKey} view={view} memberKey={device.memberKey} isOrganiser={isOrganiser} sample={!!as} onChanged={() => bump((n) => n + 1)} onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); }} />}
-      <Results be={be} groupKey={groupKey} view={view} canVote={showMember} memberKey={showMember ? device.memberKey : undefined} organiserKey={isOrganiser ? device.organiserKey : undefined}
-        onKey={(k) => { if (!as) saveKeys(groupKey, { memberKey: k }); bump((n) => n + 1); }} />
+      {view.status !== "final" && RESULTS}
       <p class="footnote">Before anything goes to the group, we check it doesn't include anyone's private answers. <a href="#/about">How Defuse keeps answers private</a></p>
     </div>
   );
