@@ -46,11 +46,12 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   ok(await page.getByRole("button", { name: "Up to $10" }).getAttribute("aria-pressed") === "true", "Blake's private view shows Blake's own answer");
   await shot(page, "sample-private");
   await page.getByRole("button", { name: "What the group sees" }).click();
-  await page.getByRole("button", { name: "They answer, then Alex taps Update places" }).click();
-  await page.getByText("Alex tapped Update places").waitFor();
+  await page.getByRole("button", { name: "Skip ahead to the hour" }).click();
+  await page.getByText("The list changed on the hour.").waitFor();
   const after = await page.locator(".oname").allTextContents();
   ok(JSON.stringify(after) !== JSON.stringify(before), `places changed after Drew: ${after.join(", ")}`);
-  ok(await page.getByText("updated the places. Please vote again.").isVisible(), "re-vote banner shows");
+  ok(await page.getByText("The places changed", { exact: false }).first().isVisible(), "change notice shows, naming nobody");
+  ok(!/updated the places/.test(await page.locator("main").innerText()), "the notice doesn't say who updated");
   const body = await page.locator("main").innerText();
   ok(!/pizza for|dairy|\$10|\$15|\$20|peanut|vegetarian|sushi|Drew (can|is|has)/i.test(body.replace(/Drew, the fourth.*|What .* told Defuse.*|"No pizza.*"|Actually, I won't walk.*/g, "")), "group page shows no private value");
   await shot(page, "sample-after-drew");
@@ -132,6 +133,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("button", { name: "Vote" }).first().click();
   await page.getByText("1 vote", { exact: true }).waitFor();
   await page.getByRole("button", { name: /^Lock .+ as the plan$/ }).first().click();
+  ok(await page.getByText(/1 of 2 has voted so far/).isVisible(), "locking early asks first, with waiting as the default");
   await page.getByRole("button", { name: "Lock it" }).click();
   await page.getByText("The plan", { exact: true }).waitFor();
   await shot(page, "final");
@@ -175,6 +177,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByText("Pick a time in the chat.").first().waitFor();
   ok(true, "no shared time: places shown with 'Pick a time in the chat.'");
   await page.getByRole("button", { name: /^Lock .+ as the plan$/ }).first().click();
+  ok(await page.getByText(/0 of 2 have voted so far/).isVisible(), "locking early asks first, with waiting as the default");
   await page.getByRole("button", { name: "Lock it" }).click();
   await page.getByText("The plan", { exact: true }).waitFor();
   ok((await page.getByRole("button", { name: "Add to calendar" }).count()) === 0, "no calendar file without a time");

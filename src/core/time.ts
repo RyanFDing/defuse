@@ -37,5 +37,10 @@ export function timeLabel(ms: number): string {
   return `${((hour + 11) % 12) + 1}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
 }
 
+/** The next full hour after `ms`. Updates to the places land only on the hour, so their timing doesn't follow anyone's answer (PRO-BAR B2). */
+export function nextFullHour(ms: number): number {
+  return Math.floor(ms / 3600000) * 3600000 + 3600000;
+}
+
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export { DAY };

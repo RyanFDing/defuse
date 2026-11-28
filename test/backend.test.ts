@@ -2,7 +2,7 @@
 // The real backend functions (convex/plans.ts) on convex-test's mock Convex backend.
 import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import schema from "../convex/schema";
 import { PLAN_TTL_MS } from "../src/core/engine";
 import { newKey } from "../src/core/keys";
@@ -83,7 +83,9 @@ describe("backend isolation", () => {
 });
 
 describe("the flow", () => {
-  it("show options → vote → late answer → update clears votes → lock → calendar data", async () => {
+  it("show options → vote → late answer → update on the hour clears votes → lock → calendar data", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 11, 1, 20, 17, 43));
     const { t, g, o, people } = await setup();
     expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: false, needsConfirm: 3 });
     expect(await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true })).toEqual({ ok: true });
@@ -94,10 +96,13 @@ describe("the flow", () => {
     await t.mutation(api.vote, { groupKey: g, memberKey: people[1], optionId: first });
     await t.mutation(api.vote, { groupKey: g, memberKey: people[1], optionId: first }); // voting twice still counts once
     view = await t.query(api.groupView, { groupKey: g });
-    expect(view.votes[first]).toBe(2);
+    expect(view.votes).toBeUndefined(); // counts are the organiser's only (PRO-BAR minor)
+    expect(view.leading).toBe(first);
+    expect((await t.query(api.organiserView, { organiserKey: o })).votes[first]).toBe(2);
     await expect(t.mutation(api.vote, { groupKey: g, memberKey: people[3], optionId: first })).rejects.toThrow(/Answer first/);
 
     expect(await t.query(api.myStatus, { memberKey: people[0] })).toEqual({ counted: true });
+    vi.setSystemTime(Date.now() + 60_000);
     // A late answer changes nothing until the organiser updates, and one change alone can't be shown (it would point at one person).
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: { budget: 0 } });
     expect((await t.query(api.groupView, { groupKey: g })).options).toEqual(view.options);
@@ -106,11 +111,19 @@ describe("the flow", () => {
     await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 20, avoid: ["sushi"] } });
     expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true);
     expect(await t.query(api.myStatus, { memberKey: people[3] })).toEqual({ counted: false });
-    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true });
+    // The update waits for the next full hour, so when the list changes doesn't follow when an answer came in (PRO-BAR B2).
+    const hour = Date.UTC(2026, 11, 1, 21);
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: true, updateAt: hour });
+    expect((await t.query(api.groupView, { groupKey: g })).round).toBe(1);
+    expect(await t.query(api.organiserView, { organiserKey: o })).toMatchObject({ update_at: hour, can_update: false });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
     view = await t.query(api.groupView, { groupKey: g });
     expect(view.round).toBe(2);
+    expect(view.change_notice).toBe("votes_reset");
+    expect(JSON.stringify({ n: view.change_notice, o: view.options })).not.toMatch(/Sam|budget|sushi|\$\d/); // the notice names nobody and gives no reason
     expect(view.options.every((x: { kind: string }) => x.kind === "free")).toBe(true);
-    expect(Object.values(view.votes).every((n) => n === 0)).toBe(true);
+    expect(Object.values((await t.query(api.organiserView, { organiserKey: o })).votes).every((n) => n === 0)).toBe(true);
+    vi.useRealTimers();
 
     await t.mutation(api.lockPlan, { organiserKey: o, optionId: view.options[0].id });
     view = await t.query(api.groupView, { groupKey: g });
@@ -205,7 +218,7 @@ describe("the flow", () => {
     expect(await t.mutation(api.showOptions, { organiserKey: o })).toEqual({ ok: false, needMore: 2 });
     const after = await t.query(api.groupView, { groupKey: g });
     expect(after.round).toBe(view.round);
-    expect(after.votes[view.options[0].id]).toBe(2);
+    expect((await t.query(api.organiserView, { organiserKey: o })).votes[view.options[0].id]).toBe(2);
   });
 });
 
@@ -239,7 +252,7 @@ describe("two people at once", () => {
     await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
     const view = await t.query(api.groupView, { groupKey: g });
     await Promise.all([...people.slice(0, 3), ...extra].map((k) => t.mutation(api.vote, { groupKey: g, memberKey: k, optionId: view.options[0].id })));
-    expect((await t.query(api.groupView, { groupKey: g })).votes[view.options[0].id]).toBe(9);
+    expect((await t.query(api.organiserView, { organiserKey: o })).votes[view.options[0].id]).toBe(9);
   });
 });
 

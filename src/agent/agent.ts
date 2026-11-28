@@ -8,7 +8,7 @@ import { contextFromEntries, leakCheck } from "../core/leakcheck";
 import { validateEntry, type Entry, type PlanShape } from "../core/pool";
 import * as svc from "../core/service";
 import type { Store } from "../core/service";
-import { pacific, pacificToUtc, timeLabel, WEEKDAY_SHORT } from "../core/time";
+import { nextFullHour, pacific, pacificToUtc, timeLabel, WEEKDAY_SHORT } from "../core/time";
 import { daysFor, intentOf, parseLimits } from "./parse";
 import type { Action, Inbound, Person, ThreadKind } from "./types";
 import { W } from "./words";
@@ -74,7 +74,7 @@ export const newAgentState = (): AgentState => ({ plans: [], stopped: {}, lastIn
 export const FIRST_TEXTS_PER_HOUR = 40;
 export const PLANS_PER_GROUP_PER_DAY = 4;
 
-const UPDATE_DELAY_MS = 10 * 60 * 1000; // a private change reaches the group no sooner than 10 minutes later
+const UPDATE_DELAY_MS = 10 * 60 * 1000; // a private change reaches the group at the first full hour at least 10 minutes later (PRO-BAR B2)
 const POST_DELAY_MS = 4 * 60 * 1000;
 const VOTE_WINDOW_MS = 24 * 60 * 60 * 1000;
 const QUIET_FROM = 22, QUIET_TO = 8;
@@ -345,7 +345,7 @@ export class Agent {
     p.followedUp[who] = true;
     for (const l of lines.slice(0, 2)) reply(l);
     if (p.status === "voting") {
-      p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
+      p.updateDueAt ??= nextFullHour(this.deps.now() + UPDATE_DELAY_MS);
       p.changers = [...new Set([...(p.changers ?? []), who])];
       reply(parsed.entry.avoid?.length || parsed.entry.diet?.length ? W.lateFood : W.lateOther);
     } else if (this.activeMembers(p).every((m) => p.answered[m.handle])) {
@@ -391,7 +391,7 @@ export class Agent {
       if (had) await svc.deleteEntry(this.deps.store, { memberKey: await this.mk(p, who) });
       delete p.memberKeys[who];
       p.answered[who] = false;
-      if (p.status === "voting" && had) p.updateDueAt ??= this.deps.now() + UPDATE_DELAY_MS;
+      if (p.status === "voting" && had) p.updateDueAt ??= nextFullHour(this.deps.now() + UPDATE_DELAY_MS);
     }
     this.log("stop");
     if (already) return; // confirmed once
@@ -413,13 +413,12 @@ export class Agent {
     const key = await this.mk(p, who);
     if (fresh) await svc.saveEntry(this.deps.store, { groupKey: await this.gk(p), memberKey: key, entry: {} }); // changes nothing
     await svc.vote(this.deps.store, { groupKey: await this.gk(p), memberKey: key, optionId });
-    const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });
-    const total = Object.values(view?.votes ?? {}).reduce((a, b) => a + b, 0);
-    if (total >= this.activeMembers(p).length) await this.finish(p, await this.leader(p), out);
+    const view = await svc.organiserView(this.deps.store, { organiserKey: await this.ok(p) });
+    if ((view?.voted ?? 0) >= this.activeMembers(p).length) await this.finish(p, await this.leader(p), out);
   }
 
   private async leader(p: AgentPlan): Promise<string> {
-    const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });
+    const view = await svc.organiserView(this.deps.store, { organiserKey: await this.ok(p) });
     let best = p.optionOrder[0];
     for (const id of p.optionOrder) if ((view?.votes[id] ?? 0) > (view?.votes[best] ?? 0)) best = id;
     return best;
@@ -485,7 +484,7 @@ export class Agent {
   private async update(p: AgentPlan, out: Action[], force = false) {
     p.updateDueAt = null;
     const before = p.round;
-    const r = await svc.showOptions(this.deps.store, { organiserKey: await this.ok(p), confirmFew: true });
+    const r = await svc.showOptions(this.deps.store, { organiserKey: await this.ok(p), confirmFew: true, immediate: true }); // already on the hour
     if (!r.ok) return;
     // The update ran: everyone whose late answer it now includes hears so privately, whether or not the list changed.
     const told = (p.changers ?? []).filter((h) => !this.state.stopped[h]);

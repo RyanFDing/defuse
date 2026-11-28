@@ -1,5 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import { resetSample, sampleBackendOnce, type Backend } from "./backend";
+import { resetSample, sampleBackendOnce, sampleStoreOnce, type Backend } from "./backend";
+import * as svc from "../../src/core/service";
+import { hashKey } from "../../src/core/keys";
 import { PlanPage } from "./Plan";
 import { CASEY_CHANGED, FOURTH_ENTRY, SAMPLE, isoDay } from "./sample";
 import { Notice, Spinner } from "./ui";
@@ -25,7 +27,11 @@ export function SamplePage() {
     await be.saveEntry({ groupKey: SAMPLE.groupKey, memberKey: SAMPLE.fourth.key, entry: FOURTH_ENTRY });
     const day = isoDay(1);
     await be.saveEntry({ groupKey: SAMPLE.groupKey, memberKey: SAMPLE.people[2].key, entry: { ...CASEY_CHANGED, slots: { [day]: Array.from({ length: 5 }, (_, i) => 18 + i) } } });
-    await be.showOptions({ organiserKey: SAMPLE.organiserKey, confirmFew: true });
+    await be.showOptions({ organiserKey: SAMPLE.organiserKey, confirmFew: true }); // waits for the next full hour
+    // The sample skips the wait: it moves the waiting update to now and publishes it, as the hour would.
+    const s = await sampleStoreOnce();
+    const plan = await s.planByGroup(await hashKey(SAMPLE.groupKey));
+    if (plan?.updateAt) { await s.patchPlan(plan._id, { updateAt: s.now() }); await svc.publishScheduled(s, { planId: plan._id }); }
     setJoined(true);
     setTab("group");
     setBusy(false);
@@ -57,17 +63,16 @@ export function SamplePage() {
           </div>
           {!joined ? (
             <div class="card">
-              <p class="eyebrow">Fictional: only Drew and Casey see this</p>
-              <p>Drew, the fourth person, answers late and privately: <em>"{SAMPLE.fourth.says}"</em> Casey privately changes an answer: <em>"{SAMPLE.caseyChange}"</em></p>
-              <p class="small">Places only update once at least two people's answers have changed, so no single answer stands out.</p>
-              <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "They answer, then Alex taps Update places"}</button>
+              <p class="eyebrow">Later that day</p>
+              <p>Two people add or change their answers privately. Alex taps Update places, and the list changes at the next full hour, so when it changes doesn't follow anyone's answer.</p>
+              <button class="btn primary" disabled={busy} onClick={drewJoins}>{busy ? "Working…" : "Skip ahead to the hour"}</button>
             </div>
           ) : (
-            <Notice tone="ok">Alex tapped Update places. One place was swapped for another. Nothing on the page says why, or whose answer did it. Two answers changed, so it's harder to pin on one person (in a group this small, people can still guess).</Notice>
+            <Notice tone="ok">The list changed on the hour. The page doesn't say who changed an answer, what it was, or why a place came or went. In a group this small, people can sometimes still guess.</Notice>
           )}
         </>
       )}
-      <PlanPage key={tab} be={be} groupKey={SAMPLE.groupKey} as={as} />
+      <PlanPage key={tab + joined} be={be} groupKey={SAMPLE.groupKey} as={as} />
       <button class="btn quiet" onClick={() => { resetSample(); location.reload(); }}>Reset the sample</button>
     </div>
   );

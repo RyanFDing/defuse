@@ -14,6 +14,8 @@ export default defineSchema({
     final: v.any(), // { option_id, window } | null
     customVenues: v.any(), // Venue[], never sent to any browser
     changedSince: v.optional(v.array(v.string())), // hashes of people whose answers changed since the last showing
+    updateAt: v.optional(v.number()), // a waiting update publishes at this full hour (PRO-BAR B2)
+    votesReset: v.optional(v.boolean()), // the last update cleared votes, for the group's notice
     createdAt: v.number(),
     expiresAt: v.number(),
   })

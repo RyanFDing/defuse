@@ -9,6 +9,7 @@ import {
 } from "./engine";
 import { UserError } from "./errors";
 import { hashKey } from "./keys";
+import { nextFullHour } from "./time";
 import { validateEntry, type Entry, type Window } from "./pool";
 import type { PublicOption, Venue } from "./venues";
 
@@ -27,6 +28,10 @@ export interface PlanRow {
   customVenues: Venue[];
   /** Hashes of people whose answers changed (or were deleted) since the places were last shown. Never sent to a browser. */
   changedSince?: string[];
+  /** When an update the organiser asked for will publish: always on the hour, never the moment an answer arrives (PRO-BAR B2). */
+  updateAt?: number;
+  /** Whether the last update cleared votes, for the group's notice. */
+  votesReset?: boolean;
   createdAt: number;
   expiresAt: number;
 }
@@ -65,7 +70,10 @@ export interface GroupView {
   window: Window | null;
   window_label: string | null;
   empty: boolean;
-  votes: Record<string, number>;
+  /** Shown after an update. Never says who or why (PRO-BAR B2). */
+  change_notice: "votes_reset" | "changed" | null;
+  /** The place with the most votes, once at least two votes are in and one place leads. No counts: they point at whoever hasn't voted (PRO-BAR minor). */
+  leading: string | null;
   final: { option: PublicOption | null; window: Window | null; window_label: string | null } | null;
   expiresAt: number;
 }
@@ -75,6 +83,11 @@ export interface OrganiserView extends GroupView {
   new_answers: boolean; // answers changed or were deleted since the places were shown (empty answers saved just to vote don't count)
   can_update: boolean; // at least two people's answers changed, so an update can't single anyone out
   custom_places_left: number;
+  /** Organiser only: votes per place and how many have voted. */
+  votes: Record<string, number>;
+  voted: number;
+  /** When an update the organiser asked for will publish, if one is waiting. */
+  update_at: number | null;
   rejected_reason?: never;
 }
 
@@ -98,9 +111,19 @@ async function livePlan(s: Store, p: PlanRow | null): Promise<PlanRow> {
   return p;
 }
 
+async function votesOf(s: Store, p: PlanRow): Promise<Record<string, number>> {
+  return p.published ? tally((await s.votesOf(p._id)).map((v) => ({ option_id: v.optionId, round: v.round })), p.published) : {};
+}
+
+function leadingOf(votes: Record<string, number>): string | null {
+  const ranked = Object.entries(votes).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const total = ranked.reduce((a, [, n]) => a + n, 0);
+  return total >= 2 && ranked.length && (ranked.length === 1 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : null;
+}
+
 async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
   const pub = p.published;
-  const votes = pub ? tally((await s.votesOf(p._id)).map((v) => ({ option_id: v.optionId, round: v.round })), pub) : {};
+  const votes = await votesOf(s, p);
   const finalOption = p.final && pub ? pub.options.find((o) => o.id === p.final!.option_id) ?? null : null;
   return {
     title: p.settings.title,
@@ -115,7 +138,8 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
     window: pub?.window ?? null,
     window_label: pub?.window_label ?? null,
     empty: pub?.empty ?? false,
-    votes,
+    change_notice: (pub?.round ?? 0) > 1 ? (p.votesReset ? "votes_reset" : "changed") : null,
+    leading: leadingOf(votes),
     final: p.final ? { option: finalOption, window: p.final.window, window_label: pub?.window_label ?? null } : null,
     expiresAt: p.expiresAt,
   };
@@ -145,11 +169,15 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
   const p = await s.planByOrganiser(await hashKey(a.organiserKey));
   if (!p || p.expiresAt <= s.now()) return null;
   const entries = await s.entriesOf(p._id);
+  const votes = await votesOf(s, p);
   return {
     ...(await groupViewOf(s, p)),
+    votes,
+    voted: Object.values(votes).reduce((a, b) => a + b, 0),
+    update_at: p.updateAt ?? null,
     answered: entries.length,
     new_answers: !!p.published && p.status === "voting" && (p.changedSince ?? []).length > 0,
-    can_update: !!p.published && p.status === "voting" && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
+    can_update: !!p.published && p.status === "voting" && !p.updateAt && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
   };
 }
@@ -216,13 +244,13 @@ function samePlaces(a: Published, b: Published): boolean {
 }
 
 export type ShowResult =
-  | { ok: true }
+  | { ok: true; updateAt?: number } // updateAt: the update is waiting for the next full hour
   | { ok: false; needsConfirm: number } // few answers: ask the organiser first
   | { ok: false; needMore: number } // not enough answers (or changes) yet
   | { ok: false; error: string };
 
 /** Shows (or updates) the places. Late answers are folded in only here, never live (PSYCH finding 4). */
-export async function showOptions(s: Store, a: { organiserKey: string; confirmFew?: boolean }): Promise<ShowResult> {
+export async function showOptions(s: Store, a: { organiserKey: string; confirmFew?: boolean; immediate?: boolean }): Promise<ShowResult> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") return { ok: false, error: "The plan is locked." };
   const entries = await s.entriesOf(p._id);
@@ -232,9 +260,30 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
     if (entries.length < need) return { ok: false, needMore: need - entries.length };
     if (entries.length <= 3 && !a.confirmFew) return { ok: false, needsConfirm: entries.length };
   } else {
+    if (p.updateAt) return { ok: true, updateAt: p.updateAt };
     const changed = (p.changedSince ?? []).length;
     if (changed < MIN_CHANGES_TO_UPDATE) return { ok: false, needMore: MIN_CHANGES_TO_UPDATE - changed };
+    // An update waits for the next full hour, so when the list changes doesn't follow when anyone answered (PRO-BAR B2).
+    // `immediate` is for the group-chat agent, which already holds its updates to the hour itself.
+    if (!a.immediate) {
+      const updateAt = nextFullHour(s.now());
+      await s.patchPlan(p._id, { updateAt });
+      return { ok: true, updateAt };
+    }
   }
+  return publish(s, p, entries);
+}
+
+/** Publishes a waiting update once its hour has come. Run by the scheduler on the backend and by a timer in sample mode. */
+export async function publishScheduled(s: Store, a: { planId: string }): Promise<boolean> {
+  const p = await s.getPlan(a.planId);
+  if (!p || !p.updateAt || p.updateAt > s.now() || p.expiresAt <= s.now()) return false;
+  await s.patchPlan(p._id, { updateAt: undefined });
+  if (p.status !== "voting") return false;
+  return (await publish(s, { ...p, updateAt: undefined }, await s.entriesOf(p._id))).ok;
+}
+
+async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowResult> {
   const round = p.round + 1;
   const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
@@ -242,8 +291,10 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
     await s.patchPlan(p._id, { publishedAt: s.now(), changedSince: [] }); // nothing changed: keep the round and everyone's votes
     return { ok: true };
   }
-  for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
-  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now(), changedSince: [] });
+  const old = await s.votesOf(p._id);
+  const votesReset = !!p.published && old.some((v) => v.round === p.published!.round);
+  for (const v of old) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
+  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now(), changedSince: [], votesReset });
   return { ok: true };
 }
 
@@ -261,7 +312,7 @@ export async function lockPlan(s: Store, a: { organiserKey: string; optionId: st
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
   if (p.status === "final") throw new UserError("The plan is already locked.");
   if (!p.published || !p.published.options.some((o) => o.id === a.optionId)) throw new UserError("Pick one of the places on the list.");
-  await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window } });
+  await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window }, updateAt: undefined });
 }
 
 async function removePlan(s: Store, p: PlanRow): Promise<void> {

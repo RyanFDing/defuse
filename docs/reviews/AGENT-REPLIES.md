@@ -106,8 +106,7 @@ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Che
 - (tapback ✅ in private)
 
 ### 27. (clock) → eleven minutes later: ""
-- **to Casey:** The places in the group now account for what you told me.
-- **to Blake:** The places in the group now account for what you told me.
+- (no reply)
 
 ### 28. Blake → group: "2"
 - (no reply)

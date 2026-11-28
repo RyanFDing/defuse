@@ -99,6 +99,14 @@ async function sampleBackend(): Promise<Backend> {
   await svc.purgeExpired(s);
   await seedSample(s);
   const changed = <T,>(p: Promise<T>) => p.finally(() => listeners.forEach((l) => l()));
+  // Waiting updates publish on the hour (PRO-BAR B2); the backend uses its scheduler, the sample checks every 20 seconds.
+  const publishDue = async () => {
+    const due = t.plans.filter((p) => p.updateAt && p.updateAt <= Date.now());
+    for (const p of due) await svc.publishScheduled(s, { planId: p._id });
+    if (due.length) listeners.forEach((l) => l());
+  };
+  await publishDue();
+  setInterval(publishDue, 20000);
   // A small delay so the sample feels like a network call and loading states get exercised.
   const slow = <T,>(f: () => Promise<T>) => new Promise<T>((res, rej) => setTimeout(() => f().then(res, rej), 120));
   return {

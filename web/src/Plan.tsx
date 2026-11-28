@@ -10,6 +10,7 @@ import { forget, keysFor, saveKeys } from "./device";
 import { MemberForm } from "./MemberForm";
 import { CopyButton, Notice, Spinner } from "./ui";
 import { download, link } from "./util";
+import { timeLabel } from "../../src/core/time";
 
 export interface PlanProps {
   be: Backend;
@@ -265,6 +266,7 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
     setMsg(null);
     try {
       const r = await be.showOptions({ organiserKey: p.organiserKey, confirmFew: force });
+      if (r.ok && r.updateAt) { await refresh(); return; }
       if (r.ok) { setConfirmFew(null); await refresh(); }
       else if ("needsConfirm" in r) setConfirmFew(r.needsConfirm);
       else if ("needMore" in r)
@@ -306,7 +308,10 @@ function OrganiserPanel(p: { tick: number; be: Backend; groupKey: string; organi
       {view.status === "collecting" && (
         <button class="btn primary" disabled={busy} onClick={() => show(false)}>{busy ? "Working…" : "Show places to the group"}</button>
       )}
-      {view.status === "voting" && ov.new_answers && (
+      {view.status === "voting" && ov.update_at && (
+        <p class="small">The places will update at {timeLabel(ov.update_at)}. Updates wait for the hour, so when the list changes isn't tied to when anyone answered.</p>
+      )}
+      {view.status === "voting" && ov.new_answers && !ov.update_at && (
         ov.can_update ? (
           <>
             <p class="small">There are new answers since you showed the places.</p>
@@ -406,6 +411,11 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [confirmLock, setConfirmLock] = useState<string | null>(null);
+  // Vote counts are for the organiser only: a count points at whoever hasn't voted (PRO-BAR minor).
+  // shortcut: a second organiserView read here, next to OrganiserPanel's; one shared read would be tidier.
+  const [ov, setOv] = useState<OrganiserView | null>(null);
+  const loadOv = useCallback(() => { if (p.organiserKey) p.be.organiserView(p.organiserKey).then(setOv, () => setOv(null)); }, [p.be, p.organiserKey]);
+  useEffect(loadOv, [loadOv, view]);
   const myVoteKey = `defuse.vote.${p.groupKey}.${view.round}`;
   const [myVote, setMyVote] = useState<string | null>(() => { try { return localStorage.getItem(myVoteKey); } catch { return null; } });
   useEffect(() => { try { setMyVote(localStorage.getItem(myVoteKey)); } catch { setMyVote(null); } }, [myVoteKey]);
@@ -424,6 +434,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
       await p.be.vote({ groupKey: p.groupKey, memberKey: key, optionId: o.id });
       setMyVote(o.id);
       try { localStorage.setItem(myVoteKey, o.id); } catch { /* fine */ }
+      loadOv();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
   };
   const lock = async (o: PublicOption) => {
@@ -445,6 +456,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         <p class="when">{f.window_label ?? "Pick a time in the chat."}</p>
         {o && <p>{o.address} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></p>}
         {o?.hours_label && <p class="small">{o.hours_label}</p>}
+        {o && view.leading === o.id && <p class="small">Picked by the group's vote.</p>}
         {ics && (
           <div class="row">
             <button class="btn primary" onClick={() => download("defuse-plan.ics", ics, "text/calendar")}>Add to calendar</button>
@@ -467,7 +479,8 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   return (
     <section class="card" aria-labelledby="places-h">
       <h2 id="places-h">Places that work for everyone</h2>
-      {view.round > 1 && <Notice>{org} updated the places. Please vote again.</Notice>}
+      {view.change_notice && <Notice>{view.change_notice === "votes_reset" ? "The places changed, so votes were reset. Please vote again." : "The places changed."}</Notice>}
+      {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · only you see this</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
       {view.empty ? (
         <p>No places match yet. {org} is sorting it out.</p>
@@ -486,16 +499,28 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
                 <button class={`btn${myVote === o.id ? " primary" : ""}`} disabled={!!busy} aria-pressed={myVote === o.id} aria-label={myVote === o.id ? `Your vote: ${o.name}` : `Vote for ${o.name}`} onClick={() => vote(o)}>
                   {myVote === o.id ? "Your vote" : "Vote"}
                 </button>
-                <span class="votes">{view.votes[o.id] ?? 0} {view.votes[o.id] === 1 ? "vote" : "votes"}</span>
+                {ov ? <span class="votes">{ov.votes[o.id] ?? 0} {ov.votes[o.id] === 1 ? "vote" : "votes"}</span> : view.leading === o.id && <span class="votes">Most votes so far</span>}
                 {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} aria-label={`Lock ${o.name} as the plan`} onClick={() => setConfirmLock(o.id)}>Lock this place…</button>}
               </div>
               {confirmLock === o.id && (
                 <div class="confirm">
-                  <p>Lock {o.name} for everyone? Answers can't be changed after this.</p>
-                  <div class="row">
-                    <button class="btn primary" disabled={!!busy} onClick={() => lock(o)}>Lock it</button>
-                    <button class="btn quiet" onClick={() => setConfirmLock(null)}>Not yet</button>
-                  </div>
+                  {ov && ov.voted < view.size ? (
+                    <>
+                      <p>{ov.voted} of {view.size} {ov.voted === 1 ? "has" : "have"} voted so far. Lock this place now? Answers can't be changed after this.</p>
+                      <div class="row">
+                        <button class="btn primary" autoFocus onClick={() => setConfirmLock(null)}>Wait for votes</button>
+                        <button class="btn" disabled={!!busy} onClick={() => lock(o)}>Lock it</button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p>Lock {o.name} for everyone? Answers can't be changed after this.</p>
+                      <div class="row">
+                        <button class="btn primary" disabled={!!busy} onClick={() => lock(o)}>Lock it</button>
+                        <button class="btn quiet" onClick={() => setConfirmLock(null)}>Not yet</button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </li>

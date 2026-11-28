@@ -201,9 +201,12 @@ describe("the wall between private and group", () => {
     await h.dm(DREW, "actually no coffee, and 5 min walk max");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // nothing the moment Drew texts
     expect(texts(h.sent.slice(mark), "private", DREW).join(" ")).toMatch(/may not fit this, so please check the menu/);
-    expect(texts(await h.advance(11 * 60_000), "group")).toHaveLength(0); // one change alone is never posted
+    expect(texts(await h.advance(61 * 60_000), "group")).toHaveLength(0); // one change alone is never posted
     await h.dm(BLAKE, "make that up to $15");
-    const later = await h.advance(11 * 60_000);
+    // The update lands on the hour, not a fixed time after the answer, so its timing doesn't follow anyone (PRO-BAR B2).
+    let later: Action[] = [];
+    for (let i = 0; i < 75 && !texts(later, "group").length; i++) later = await h.advance(60_000);
+    expect(h.now % 3600000).toBe(0);
     const upd = texts(later, "group");
     expect(texts(later, "private", DREW)).toEqual(["The places in the group now account for what you told me."]);
     expect(texts(later, "private", BLAKE)).toEqual(["The places in the group now account for what you told me."]);

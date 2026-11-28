@@ -4,6 +4,7 @@ import { internalMutationGeneric as internalMutation, makeFunctionReference, mut
 import { ConvexError, v } from "convex/values";
 import { UserError } from "../src/core/errors";
 import * as svc from "../src/core/service";
+import { hashKey } from "../src/core/keys";
 import { convexStore } from "./store";
 
 const key = v.string();
@@ -38,8 +39,21 @@ export const vote = mutation({
 });
 export const showOptions = mutation({
   args: { organiserKey: key, confirmFew: v.optional(v.boolean()) },
-  handler: (ctx, a) => run(() => svc.showOptions(convexStore(ctx.db), a)),
+  handler: (ctx, a) =>
+    run(async () => {
+      const r = await svc.showOptions(convexStore(ctx.db), a);
+      // An update publishes on the hour, not now (PRO-BAR B2). Scheduling twice is harmless: the second run finds nothing due.
+      if (r.ok && r.updateAt) await ctx.scheduler.runAt(r.updateAt, makeFunctionReference<"mutation">("plans:publishScheduled"), { planId: await planIdOf(ctx, a.organiserKey) });
+      return r;
+    }),
 });
+export const publishScheduled = internalMutation({
+  args: { planId: v.id("plans") },
+  handler: (ctx, a) => svc.publishScheduled(convexStore(ctx.db), a),
+});
+async function planIdOf(ctx: { db: Parameters<typeof convexStore>[0] }, organiserKey: string): Promise<string> {
+  return (await convexStore(ctx.db).planByOrganiser(await hashKey(organiserKey)))!._id;
+}
 export const addPlace = mutation({ args: { organiserKey: key, place: v.any() }, handler: (ctx, a) => run(() => svc.addPlace(convexStore(ctx.db), a)) });
 export const lockPlan = mutation({
   args: { organiserKey: key, optionId: v.string() },
