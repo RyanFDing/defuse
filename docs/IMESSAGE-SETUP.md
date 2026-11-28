@@ -46,24 +46,25 @@ Both ways run the same agent with the same rules: one private text per person un
    ```
    Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" works fine). With a key, the model only reads one person's message into the same form fields; it never sees anyone else's answers and never writes what people read. Capped at 40 calls per plan and 300 a day.
 
-**Where things are kept:** `imessage/mac/state/` holds the plans, everyone's answers and the agent's memory on that Mac. Plans delete themselves after 7 days; delete the folder to wipe everything.
+**Where things are kept:** `imessage/mac/state/` holds the plans, everyone's answers and the agent's memory on that Mac. Only your Mac account can read the folder (owner-only permissions). Plans delete themselves after 7 days, checked hourly while the runner is on; delete the folder to wipe everything.
 
 ---
 
 ## Way 2: a relay line (about $100 a month)
 
-**What you need:** an account with an iMessage relay that supports group chats (see `docs/IMESSAGE-COSTS.md`; the pick is Sendblue), and the Convex backend from `docs/DECISIONS.md` ("Needs Ryan").
+**What you need:** an account with an iMessage relay that supports group chats (see `docs/IMESSAGE-COSTS.md`; the pick is Sendblue), and the Convex backend (already deployed for `rding.dev/defuse`: project `defuse`; for your own copy, see the README).
 
 **Unconfirmed until a live test** (`docs/IMESSAGE-RELAY-API.md`): the exact body for 1:1 sends, whether tapbacks arrive on the webhook, whether the group API is on the plan, and which webhook field is the sender. The adapter keeps these in one file: `src/agent/transports/sendblue.ts`.
 
 1. **Get a line** from the relay and note its API key id, secret, and the line's number.
 2. **Set the backend's environment** (Convex dashboard → your deployment → Settings → Environment Variables):
    - `SENDBLUE_API_KEY_ID`, `SENDBLUE_API_SECRET`, `SENDBLUE_FROM_NUMBER`
-   - `SENDBLUE_WEBHOOK_SECRET`: a long random string (for example the output of `openssl rand -hex 24`)
+   - `SENDBLUE_WEBHOOK_SECRET`: a random string of at least 24 characters (for example the output of `openssl rand -hex 24`); shorter, and the webhook stays off
+   - `AGENT_KEY_SECRET`: a random string of at least 32 characters (`openssl rand -hex 32`). The agent derives each plan's keys from it instead of storing them; without it the relay stays off. Keep it: changing it orphans plans already running.
    - `SITE_URL`: `https://www.rding.dev/defuse/`
    - `AGENT_NAMES` (optional): `{"+15105551234":"Alex", ...}` so the agent can greet people by name; without it, it says "Hi".
 3. **Point the relay's inbound webhook** at
-   `https://<your-deployment>.convex.site/relay/sendblue?secret=<SENDBLUE_WEBHOOK_SECRET>`
+   `https://<your-deployment>.convex.site/relay/sendblue?secret=<SENDBLUE_WEBHOOK_SECRET>` (for the deployed site, `<your-deployment>` is `calculating-dinosaur-33`)
 4. **Test with one friend first:** text the line "hi". It should answer. Then add the line to a small group chat and text `defuse plan dinner friday`.
 5. **Watch the logs** in the Convex dashboard for `[send failed]` or 400 responses (the relay returns 400 when over its sending limits).
 
