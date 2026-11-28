@@ -205,3 +205,16 @@ details.more > * + * { margin-top: 8px; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; color: var(--muted); margin: 0 0 16px; }
 .check input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
 .final .next { margin-top: 16px; width: 100%; justify-content: center; }
+.tablewrap { overflow-x: auto; margin: 0 -4px; }
+table.who { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+table.who th, table.who td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+table.who thead th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+table.who tbody th { font-weight: 600; white-space: nowrap; }
+@media (max-width: 600px) {
+  table.who thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.who, table.who tbody, table.who tr, table.who th, table.who td { display: block; width: auto; }
+  table.who tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  table.who th, table.who td { border: 0; padding: 2px 0; }
+  table.who tbody th { font-size: 1rem; margin-bottom: 2px; }
+  table.who td::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 600; }
+}
