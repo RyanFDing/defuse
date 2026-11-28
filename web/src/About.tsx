@@ -27,7 +27,7 @@ export function About() {
 
       <h2>What Defuse can't hide</h2>
       <ul>
-        <li><strong>Small groups.</strong> With two people, the places that show up can tell the other person about your answers. With three, someone can sometimes guess. Defuse tells you before you answer.</li>
+        <li><strong>Small groups.</strong> With two people, the places that show up can tell the other person about your answers. With three, someone can sometimes guess. Defuse tells you before you answer. Pick what's true for you anyway: it's what keeps the places right for you.</li>
         <li><strong>Late answers.</strong> If the places change after one person answers late, the group may guess it was them. So places change only after at least two people's answers have changed, only when the organiser asks, and only on the hour, never the moment someone saves. The page never says who or why.</li>
         <li><strong>Places the organiser adds.</strong> A place the organiser adds by hand only shows up if it works for everyone. An organiser who adds several could learn a little about the group's limits from which ones appear. Defuse allows five per plan and gives the same reply either way.</li>
         <li><strong>The group link.</strong> Anyone who has it can see the places, and can add answers or vote. Share it the way you'd share the group chat. The link the organiser copies opens a small preview page on the backend first (so the chat shows the plan's title and days), so the backend's logs can hold the group link; private links never pass through it.</li>

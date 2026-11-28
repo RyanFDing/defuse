@@ -98,7 +98,7 @@ export function MemberForm(p: {
   // One question per screen, written as a sentence; free times first so the money step doesn't stand out (PRO-BAR gap 6, M3).
   const steps = [
     { title: "I'm free", skip: "Tap each hour you're free: 6 PM means 6 to 7. Skip if any time works for you." },
-    { title: "Per person, I'd rather keep it to", skip: `Skip means any price is fine for you. The group doesn't see what you pick${p.smallGroup ? ", but with 3 or fewer of you they may guess from the places that show up" : ""}.` },
+    { title: "Per person, I'd rather keep it to", skip: "Skip means any price is fine for you. The group doesn't see what you pick." },
     { title: "I can't or won't eat", skip: "Skip means there's nothing to filter for." },
     { title: "From campus, I'll walk up to", skip: "Skip means any distance." },
   ]; // no free-text note step: the one free-text field the operator could read, and it stretched "about a minute" (PSYCH-PROBAR-1 #5)
@@ -164,7 +164,7 @@ export function MemberForm(p: {
       {lastStep && (
         <label class="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember((e.target as HTMLInputElement).checked)} />
-          <span>Keep my budget, food and distance on this phone for next time (not my times). Anyone who uses this phone could see them. Kept for 30 days.</span>
+          <span>Remember my budget, food and distance on this phone for 30 days, so I don't retype them. Not my times. Anyone holding this phone could see them.</span>
         </label>
       )}
       <div class="actions">

@@ -401,7 +401,7 @@ describe("QA-PASS-3 regressions", () => {
     await h.advance(2 * 60_000);
     const out = [...(await h.advance(36 * 3600_000)), ...(await h.advance(9 * 3600_000))]; // past midnight: held until 8 AM
     const group = texts(out, "group");
-    expect(group.join(" ")).toMatch(/have passed, so I've closed it/);
+    expect(group.join(" ")).toMatch(/are over, so I've closed it/);
     expect(group.join(" ")).not.toMatch(/\d\) /);
     expect(h.agent.state.plans.some((p) => p.status === "collecting" || p.status === "voting")).toBe(false);
   });

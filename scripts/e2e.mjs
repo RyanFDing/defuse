@@ -210,7 +210,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("button", { name: /^Show (anyway|the places)$/ }).click();
   await page.getByText("Pick a time in the chat.").first().waitFor();
   ok(true, "no shared time: places shown with 'Pick a time in the chat.'");
-  ok(await page.getByText("Only you see this: no block of free hours fits").isVisible(), "the organiser is told no hours overlap (QA-PASS-2 m11)");
+  ok(await page.getByText("No hour block works for everyone on these days.").isVisible(), "the organiser is told no hours overlap (QA-PASS-2 m11)");
   await page.getByRole("button", { name: /^Lock .+ as the plan$/ }).first().click();
   ok(await page.getByText(/0 of 2 have voted so far/).isVisible(), "locking early asks first, with waiting as the default");
   await page.getByRole("button", { name: "Lock it" }).click();

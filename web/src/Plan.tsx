@@ -582,11 +582,11 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   return (
     <section class="card" aria-labelledby="places-h">
       <h2 id="places-h">Places that work for everyone</h2>
-      {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>The places changed. Votes start again.</Notice>}
-      {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · only you see this</p>}
+      {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>The places changed. Please vote on the new list.</Notice>}
+      {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · the group doesn't see this count</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>
       {ov && !view.window_label && view.status === "voting" && (
-        <p class="small">Only you see this: no block of free hours fits everyone's times on these days. Suggest a time in the chat, or start a new plan with other days.</p>
+        <p class="small">No hour block works for everyone on these days. You can pick a time in the chat, or start a new plan with other days.</p>
       )}
       {!view.empty && (
         <p class="caption">
