@@ -10,8 +10,9 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   const [title, setTitle] = useState(params.get("title") ?? "");
   const [name, setName] = useState("");
   const [size, setSize] = useState(Math.min(MAX_SIZE, Math.max(MIN_SIZE, Number(params.get("size")) || 4)));
-  const nextWeek = Array.from({ length: 7 }, (_, i) => isoDay(i));
-  const [days, setDays] = useState<string[]>(nextWeek.slice(0, 3));
+  // Six days: plans delete themselves 7 days after they're made, so a later day could vanish before it happens (PRO-BAR M4).
+  const nextDays = Array.from({ length: 6 }, (_, i) => isoDay(i));
+  const [days, setDays] = useState<string[]>(nextDays.slice(0, 3));
   const [from, setFrom] = useState(10);
   const [to, setTo] = useState(22);
   const [len, setLen] = useState(2);
@@ -37,34 +38,38 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   };
 
   const hours = Array.from({ length: 19 }, (_, i) => i + 6);
+  const chipDay = (d: string, i: number) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : dayLabel(d));
+  const summary = [days.map((d) => dayLabel(d).split(",")[0]).join(", ") || "No days yet", `${len} h`, `${size} people`].join(" · ");
   return (
-    <section class="card">
-      <h1>Start a plan</h1>
-      <form class="form" onSubmit={submit}>
+    <form class="create" onSubmit={submit}>
+      <h1 class="sr-only">Start a plan</h1>
+      <p class="eyebrow">What your group will see</p>
+      <section class="card invite" aria-label="The plan">
         <label class="field">
           <span>What's it for?</span>
-          <input required maxLength={80} value={title} placeholder="CS 61B study session" onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
+          <input class="title-input" required maxLength={80} value={title} placeholder="CS 61B study session" onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
         </label>
         <label class="field">
           <span>Your first name</span>
           <input required maxLength={30} autoComplete="given-name" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-          <span class="hint">The group sees this so they know the link is from you.</span>
+          <span class="hint">The group sees "{name.trim() || "Your name"} started a plan", so they know the link is from you.</span>
         </label>
+      </section>
+
+      <section class="card">
         <div class="field">
-          <span id="size-l">How many people, including you?</span>
-          <div class="stepper" role="group" aria-labelledby="size-l">
-            <button type="button" class="btn" aria-label="Fewer" onClick={() => setSize(Math.max(MIN_SIZE, size - 1))}>−</button>
-            <output aria-live="polite">{size}</output>
-            <button type="button" class="btn" aria-label="More" onClick={() => setSize(Math.min(MAX_SIZE, size + 1))}>+</button>
+          <span id="days-l">Which days? Up to three.</span>
+          <div class="chips" role="group" aria-labelledby="days-l">
+            {nextDays.map((d, i) => <Chip key={d} on={days.includes(d)} onClick={() => toggleDay(d)} label={dayLabel(d)}>{chipDay(d, i)}</Chip>)}
           </div>
-          {size === 2 && <span class="hint">With two people, each of you may be able to guess the other's answers from which places show up. Defuse tells you both before you answer.</span>}
+          <span class="hint">The next six days only: plans delete themselves 7 days after they're made.</span>
+        </div>
+        <div class="field">
+          <span id="len-l">How long?</span>
+          <div class="chips" role="group" aria-labelledby="len-l">{[1, 2, 3].map((n) => <Chip key={n} on={len === n} onClick={() => setLen(n)}>{n} hour{n > 1 ? "s" : ""}</Chip>)}</div>
         </div>
         <details class="more">
-          <summary>Change days and times ({days.map(dayLabel).join(", ")}, {hourLabel(from)}–{hourLabel(to)}, {len} h)</summary>
-          <p class="hint">Pick up to three days.</p>
-          <div class="chips">
-            {nextWeek.map((d) => <Chip key={d} on={days.includes(d)} onClick={() => toggleDay(d)}>{dayLabel(d)}</Chip>)}
-          </div>
+          <summary>Time of day: {hourLabel(from)}–{hourLabel(to)}</summary>
           <div class="grid2">
             <label class="field"><span>Earliest</span>
               <select value={from} onChange={(e) => setFrom(Number((e.target as HTMLSelectElement).value))}>
@@ -77,14 +82,25 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
               </select>
             </label>
           </div>
-          <div class="field"><span>How long</span>
-            <div class="chips">{[1, 2, 3].map((n) => <Chip key={n} on={len === n} onClick={() => setLen(n)}>{n} hour{n > 1 ? "s" : ""}</Chip>)}</div>
-          </div>
+          <p class="hint">Everyone marks the hours they're free inside this, and Defuse finds a time that works.</p>
         </details>
+        <div class="field">
+          <span id="size-l">How many people, including you?</span>
+          <div class="stepper" role="group" aria-labelledby="size-l">
+            <button type="button" class="btn" aria-label="Fewer" onClick={() => setSize(Math.max(MIN_SIZE, size - 1))}>−</button>
+            <output aria-live="polite">{size}</output>
+            <button type="button" class="btn" aria-label="More" onClick={() => setSize(Math.min(MAX_SIZE, size + 1))}>+</button>
+          </div>
+          {size === 2 && <span class="hint">With two people, each of you may be able to guess the other's answers from which places show up. Defuse tells you both before you answer.</span>}
+        </div>
         {error && <Notice tone="warn">{error}</Notice>}
-        <button class="btn primary big" disabled={busy || days.length === 0}>{busy ? "Making the link…" : "Make the link"}</button>
-        <p class="small">No account. The plan and everyone's answers delete themselves after 7 days.</p>
-      </form>
-    </section>
+      </section>
+
+      <div class="actionbar">
+        <span class="summary" aria-live="polite">{summary}</span>
+        <button class="btn primary" disabled={busy || days.length === 0}>{busy ? "Making the link…" : "Make the link"}</button>
+      </div>
+      <p class="small center">Free. No account. Gone 7 days after it's made.</p>
+    </form>
   );
 }

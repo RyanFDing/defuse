@@ -2,7 +2,7 @@
 // The real backend functions (convex/plans.ts) on convex-test's mock Convex backend.
 import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "../convex/schema";
 import { PLAN_TTL_MS } from "../src/core/engine";
 import { newKey } from "../src/core/keys";
@@ -11,6 +11,10 @@ const modules = import.meta.glob("../convex/**/*.{ts,js}");
 const api = anyApi.plans;
 const settings = { title: "CS 61B study session", organiser_name: "Sam", size: 4, days: ["2026-12-03"], from_hour: 10, to_hour: 22, session_hours: 2 };
 const hours = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
+
+// Plans only take days in the next week (PRO-BAR M4), so the tests run on a fixed date: 2026-11-30, 10:00 Berkeley.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.UTC(2026, 10, 30, 18)); });
+afterEach(() => { vi.useRealTimers(); });
 
 async function setup() {
   const t = convexTest(schema, modules);
@@ -300,5 +304,13 @@ describe("chat link preview (PRO-BAR step 3)", () => {
   it("escapes the title", async () => {
     const { previewHtml } = await import("../src/core/preview");
     expect(previewHtml("https://x.test/defuse", "K", { title: '"><script>', days: ["2026-12-03"] })).not.toContain('"><script>');
+  });
+});
+
+describe("days a plan can take (PRO-BAR M4)", () => {
+  it("refuses a day after the plan would have deleted itself", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.mutation(api.createPlan, { groupKey: newKey(), organiserKey: newKey(), settings: { ...settings, days: ["2026-12-07"] } })).rejects.toThrow(/next week/);
+    await t.mutation(api.createPlan, { groupKey: newKey(), organiserKey: newKey(), settings: { ...settings, days: ["2026-12-06"] } });
   });
 });

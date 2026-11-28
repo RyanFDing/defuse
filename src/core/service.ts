@@ -146,7 +146,7 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
 }
 
 export async function createPlan(s: Store, a: { groupKey: string; organiserKey: string; settings: unknown }): Promise<void> {
-  const settings = validateSettings(a.settings);
+  const settings = validateSettings(a.settings, s.now());
   const [groupHash, organiserHash] = await Promise.all([hashKey(a.groupKey), hashKey(a.organiserKey)]);
   if (a.groupKey === a.organiserKey) throw new UserError("keys must differ");
   if ((await s.planByGroup(groupHash)) || (await s.planByOrganiser(organiserHash))) throw new UserError("key already used");

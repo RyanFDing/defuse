@@ -6,6 +6,7 @@ import { contextFromEntries, leakCheck } from "./leakcheck";
 import { clean, pool, type Entry, type PlanShape, type Window } from "./pool";
 import { FAMILIES } from "./lexicon";
 import { chooseOptions, toPublic, weekdayOf, wordRe, type PublicOption, type Venue } from "./venues";
+import { pacific } from "./time";
 
 export const PLAN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // plans and entries delete themselves after 7 days
 export const MAX_CUSTOM_VENUES = 5;
@@ -46,7 +47,8 @@ export function windowLabel(w: Window): string {
 }
 
 /** Checks the organiser's settings. Text the organiser types reaches the group before anyone answers, so it is checked for limit words now. */
-export function validateSettings(raw: unknown): PlanSettings {
+/** `now` (ms), when given, also checks every day falls before the plan deletes itself: today to 6 days ahead, Berkeley time (PRO-BAR M4). */
+export function validateSettings(raw: unknown, now?: number): PlanSettings {
   if (!raw || typeof raw !== "object") throw new UserError("settings must be an object");
   const r = raw as Record<string, unknown>;
   const title = clean(String(r.title ?? "")).replace(/\s+/g, " ").trim().slice(0, 80);
@@ -61,6 +63,11 @@ export function validateSettings(raw: unknown): PlanSettings {
     return /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
   };
   if (days.length < 1 || days.length > 3 || !days.every(realDate)) throw new UserError("Pick one to three days.");
+  if (now !== undefined) {
+    const today = Date.parse(pacific(now).date + "T12:00:00Z");
+    const ahead = (d: string) => (Date.parse(d + "T12:00:00Z") - today) / 86400000;
+    if (!days.every((d) => ahead(d) >= -1 && ahead(d) <= 6)) throw new UserError("Pick days in the next week: plans delete themselves 7 days after they're made.");
+  }
   const from_hour = Number(r.from_hour);
   const to_hour = Number(r.to_hour);
   const session_hours = Number(r.session_hours);
