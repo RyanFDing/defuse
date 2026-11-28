@@ -37,6 +37,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 - **Launch kit reviewed** by the psychologist (`docs/reviews/PSYCH-LAUNCH-REVIEW.md`, CHANGES 12) and an opus critic (`docs/reviews/DECK-CRITIC.md`). Applied: no hand-raise in the stage script; allergy line next to "nobody has to say"; "sample", never "live"; the demo slide shows the actual before/after list (one place swapped); the numbers slide leads with the 65% worst first-pass catch; "the web link costs $0"; the ask is "3 to 5 groups, one real meetup this month". Kept the deck's slide order as HANDOFF lists it (the critic suggested putting the feeling first).
 - **Accessibility audit** (`docs/reviews/A11Y-REVIEW.md`): blocker and majors fixed (skip link, focus and titles on route changes, labelled per-place buttons, control borders at 3:1, pressed buttons instead of half-built tabs, dark-mode contrast). Not tested with a real screen reader.
 
+- **Grok Bot template fixes (F6, verified by reading):** Manager now states SPEC rule 6 (no pooled values with 3 or fewer) and rule 7b (post nothing if the Leak Checker can't run); Intake no longer says "nobody else will see this" (the platform can) and adds the allergy line. The published templates on x.ai still have the old text.
+
 ## Not done as worded
 
 - **IMESSAGE.md I6, relay:** the docs and pricing pages couldn't be fetched from this session (only search snippets), so the adapter is written against quoted field names, with the unconfirmed ones marked. A live sandbox send must confirm them.
@@ -55,4 +57,5 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
   Then in the Convex dashboard: Settings → Deploy keys → generate a **production deploy key**. On GitHub (repo Settings → Secrets and variables → Actions): add the secret `CONVEX_DEPLOY_KEY` with that key, and the variable `PUBLIC_CONVEX_URL` with the deployment URL. The next push to `finish` deploys the backend and builds the site in live mode.
 - **A real test with a real group** of friends who agreed to it (web link first; then the group-chat agent).
 - **For the group-chat agent:** a line (a relay account, see `docs/IMESSAGE-COSTS.md`, or a Mac and an Apple ID that can stay on), a model key in the backend environment if you want free-text reading beyond the plain parser, and the first real group test.
+- **Paste the updated `bots/1-manager.md` and `bots/2-intake.md` into the published Grok Bot templates** (the links in the README), if you want the second front door to match.
 - **Venue facts:** check each place's current hours and a typical price, and Moffitt's status (`data/VENUES-SOURCES.md`). This session could not reach any venue site.
