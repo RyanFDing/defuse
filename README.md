@@ -58,7 +58,7 @@ The full threat model, row by row with the code that enforces each line, is in [
 - **Remembered answers:** if a person ticks "Remember my budget, food and distance on this phone", spending, food and walk answers are kept in that browser only.
 - **Not protected, and the interface says so:** with two people (and sometimes three) the places that show up can hint at the other person's answers; the site's operator can read answers in the database; Defuse can only filter what people tell it, so a hidden allergy can't be filtered and the product never says "safe"; venue data are estimates.
 
-The leak check was red-teamed with 839 leaky and 462 clean messages across eleven sets; on hard text it had never seen, it now catches about 4 in 5 on first pass, with 0 to 5 false alarms per set of 40 to 63 clean messages ([`docs/AUDIT.md`](docs/AUDIT.md), [`docs/lanes/D3.md`](docs/lanes/D3.md)). On the web page that's a second line of defence: group text is built only from place names and fixed labels.
+The leak check was red-teamed with 919 leaky and 632 clean messages across thirteen sets; on hard text it had never seen, it now catches about 4 in 5 on first pass, and wrongly blocks about 1 in 16 ordinary chat messages, which then just are not posted ([`docs/AUDIT.md`](docs/AUDIT.md), [`docs/lanes/D3.md`](docs/lanes/D3.md)). On the web page that's a second line of defence: group text is built only from place names and fixed labels.
 
 ## Run your own copy for free
 

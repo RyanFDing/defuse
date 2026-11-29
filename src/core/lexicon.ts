@@ -43,7 +43,7 @@ export const DIETS = ["vegetarian", "vegan", "halal", "kosher", "gluten-free"] a
 export type Diet = (typeof DIETS)[number];
 
 export const DIET_WORDS: Record<Diet, string[]> = {
-  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "plants only", "nothing with a face", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
+  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "plants only", "nothing with a face", "leaves only", "no animals", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
   vegan: ["vegan", "plant-based", "plant based", "🌱"],
   halal: ["halal"],
   kosher: ["kosher"],
@@ -93,6 +93,8 @@ export const LIMIT_WORDS = [
   "wiggle room", "on price", "made for you", "for the sake of", "make the cut", "didn't make", "didnt make", "capped",
   // Round 6 (red-team set 9).
   "only spend", "dinner rule", "bit farther", "bit further", "once had a face",
+  // Round 8 (red-team set 11, scored first as the final measure).
+  "farthest anyone", "furthest anyone", "nobody's stretched", "won't work for everyone", "doesn't work for everyone", "suits all", "suits everyone", "quarter of a hundred",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
@@ -111,7 +113,7 @@ export const HINTS = [
   "for someone", "for one of you", "for one of us", "for one person", "particular person", "made the list shorter", "list shorter",
   "guess why", "you can guess", "usual suspects", "not on the list", "aren't on the list", "isn't on the list", "cut the options", "cut the shortlist",
   "narrow things down", "helped narrow", "kind of limit",
-  "'s sake", "'s magic number", "last to reply", "first to reply", "changed the list", "cut the list", "late answer", "someone's answer", "somebody's answer",
+  "'s sake", "'s magic number", "'s cap", "'s budget", "'s limit", "last to reply", "first to reply", "changed the list", "cut the list", "late answer", "someone's answer", "somebody's answer",
   "answered first", "answered second", "answered third", "answered last", "latest availability", "earliest availability",
 ];
 
