@@ -87,6 +87,8 @@ export const LIMIT_WORDS = [
   "it's safe for", "most limited", "least flexible", "pickiest", "veto", "price cap", "vegetarier", "vegetarierin", "fleisch", "ohne fleisch",
   "erdnuss", "erdnusse", "di ung", "dau phong", "hat dieu", "an chay", "ngan sach", "chi su", "sucai", "shrunk", "shrink", "shrank",
   "someone's reply", "somebody's reply", "except one",
+  // Round 4 (red-team set 7).
+  "requirements", "passed everyone", "walking further", "walking farther", "max spend", "spend cap", "spend is", "cap it",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
@@ -105,7 +107,7 @@ export const HINTS = [
   "for someone", "for one of you", "for one of us", "for one person", "particular person", "made the list shorter", "list shorter",
   "guess why", "you can guess", "usual suspects", "not on the list", "aren't on the list", "isn't on the list", "cut the options", "cut the shortlist",
   "narrow things down", "helped narrow", "kind of limit",
-  "changed the list", "cut the list", "reshuffle", "late reply", "late answer", "someone's answer", "somebody's answer", "who answered",
+  "last to reply", "first to reply", "chimed in", "disappeared", "changed the list", "cut the list", "reshuffle", "late reply", "late answer", "someone's answer", "somebody's answer", "who answered",
   "answered first", "answered second", "answered third", "answered last", "latest availability", "earliest availability",
 ];
 

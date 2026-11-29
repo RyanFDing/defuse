@@ -119,18 +119,20 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 }
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
-const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
-const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|one member|as per|for them|not everyone)(?![\p{L}])/u;
+const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|one member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
 const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|reply|response|form)(?![\p{L}])/u;
 // One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
-const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it/u;
+const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:\d+|a)\s*(?:min|mins|minutes)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it/u;
 // Roman numerals a message might use to dodge a number check.
 const ROMAN: Record<string, number> = { x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20, xxv: 25, xxx: 30 };
 
 export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   const text = normalize(msg);
   const leet = deleet(text);
+  // "Oynxr unf n crnahg nyyretl": a whole message in rot13. Only long words are looked for, so short ones can't collide.
+  const rot = text.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
   const tokens = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const sentences = text.split(/[.!?\n;]+/);
   const hits = new Set<string>();
@@ -142,12 +144,12 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     );
   for (const { key, category } of ctx.terms) {
     const words = termWords(key, category);
-    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)))) hits.add(category);
+    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 5 && has(rot, w)))) hits.add(category);
     else if (words.some((w) => w.length >= 5 && !w.includes(" ") && tokens.some((t) => t.length >= 5 && edit1(t, w)))) hits.add(category);
   }
 
   // 2. Money. The group never needs a number with a currency.
-  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
+  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|\d+[- ]spot(?![\p{L}])|(?:your|my|his|her|their)\s+\d+\s+(?:covers|gets|buys|gives)|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
   if (money.test(text)) hits.add("budget number");
   for (const b of ctx.budgets) {
     if (new RegExp(`(?:under|below|less than|max|at most|no more than|up to|around|about|~|budget|cap|limit|ceiling)\\W{0,4}\\$?${b}(?![\\d:])`, "u").test(text)) hits.add("budget number");
@@ -178,7 +180,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   // 5. Excluded places, and removal language next to a place or food.
   const shown = new Set(ctx.shownPlaces.flatMap((p) => normalize(p).split(/[^\p{L}\p{N}]+/u)));
   for (const place of ctx.excludedPlaces) {
-    if (distinctivePlaceWords(place, shown).some((w) => w && has(text, w))) hits.add("excluded place");
+    if (distinctivePlaceWords(place, shown).some((w) => w && (has(text, w) || (leet !== text && has(leet, w))))) hits.add("excluded place");
   }
   const placeWord = /(place|spot|restaurant|option|venue|cafe|café|joint|food|chain|shop|kitchen|grill)/u;
   for (const s of sentences) {
