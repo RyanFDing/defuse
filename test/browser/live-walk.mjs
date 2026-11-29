@@ -1,0 +1,234 @@
+// Walks the real (live-mode) site in headless Chromium at 390x844 against a mocked Convex backend.
+//
+// What it does, all by itself:
+//   1. builds web/ with PUBLIC_CONVEX_URL=https://mock-defuse.convex.cloud and BASE_PATH=/defuse into a temp dir
+//      (site/ is left alone), so the page uses ConvexClient from convex/browser, not the in-browser sample backend;
+//   2. serves that build under /defuse/ on a free local port;
+//   3. answers the page's Convex sync WebSocket with test/browser/convex-mock.mjs, which runs src/core/service.ts on an
+//      in-memory store in this process (nothing connects to a real Convex server; any HTTP request to Convex fails the run);
+//   4. walks: organiser creates a plan for 4 -> copies the group link and the organiser link (and checks the organiser
+//      link opens on another phone) -> three people, each in a fresh browser context, answer with different limits ->
+//      organiser shows the places (through the few-answers confirm) -> the members' open pages update live -> a
+//      stranger's view of the group page shows no private value -> members vote -> organiser locks -> every open page,
+//      and a fresh load of the group link, shows the final card;
+//   5. fails (exit 1) on any console error, page error, mock problem, unexpected HTTP call or horizontal scroll.
+// sample mode is walked by scripts/e2e.mjs; this covers only live mode.
+//
+// Run: node test/browser/live-walk.mjs            (add --keep to keep the temp build, -v to log every mutation)
+import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { serveSite } from "./serve.mjs";
+import { startMockConvex } from "./convex-mock.mjs";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const repo = resolve(import.meta.dirname, "..", "..");
+const CONVEX_URL = "https://mock-defuse.convex.cloud";
+const verbose = process.argv.includes("-v");
+const keep = process.argv.includes("--keep");
+
+const errors = [];
+// Console errors the walk causes on purpose; each is allowed once. ConvexClient logs every failed mutation to the console.
+const expected = [];
+const ok = (cond, msg) => { if (!cond) throw new Error("FAILED: " + msg); console.log("ok -", msg); };
+
+// 1. Build the live site into a temp dir.
+const tmp = mkdtempSync(join(tmpdir(), "defuse-live-walk-"));
+const out = join(tmp, "site-live");
+process.on("exit", () => { if (!keep) rmSync(tmp, { recursive: true, force: true }); }); // also on an early crash
+{
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, [join(repo, "node_modules", "vite", "bin", "vite.js"), "build", "web", "--outDir", out, "--emptyOutDir", "--logLevel", "warn"], {
+    cwd: repo, env: { ...process.env, BASE_PATH: "/defuse", PUBLIC_CONVEX_URL: CONVEX_URL }, encoding: "utf8",
+  });
+  if (r.status !== 0) { console.error(r.stdout, r.stderr); rmSync(tmp, { recursive: true, force: true }); process.exit(1); }
+  console.log(`built live-mode site in ${Date.now() - t0} ms`);
+}
+
+// 2-3. Serve it and start the mock backend.
+const site = await serveSite(out);
+const mock = await startMockConvex({ log: verbose ? (m) => console.log("  [mock]", m) : undefined });
+const base = site.url;
+const browser = await chromium.launch();
+const contexts = [];
+
+async function newPage(name) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(base).origin });
+  await mock.attach(ctx);
+  contexts.push(ctx);
+  const page = await ctx.newPage();
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const i = expected.findIndex((re) => re.test(m.text()));
+    if (i >= 0) expected.splice(i, 1);
+    else errors.push(`[${name}] console: ${m.text()}`);
+  });
+  page.on("pageerror", (e) => errors.push(`[${name}] pageerror: ${e}`));
+  return page;
+}
+/** Walks the private answers, one question per screen (same as scripts/e2e.mjs): picks[i] = chip names or a RegExp for hour chips. */
+async function fillAnswers(page, picks = {}) {
+  await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
+  for (let i = 0; i < 4; i++) {
+    for (const name of picks[i] ?? []) {
+      if (name instanceof RegExp) for (const chip of await page.getByRole("button", { name }).all()) await chip.click();
+      else await page.getByRole("button", { name, exact: true }).click();
+    }
+    if (i < 3) await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+  }
+  await page.getByRole("button", { name: "Save my answers" }).click();
+}
+const noHScroll = async (page, where) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no horizontal scroll: ${where}`);
+const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+
+let failure = null;
+try {
+  // Organiser: a refused name comes back through ConvexError data, then a real plan for 4.
+  const org = await newPage("organiser");
+  await org.goto(base + "#/new");
+  await org.getByLabel("What's it for?").waitFor();
+  ok(!(await org.getByText("Sample mode.").count()), "live build: no sample-mode banner");
+  await noHScroll(org, "create");
+  await org.getByLabel("What's it for?").fill("Cheap eats");
+  await org.getByLabel("Your first name").fill("Sam");
+  expected.push(/\[CONVEX M\(plans:createPlan\)\][\s\S]*name can't include/);
+  await org.getByRole("button", { name: "Make the link" }).click();
+  await org.getByText("name can't include them").waitFor();
+  ok(true, "a refused plan name shows the server's ConvexError text");
+  await org.getByLabel("What's it for?").fill("Stats study session");
+  ok(await org.locator(".stepper output").textContent() === "4", "group size is 4");
+  await org.getByRole("button", { name: "Make the link" }).click();
+  await org.getByRole("heading", { name: "You're the organiser" }).waitFor();
+  const groupKey = org.url().split("#/g/")[1];
+  ok(/^[A-Za-z0-9_-]{22}$/.test(groupKey), "address bar holds only the group link");
+  ok(mock.tables.plans.length === 1, "the plan was saved in the (mock) backend");
+  ok(await org.getByText("Places show up here when Sam is ready.").isVisible(), "group view is collecting");
+  await noHScroll(org, "organiser start");
+
+  await org.getByRole("button", { name: "Copy just the link" }).click();
+  const groupLink = await clipboard(org);
+  ok(groupLink === `https://mock-defuse.convex.site/p/${groupKey}`, `group link is the backend's preview page: ${groupLink}`);
+  const more = org.locator("details.more").filter({ has: org.locator("summary", { hasText: /^More$/ }) });
+  await more.locator("summary").click();
+  await more.getByRole("button", { name: "Copy my private link" }).click();
+  const organiserLink = await clipboard(org);
+  ok(new RegExp(`#/o/${groupKey}\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{22}$`).test(organiserLink) && organiserLink.startsWith(base), "organiser link holds the group and organiser keys");
+  await more.locator("summary").click();
+
+  // The organiser link opens the organiser controls on another phone.
+  {
+    const other = await newPage("organiser-2nd-phone");
+    await other.goto(organiserLink);
+    await other.getByRole("heading", { name: "This link opens a plan's organiser controls" }).waitFor();
+    ok(!other.url().includes("#/o/"), "organiser key taken out of the address bar");
+    await other.getByRole("button", { name: "It's my plan, continue" }).click();
+    await other.getByRole("heading", { name: "You're the organiser" }).waitFor();
+    await other.getByText("0 of 4 answered").waitFor();
+    ok(true, "organiser link opens the organiser controls in a fresh browser");
+    await other.context().close();
+  }
+
+  // Three people answer, each on their own phone. The group page has no preview route here (the /p/ link is served by
+  // convex/http.ts on .convex.site), so they open the site's own group route for the same key.
+  const members = [
+    { name: "budget", picks: { 0: [/, (6|7):00 PM to /], 1: ["$10 or less"] } },
+    { name: "avoids", picks: { 2: ["Vegetarian", "Peanuts"] } },
+    { name: "skips", picks: {} },
+  ];
+  for (const m of members) {
+    m.page = await newPage(m.name);
+    await m.page.goto(base + "#/g/" + groupKey);
+    await m.page.getByRole("heading", { name: "Add your times and anything to plan around" }).waitFor();
+    await noHScroll(m.page, `${m.name}: intro`);
+    await fillAnswers(m.page, m.picks);
+    await m.page.getByText("Saved. The group can't see your answers.").waitFor();
+    await noHScroll(m.page, `${m.name}: saved`);
+    ok(true, `member "${m.name}" saved answers`);
+  }
+  ok(mock.tables.entries.length === 3, "three entries reached the backend");
+  // Positive control for the privacy check below: the private values really were sent to the server.
+  const sent = mock.tables.entries.map((e) => e.entry);
+  ok(sent.some((e) => e.budget === 10) && sent.some((e) => e.diet?.includes("vegetarian") && e.avoid?.includes("peanut")) && sent.some((e) => e.slots === null && e.budget === null),
+    "the backend holds the $10 budget, the vegetarian + peanut limits and a skip-everything answer");
+
+  // Organiser shows the places: 3 of 4 asks first.
+  await org.getByRole("button", { name: "Refresh" }).click();
+  await org.getByText("3 of 4 answered").waitFor();
+  ok(true, "organiser sees 3 of 4 answered");
+  await org.getByRole("button", { name: "Show places to the group" }).click();
+  const confirm = org.getByRole("alertdialog", { name: "Few answers" });
+  await confirm.waitFor();
+  ok(/Only 3 answered/.test(await confirm.innerText()), "few-answers confirm appears");
+  await confirm.getByRole("button", { name: /^Show (anyway|the places)$/ }).click();
+  await org.getByRole("heading", { name: "Places that work for everyone" }).waitFor();
+  await noHScroll(org, "organiser voting");
+  const places = await org.locator(".oname").allTextContents();
+  ok(places.length >= 2, `places shown: ${places.join(", ")}`);
+
+  // Members' open pages update over the subscription, without a reload.
+  for (const m of members) await m.page.getByRole("heading", { name: "Places that work for everyone" }).waitFor();
+  ok(true, "members' open pages show the places live (onUpdate)");
+
+  // What the group sees: a stranger's fresh view of the group page shows no private value.
+  const stranger = await newPage("stranger");
+  await stranger.goto(base + "#/g/" + groupKey);
+  await stranger.getByRole("heading", { name: "Places that work for everyone" }).waitFor();
+  await noHScroll(stranger, "group page");
+  const body = await stranger.locator("main").innerText();
+  if (verbose) console.log(body);
+  const privateRe = /\$10|10 or less|vegetarian|peanut|budget|skipp?ed/i;
+  const hit = body.replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "").match(privateRe);
+  ok(!hit, `group page shows no private value${hit ? ` (found "${hit[0]}")` : ""}`);
+
+  // Votes: two for the first place, one for the second.
+  for (const [i, m] of members.entries()) {
+    await m.page.getByRole("button", { name: `Vote for ${places[i === 2 ? 1 : 0]}` }).click();
+    await m.page.getByRole("button", { name: `Your vote: ${places[i === 2 ? 1 : 0]}` }).waitFor();
+    await noHScroll(m.page, `${m.name}: voted`);
+  }
+  ok(mock.tables.votes.length === 3, "members voted");
+
+  // Organiser locks the first place; 3 of 4 voted, so it asks first.
+  await org.getByRole("button", { name: `Lock ${places[0]} as the plan` }).click();
+  await org.getByText("3 of 4 have voted so far").waitFor();
+  ok(true, "organiser sees 3 of 4 voted before locking");
+  await org.getByRole("button", { name: "Lock it" }).click();
+  await org.getByText("The plan", { exact: true }).waitFor();
+  ok(await org.locator("#final-h").textContent() === places[0], `organiser page shows the final card: ${places[0]}`);
+  await noHScroll(org, "organiser final");
+  for (const m of [...members, { name: "stranger", page: stranger }]) {
+    await m.page.getByText("The plan", { exact: true }).waitFor();
+    ok(await m.page.locator("#final-h").textContent() === places[0], `${m.name}: open page shows the final card live`);
+    await noHScroll(m.page, `${m.name}: final`);
+  }
+  const late = await newPage("late-visitor");
+  await late.goto(base + "#/g/" + groupKey);
+  await late.getByText("The plan", { exact: true }).waitFor();
+  ok(await late.locator("#final-h").textContent() === places[0], "a fresh load of the group page shows the final card");
+  ok(!(await late.getByRole("button", { name: /^Add mine/ }).count()), "after the lock nobody is asked to answer");
+  const finalBody = (await late.locator("main").innerText()).match(privateRe);
+  ok(!finalBody, "final group page shows no private value");
+  await noHScroll(late, "final group page");
+} catch (e) {
+  failure = e;
+} finally {
+  for (const c of contexts) await c.close().catch(() => {});
+  await browser.close();
+  await mock.stop();
+  await site.close();
+  if (!keep) rmSync(tmp, { recursive: true, force: true });
+  else console.log("kept build in", out);
+}
+
+const s = mock.stats;
+console.log(`mock: ${s.connections} sockets, ${s.mutations} mutations (${s.failedMutations} refused), ${s.queries} query runs, ${s.transitions} transitions`);
+if (s.httpRequests.length) errors.push("unexpected HTTP requests to Convex:\n" + s.httpRequests.join("\n"));
+if (mock.problems.length) errors.push("mock backend problems:\n" + mock.problems.join("\n"));
+if (expected.length) errors.push("expected console errors that never came: " + expected.join(", "));
+if (failure) { console.error(String(failure.stack ?? failure)); if (errors.length) console.error("Also:\n" + errors.join("\n")); process.exit(1); }
+if (errors.length) { console.error("Errors:\n" + errors.join("\n")); process.exit(1); }
+console.log("PASS: live-mode walk, no console errors");
