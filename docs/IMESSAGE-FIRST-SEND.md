@@ -54,7 +54,7 @@ For the first run, set `SENDBLUE_LOG_SHAPE=1` in the Convex environment. Each we
 | R8 | The webhook carries `sb-signing-secret` when a secret is set in the dashboard | Set `SENDBLUE_SIGNING_SECRET`; a webhook still gets through |
 | R9 | Tapbacks (`👀`, `✅`) sent with `send-reaction` appear on the right message | Watch for them after a vote |
 | R10 | The relay's retries (up to 3 on 5xx) don't double a reply | Every reply appears once |
-| R11 | Our own retries (a dropped connection or a 5xx, twice, same `Idempotency-Key`) don't double a reply | Hard to force; if a reply ever shows twice, look for two `Idempotency-Key` uses in the logs |
+| R11 | The relay honours `Idempotency-Key` (a second request with the same key sends nothing). Today only a 429 is retried; once this is confirmed, timeouts, dropped connections and 5xx can be retried too (`retryable` in `sendblue.ts`) | Ask the relay, or send the same request twice by hand with one key to a test number |
 
 ## After the run
 

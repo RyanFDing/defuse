@@ -210,7 +210,7 @@ Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" wo
 
 ### Where things are kept
 
-`imessage/mac/state/` holds the plans, everyone's answers and the agent's memory on that Mac. Only your Mac account can read the folder (owner-only permissions). Plans delete themselves after 7 days, checked hourly while the runner is on. Delete the folder to wipe the plans. The texts stay in Messages until you delete those conversations.
+`imessage/mac/state/runner.json` holds the plans, everyone's answers and the agent's memory on that Mac, saved in one step so a crash never keeps half of it. Only your Mac account can read the folder (owner-only permissions). Plans delete themselves after 7 days, checked hourly while the runner is on. Delete the folder to wipe the plans. The texts stay in Messages until you delete those conversations.
 
 ---
 

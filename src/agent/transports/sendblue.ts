@@ -112,15 +112,19 @@ const TIMEOUT_MS = 15_000;
  * Sends actions in order. Returns how many failed; each failure is reported to `onFail`.
  * SDK: a send over the line's new-contact cap is HTTP 400 with status ERROR and error_key LINE_HOURLY_LIMIT_REACHED /
  * LINE_DAILY_LIMIT_REACHED; a 200 whose status is ERROR or DECLINED is also a failure. Neither is retried.
- * A network error, a timeout, a 5xx or a 429 (request rate) is retried up to twice with the same `Idempotency-Key`
- * header (SDK: accepted on send-message and send-group-message), so a retry after a send that did go through
- * doesn't text anyone twice. UNCONFIRMED: how long the relay remembers a key, and whether send-reaction honours it
- * (a repeated tapback is harmless either way).
+ * Only a 429 (request rate: the relay did nothing) is retried, up to twice, with the same `Idempotency-Key` header
+ * (SDK: accepted on send-message and send-group-message). A timeout, a dropped connection or a 5xx may come after the
+ * relay queued the text, so it is not retried until the first live send confirms the key is honoured
+ * (docs/IMESSAGE-FIRST-SEND.md R11); then add those cases to `retryable`.
+ * `budgetMs` caps the whole call (Convex stops an action at 10 minutes): actions not started in time count as failed.
  */
-export async function sendAll(actions: Action[], cfg: SendblueConfig, fetchFn: typeof fetch = fetch, onFail: (f: SendFailure) => void = () => {}, opts: { delays?: number[] } = {}): Promise<number> {
+export async function sendAll(actions: Action[], cfg: SendblueConfig, fetchFn: typeof fetch = fetch, onFail: (f: SendFailure) => void = () => {}, opts: { delays?: number[]; budgetMs?: number } = {}): Promise<number> {
   const delays = opts.delays ?? [1000, 4000];
+  const stopAt = Date.now() + (opts.budgetMs ?? 8 * 60_000);
+  const retryable = (status: number) => status === 429;
   let failed = 0;
   for (const a of actions) {
+    if (Date.now() > stopAt) { failed++; onFail({ kind: a.type, thread: a.thread.kind, http: 0, key: "out of time" }); continue; }
     const r = requestFor(a, cfg);
     const headers = { ...r.headers, "Idempotency-Key": newIdempotencyKey() };
     let last: { http: number; key: string } = { http: 0, key: "network" };
@@ -131,16 +135,19 @@ export async function sendAll(actions: Action[], cfg: SendblueConfig, fetchFn: t
         const ctl = typeof AbortController === "function" ? new AbortController() : null;
         const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
         let res: Response;
-        try { res = await fetchFn(r.url, { method: r.method, headers, body: r.body, ...(ctl ? { signal: ctl.signal } : {}) }); }
-        finally { if (timer) clearTimeout(timer); }
         let j: Record<string, unknown> = {};
-        try { j = typeof res.json === "function" ? ((await res.json()) as Record<string, unknown>) ?? {} : {}; } catch { /* not JSON */ }
+        try {
+          res = await fetchFn(r.url, { method: r.method, headers, body: r.body, ...(ctl ? { signal: ctl.signal } : {}) });
+          // The timeout covers reading the body too, so a stalled response can't hang the action.
+          try { j = typeof res.json === "function" ? ((await res.json()) as Record<string, unknown>) ?? {} : {}; } catch (e) { if ((e as Error)?.name === "AbortError") throw e; }
+        } finally { if (timer) clearTimeout(timer); }
         const status = str(j.status).toUpperCase();
         if (res.ok && status !== "ERROR" && status !== "DECLINED") { done = true; break; }
         last = { http: res.status ?? 0, key: str(j.error_key) || str(j.error_code) || status || "http" };
-        if (!(res.status >= 500 || res.status === 429)) break; // the relay said no: retrying won't change that
+        if (!retryable(res.status ?? 0)) break;
       } catch (e) {
         last = { http: 0, key: (e as Error)?.name === "AbortError" ? "timeout" : "network" };
+        break; // the text may have gone out: don't send it again (see above)
       }
     }
     if (!done) { failed++; onFail({ kind: a.type, thread: a.thread.kind, http: last.http, key: last.key.slice(0, 60) }); }

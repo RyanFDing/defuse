@@ -37,7 +37,7 @@ export function decodeAttributedBody(blob: Uint8Array | null | undefined): strin
 interface Row {
   ROWID: number; guid: string; text: string | null; attributedBody: Uint8Array | null; is_from_me: number; date_ms: number;
   associated_message_type: number | null; associated_message_guid: string | null; item_type: number | null; handle: string | null;
-  chat_guid: string; chat_id: number; style: number; service: string | null; emoji: string | null;
+  chat_guid: string; chat_id: number; style: number; service: string | null; emoji: string | null; edited_ms: number | null;
 }
 
 export interface ReadResult {
@@ -46,6 +46,8 @@ export interface ReadResult {
   rowids: number[];
   /** Members of the groups read whose only handle in chat.db is SMS: their private texts must go through the SMS account. */
   smsOnly: string[];
+  /** guid -> edit time (ms since 2001) of messages read already edited, so the same edit isn't handed over again. */
+  editedAt: Record<string, number>;
   lastRowid: number;
   ownSent: { guid: string; chat: string; text: string }[];
 }
@@ -80,7 +82,7 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
     SELECT m.ROWID, m.guid, m.text, ${col("attributedBody", "NULL")} AS attributedBody, m.is_from_me,
            CASE WHEN m.date > 100000000000 THEN m.date / 1000000 ELSE m.date * 1000 END AS date_ms,
            ${col("associated_message_type", "0")} AS associated_message_type, ${col("associated_message_guid", "NULL")} AS associated_message_guid,
-           ${col("item_type", "0")} AS item_type, ${col("associated_message_emoji", "NULL")} AS emoji,
+           ${col("item_type", "0")} AS item_type, ${col("associated_message_emoji", "NULL")} AS emoji, ${col("date_edited", "0")} / 1000000 AS edited_ms,
            h.id AS handle, c.guid AS chat_guid, c.ROWID AS chat_id, c.style, ${cc.has("service_name") ? "c.service_name" : "NULL"} AS service
     FROM message m
     JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
@@ -89,7 +91,7 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
     WHERE m.ROWID IN (SELECT ROWID FROM message WHERE ROWID > ? ORDER BY ROWID LIMIT 500)
     ORDER BY m.ROWID`).all(after) as Row[];
   // The limit counts messages, not joined rows, so a message joined to two chats is never split across two reads.
-  const out: ReadResult = { inbound: [], rowids: [], lastRowid: after, ownSent: [], smsOnly: [] };
+  const out: ReadResult = { inbound: [], rowids: [], lastRowid: after, ownSent: [], smsOnly: [], editedAt: {} };
   const hc = columns(db, "handle");
   const smsOnly = new Set<string>();
   const checked = new Set<string>();
@@ -121,6 +123,7 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
   for (const r of rows) { const b = best.get(r.ROWID); if (!b || rank(r) < rank(b)) best.set(r.ROWID, r); }
   for (const r of best.values()) {
     out.lastRowid = Math.max(out.lastRowid, r.ROWID);
+    if (Number(r.edited_ms) > 0) out.editedAt[r.guid] = Number(r.edited_ms);
     const text = clean(r.text ?? decodeAttributedBody(r.attributedBody) ?? "");
     const isGroup = r.style === 43;
     const assoc = Number(r.associated_message_type ?? 0);
@@ -182,25 +185,31 @@ export function appleScriptFor(a: Action, opts: { sms?: boolean } = {}): string 
  * from `text`, then `attributedBody`. UNCONFIRMED on a real Mac: that those columns hold the edited text rather than the
  * original (docs/IMESSAGE-FIRST-SEND.md M9). Returns nothing on a chat.db without date_edited.
  */
-export function readEdits(db: Db, sinceMs: number, cfg: MacConfig): { inbound: Inbound[]; lastEditMs: number } {
+export function readEdits(db: Db, sinceMs: number, cfg: MacConfig, handledUpTo = Number.MAX_SAFE_INTEGER, seen: Record<string, number> = {}): { inbound: Inbound[]; lastEditMs: number } {
   const mc = columns(db, "message");
   if (!mc.has("date_edited")) return { inbound: [], lastEditMs: sinceMs };
   const assoc = mc.has("associated_message_type") ? "COALESCE(m.associated_message_type, 0)" : "0";
+  // An unsent message also sets date_edited; it is not an answer.
+  const retracted = mc.has("date_retracted") ? "COALESCE(m.date_retracted, 0)" : "0";
   // Compared in whole ms in SQL: nanoseconds don't fit a JS number, and a rounded bound could re-read the same edit.
   const rows = db.prepare(`
-    SELECT m.guid, m.text, ${mc.has("attributedBody") ? "m.attributedBody" : "NULL"} AS attributedBody, m.date_edited / 1000000 AS edited_ms, h.id AS handle, c.style
+    SELECT m.ROWID, m.guid, m.text, ${mc.has("attributedBody") ? "m.attributedBody" : "NULL"} AS attributedBody, m.date_edited / 1000000 AS edited_ms, h.id AS handle, c.style
     FROM message m JOIN chat_message_join cmj ON cmj.message_id = m.ROWID JOIN chat c ON c.ROWID = cmj.chat_id LEFT JOIN handle h ON h.ROWID = m.handle_id
-    WHERE m.date_edited / 1000000 > ? AND m.is_from_me = 0 AND ${assoc} = 0 AND c.style != 43
-    ORDER BY m.date_edited LIMIT 50`).all(Math.max(0, Math.floor(sinceMs - APPLE_EPOCH_MS))) as { guid: string; text: string | null; attributedBody: Uint8Array | null; edited_ms: number; handle: string | null; style: number }[];
+    WHERE m.date_edited / 1000000 > ? AND m.ROWID <= ? AND m.is_from_me = 0 AND ${assoc} = 0 AND ${retracted} = 0 AND c.style != 43
+    ORDER BY m.date_edited LIMIT 50`).all(Math.max(0, Math.floor(sinceMs - APPLE_EPOCH_MS)), handledUpTo) as { ROWID: number; guid: string; text: string | null; attributedBody: Uint8Array | null; edited_ms: number; handle: string | null; style: number }[];
   const allowed = new Set<string>();
   for (const g of cfg.groups) {
     for (const r of db.prepare(`SELECT h.id FROM chat c JOIN chat_handle_join chj ON chj.chat_id = c.ROWID JOIN handle h ON h.ROWID = chj.handle_id WHERE c.guid = ?`).all(g) as { id: string }[]) allowed.add(r.id);
   }
   const out: Inbound[] = [];
   let last = sinceMs;
+  const once = new Set<string>(); // a message joined to two 1:1 chats (iMessage and SMS) is one edit
   for (const r of rows) {
     const at = APPLE_EPOCH_MS + Number(r.edited_ms);
     last = Math.max(last, at);
+    if (once.has(r.guid) || (seen[r.guid] ?? -1) >= Number(r.edited_ms)) continue; // this edit was already read
+    once.add(r.guid);
+    seen[r.guid] = Number(r.edited_ms);
     const text = clean(r.text ?? decodeAttributedBody(r.attributedBody) ?? "");
     if (!r.handle || !allowed.has(r.handle) || !text || reactionFromText(text)) continue;
     out.push({ id: `${r.guid}:edit:${r.edited_ms}`, thread: { kind: "private", id: r.handle }, from: r.handle, text, at });
@@ -216,9 +225,10 @@ export interface MacCursor {
   sent?: SentRef[]; // recent option bubbles by text, for tapbacks that arrive as text
   sms?: Record<string, true>; // handles last seen on SMS
   lastEditMs?: number; // newest edit of a private text already handed to the agent
+  editSeen?: Record<string, number>; // guid -> the edit already read (as a new message or as an edit), kept short
 }
 
-export interface AgentLike { handle(m: Inbound): Promise<Action[]>; tick(): Promise<Action[]> }
+export interface AgentLike { handle(m: Inbound): Promise<Action[]>; tick(): Promise<Action[]>; state?: { stopped?: Record<string, unknown> } }
 
 export interface CycleDeps {
   db: Db;
@@ -242,9 +252,12 @@ const PENDING_KEPT = 50;
  */
 export async function macCycle(d: CycleDeps): Promise<number> {
   const c = d.cursor;
+  const handledBefore = c.lastRowid; // edits are read only for messages handled in an earlier cycle
   c.sent ??= [];
   c.sms ??= {};
   const r = readNew(d.db, c.lastRowid, d.cfg, c.sent);
+  c.editSeen ??= {};
+  Object.assign(c.editSeen, r.editedAt);
   // The agent texts people first, so whether someone is SMS-only is learned from the group's handles, not only from their replies.
   for (const h of r.smsOnly) c.sms[h] = true;
   // Match our own sent option bubbles to their message guids, so a tapback on one counts as a vote for it.
@@ -286,8 +299,12 @@ export async function macCycle(d: CycleDeps): Promise<number> {
   // An edited private answer ("$15" corrected to "$12") reaches the agent as a new private message. Edits made before the
   // runner first started are not replayed.
   c.lastEditMs ??= d.now?.() ?? Date.now();
-  const edits = readEdits(d.db, c.lastEditMs, d.cfg);
+  const edits = readEdits(d.db, c.lastEditMs, d.cfg, handledBefore, c.editSeen);
+  const ek = Object.keys(c.editSeen);
+  for (const k of ek.slice(0, Math.max(0, ek.length - 200))) delete c.editSeen[k];
   for (const m of edits.inbound) {
+    // Someone who said stop is left alone: an edit to an old answer must not count as texting again.
+    if (d.agent.state?.stopped?.[m.from]) { c.lastEditMs = Math.max(c.lastEditMs, m.at); continue; }
     const actions = await d.agent.handle(m);
     c.lastEditMs = Math.max(c.lastEditMs, m.at);
     await run(actions);

@@ -27,16 +27,17 @@ catch (e) {
   console.error(`config.json isn't valid: ${e instanceof Error ? e.message.split("\n")[0] : e}. Check for a missing comma or curly quotes (“ ”) instead of straight ones (").`);
   process.exit(1);
 }
-if (!Array.isArray(cfg.groups) || !cfg.groups.length || cfg.groups.some((g) => g.startsWith("iMessage;+;chat000"))) {
+if (!cfg || typeof cfg !== "object" || !Array.isArray(cfg.groups) || !cfg.groups.length || cfg.groups.some((g) => typeof g !== "string" || g.startsWith("iMessage;+;chat000"))) {
   console.error("config.json: put your group's id in \"groups\" (step 5 of docs/IMESSAGE-SETUP.md). Nothing is read until then.");
   process.exit(1);
 }
-cfg.names ??= {};
+if (!cfg.names || typeof cfg.names !== "object") cfg.names = {};
+cfg.siteUrl ||= "https://www.rding.dev/defuse/"; // without it the plan link would read "undefined#/g/…"
 const stateDir = resolve(dirname(configPath), cfg.stateDir ?? "state");
 if (!dry) mkdirSync(stateDir, { recursive: true, mode: 0o700 }); // only this account can read the state (SECURITY-REVIEW-2 m9)
 const file = (n: string) => join(stateDir, n);
 const readJson = <T,>(n: string, d: T): T => {
-  if (!existsSync(file(n))) return d;
+  if (check || !existsSync(file(n))) return d; // --check reads only Messages, so a damaged state file doesn't block it
   try { return JSON.parse(readFileSync(file(n), "utf8")); }
   catch { console.error(`${file(n)} is damaged. Stop here; to start fresh, move the state folder somewhere else (it holds the plans and answers).`); process.exit(1); }
 };
@@ -48,19 +49,32 @@ const readJson = <T,>(n: string, d: T): T => {
 const writeJson = (n: string, v: unknown) => {
   if (dry) return; writeFileSync(file(n) + ".tmp", JSON.stringify(v), { mode: 0o600 }); renameSync(file(n) + ".tmp", file(n)); };
 
-const tables: Tables = readJson("store.json", emptyTables());
-const saveStore = () => writeJson("store.json", tables);
-const agentState: AgentState = readJson("agent.json", newAgentState());
-const cursor: MacCursor = readJson("cursor.json", { lastRowid: -1, refs: {}, pending: [] });
+// Plans and answers, the agent's memory and the cursor live in one file written in one step, so a crash can never
+// keep one without the others (say, an answer deleted by "stop" but the agent not yet knowing the person stopped).
+// Older installs had three files; they are read once and replaced.
+type Saved = { tables: Tables; agent: AgentState; cursor: MacCursor };
+const saved: Saved = readJson<Saved | null>("runner.json", null) ?? {
+  tables: readJson("store.json", emptyTables()),
+  agent: readJson("agent.json", newAgentState()),
+  cursor: readJson("cursor.json", { lastRowid: -1, refs: {}, pending: [] }),
+};
+const tables: Tables = saved.tables;
+const agentState: AgentState = saved.agent;
+const cursor: MacCursor = saved.cursor;
+let agentRef: { state: AgentState } | null = null;
+const saveAll = () => writeJson("runner.json", { tables, agent: agentRef?.state ?? agentState, cursor });
+const saveStore = saveAll;
 
 const store = memoryStore(tables, saveStore);
 let lastPurge = 0;
-const agent = new Agent({
+const agent: Agent = new Agent({
   store, now: () => Date.now(), newKey, tapbacks: false, siteUrl: cfg.siteUrl,
   model: modelFromEnv(process.env), modelCaps: { perPlan: 40, perDay: 300 },
 }, agentState);
+agentRef = agent;
 
 let db: DatabaseSync;
+if (cfg.chatDb && !existsSync(cfg.chatDb)) { console.error(`No file at "chatDb": ${cfg.chatDb}. Remove that line from config.json to use Messages' own database.`); process.exit(1); }
 try { db = new DatabaseSync(cfg.chatDb ?? join(homedir(), "Library/Messages/chat.db"), { readOnly: true }); db.prepare("SELECT 1 FROM message LIMIT 1").get(); }
 catch (e) {
   console.error(`Can't read Messages on this Mac (${e instanceof Error ? e.message.split("\n")[0] : e}).`);
@@ -89,7 +103,7 @@ function send(a: Action, opts: { sms: boolean }): Promise<void> {
 }
 
 // The cursor first: a crash between the two writes then skips a message rather than handling (and answering) it twice.
-const persist = () => { writeJson("cursor.json", cursor); writeJson("agent.json", agent.state); };
+const persist = saveAll;
 
 async function cycle() {
   await macCycle({ db, cfg, cursor, agent, send, persist, dry });
@@ -99,7 +113,8 @@ async function cycle() {
 
 console.log(`Defuse agent on this Mac${dry ? " (dry run: nothing is sent or saved)" : ""}. Groups: ${cfg.groups.length}. Model: ${process.env.OPENAI_API_KEY ? "on" : "off (plain reader)"}.`);
 for (;;) {
-  try { await cycle(); } catch (e) { console.error("[cycle failed]", e instanceof Error ? e.message : e); }
-  if (once) break;
+  let failed = false;
+  try { await cycle(); } catch (e) { failed = true; console.error("[cycle failed]", e instanceof Error ? e.message : e); }
+  if (once) process.exit(failed ? 1 : 0);
   await new Promise((r) => setTimeout(r, 3000));
 }

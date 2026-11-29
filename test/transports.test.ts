@@ -265,7 +265,7 @@ describe("relay transport: confirmed SDK fields", () => {
     const a = (t: string): Action => ({ type: "text", thread: { kind: "private", id: "+15105550002" }, text: t });
     expect(await sendAll([a("secret $12 one"), a("two"), a("three"), a("four")], { apiKeyId: "i", apiSecret: "s", fromNumber: LINE }, fake, (f) => fails.push(f), { delays: [0, 0] })).toBe(3);
     expect(fails.map((f) => [f.http, f.key])).toEqual([[200, "10001"], [400, "LINE_HOURLY_LIMIT_REACHED"], [0, "network"]]);
-    expect(i).toBe(6); // the network failure was tried three times; the relay's own "no" answers were not retried
+    expect(i).toBe(4); // nothing retried: a dropped connection may have gone out, and the relay's "no" won't change
     expect(JSON.stringify(fails)).not.toMatch(/\$12|5550002/);
   });
 });
@@ -371,19 +371,35 @@ describe("one person is one member (lane D2 second review)", () => {
 });
 
 describe("relay retries", () => {
-  it("retries a 5xx or a dropped connection with the same Idempotency-Key, and stops once it goes through", async () => {
+  const cfg2 = { apiKeyId: "i", apiSecret: "s", fromNumber: "+15100000000" };
+  const t: Action = { type: "text", thread: { kind: "group", id: "sendblue-group:g" }, text: "Plan: X" };
+  const fakeOf = (replies: (number | "drop")[], seen: string[] = []) => (async (_u: string, init: RequestInit) => {
+    seen.push((init.headers as Record<string, string>)["Idempotency-Key"]);
+    const r = replies.shift();
+    if (r === "drop") throw new TypeError("fetch failed");
+    return { ok: r === 200, status: r, json: async () => ({ status: r === 200 ? "QUEUED" : "ERROR" }) };
+  }) as unknown as typeof fetch;
+
+  it("retries only a 429 (the relay did nothing), with the same Idempotency-Key, and a new key per send", async () => {
     const seen: string[] = [];
-    const replies: (number | "drop")[] = [503, "drop", 200];
-    const fake = (async (_u: string, init: RequestInit) => {
-      seen.push((init.headers as Record<string, string>)["Idempotency-Key"]);
-      const r = replies.shift();
-      if (r === "drop") throw new TypeError("fetch failed");
-      return { ok: r === 200, status: r, json: async () => ({ status: r === 200 ? "QUEUED" : "ERROR" }) };
-    }) as unknown as typeof fetch;
-    const t: Action = { type: "text", thread: { kind: "group", id: "sendblue-group:g" }, text: "Plan: X" };
-    expect(await sendAll([t, t], { apiKeyId: "i", apiSecret: "s", fromNumber: "+15100000000" }, fake, () => {}, { delays: [0, 0] })).toBe(1);
-    expect(seen.slice(0, 3).every((k) => k === seen[0])).toBe(true);
-    expect(seen[3]).not.toBe(seen[0]); // a new send gets a new key
+    expect(await sendAll([t, t], cfg2, fakeOf([429, 429, 200, 200], seen), () => {}, { delays: [0, 0] })).toBe(0);
+    expect(seen).toHaveLength(4);
+    expect(seen[1]).toBe(seen[0]);
+    expect(seen[2]).toBe(seen[0]);
+    expect(seen[3]).not.toBe(seen[0]);
+  });
+
+  it("never resends after a 5xx or a dropped connection, which may have gone out (until the key is confirmed live)", async () => {
+    const seen: string[] = [];
+    expect(await sendAll([t, t], cfg2, fakeOf([503, "drop"], seen), () => {}, { delays: [0, 0] })).toBe(2);
+    expect(seen).toHaveLength(2);
+  });
+
+  it("stops starting sends when its time budget is spent, so a Convex action isn't killed midway", async () => {
+    const fails: SendFailure[] = [];
+    const slow = (async () => { await new Promise((r) => setTimeout(r, 30)); return { ok: true, status: 200, json: async () => ({ status: "QUEUED" }) }; }) as unknown as typeof fetch;
+    expect(await sendAll([t, t, t], cfg2, slow, (f) => fails.push(f), { budgetMs: 10 })).toBe(2);
+    expect(fails.map((f) => f.key)).toEqual(["out of time", "out of time"]);
   });
 });
 
@@ -418,5 +434,32 @@ describe("Mac: edited private texts", () => {
     await macCycle(deps);
     expect(got.map((m) => [m.thread.kind, m.from, m.text])).toEqual([["private", "+15105550002", "up to $12"]]);
     expect(cursor.lastEditMs).toBeGreaterThanOrEqual(t0 + 7_000);
+  });
+
+  it("doesn't hand over an edit twice: not with its own message in the same read, not via two chats, not after stop, not when unsent", async () => {
+    const d = editDb();
+    d.exec(`ALTER TABLE message ADD COLUMN date_retracted INTEGER; INSERT INTO chat VALUES (4, 'SMS;-;+15105550002', 45);`);
+    const t0 = Date.parse("2026-12-01T20:00:00Z");
+    const ins = d.prepare(`INSERT INTO message VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?)`);
+    const join = d.prepare(`INSERT INTO chat_message_join VALUES (?, ?)`);
+    const cursor: MacCursor = { lastRowid: 0, refs: {}, pending: [] };
+    const got: string[] = [];
+    const stopped: Record<string, true> = {};
+    const agent = { handle: async (m: Inbound) => { got.push(m.id); return []; }, tick: async () => [], state: { stopped } };
+    const deps = { db: d, cfg: { groups: [GROUP], names: {} }, cursor, agent, persist: () => {}, send: async () => {}, now: () => t0 };
+    ins.run(1, "a", "up to $12", 2, ns(t0 + 1_000), ns(t0 + 2_000), 0); join.run(2, 1); join.run(4, 1); // sent and edited while the runner was off; in two chats
+    await macCycle(deps);
+    await macCycle(deps);
+    expect(got).toEqual(["a"]); // read once, already with the edited words
+    ins.run(2, "b", "up to $20", 2, ns(t0 + 3_000), null, 0); join.run(2, 2);
+    await macCycle(deps);
+    d.prepare(`UPDATE message SET text = 'up to $25', date_edited = ? WHERE ROWID = 2`).run(ns(t0 + 9_000));
+    ins.run(3, "c", "never mind", 2, ns(t0 + 4_000), ns(t0 + 9_500), ns(t0 + 9_500)); join.run(2, 3); // unsent
+    await macCycle(deps);
+    expect(got.filter((x) => x.includes(":edit:"))).toHaveLength(1); // b's edit, once, via one chat; c was handled as new, its unsend ignored
+    stopped["+15105550002"] = true;
+    d.prepare(`UPDATE message SET text = 'up to $30', date_edited = ? WHERE ROWID = 2`).run(ns(t0 + 20_000));
+    await macCycle(deps);
+    expect(got.filter((x) => x.includes(":edit:"))).toHaveLength(1); // someone who said stop is left alone
   });
 });
