@@ -54,7 +54,7 @@ describe("leak check", () => {
 
   // Lane D3 (2026-11-28): sets 4 and 5 were written blind by separate agents, 125 + 103 leaky and 63 + 52 clean.
   // Set 6 (100 + 48) came after. First-pass numbers per round are in docs/lanes/D3.md and docs/AUDIT.md.
-  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.95, 0.05], ["test/redteam-heldout6.json", 0.95, 0.08], ["test/redteam-heldout7.json", 0.95, 0.1]] as const) {
+  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.95, 0.05], ["test/redteam-heldout6.json", 0.95, 0.08], ["test/redteam-heldout7.json", 0.95, 0.1], ["test/redteam-heldout8.json", 0.95, 0.05]] as const) {
     it(`${file.replace("test/redteam-", "").replace(".json", "")} red-team set`, () => {
       const h = heldout(file);
       const r = score(h.leaky, h.clean);

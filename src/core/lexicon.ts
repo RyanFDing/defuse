@@ -89,6 +89,8 @@ export const LIMIT_WORDS = [
   "someone's reply", "somebody's reply", "except one",
   // Round 4 (red-team set 7).
   "requirements", "passed everyone", "walking further", "walking farther", "max spend", "spend cap", "spend is", "cap it",
+  // Round 5 (red-team set 8).
+  "wiggle room", "on price", "made for you", "for the sake of", "make the cut", "didn't make", "didnt make", "capped",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
@@ -107,7 +109,7 @@ export const HINTS = [
   "for someone", "for one of you", "for one of us", "for one person", "particular person", "made the list shorter", "list shorter",
   "guess why", "you can guess", "usual suspects", "not on the list", "aren't on the list", "isn't on the list", "cut the options", "cut the shortlist",
   "narrow things down", "helped narrow", "kind of limit",
-  "last to reply", "first to reply", "chimed in", "disappeared", "changed the list", "cut the list", "reshuffle", "late reply", "late answer", "someone's answer", "somebody's answer", "who answered",
+  "'s sake", "last to reply", "first to reply", "chimed in", "disappeared", "changed the list", "cut the list", "reshuffle", "late reply", "late answer", "someone's answer", "somebody's answer", "who answered",
   "answered first", "answered second", "answered third", "answered last", "latest availability", "earliest availability",
 ];
 

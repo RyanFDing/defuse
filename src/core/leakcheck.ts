@@ -77,6 +77,11 @@ export function normalize(msg: string): string {
   return t;
 }
 
+// The word lists are matched against normalized text, where "one" is already "1", so normalize them the same way.
+const numerals = (w: string) => w.replace(new RegExp(`${B}(${Object.keys(NUMBER_WORDS).join("|")})${E}`, "gu"), (m, n: string) => m.replace(n, String(NUMBER_WORDS[n])));
+const LIMIT_N = LIMIT_WORDS.map(numerals);
+const HINTS_N = HINTS.map(numerals);
+
 /** Leetspeak inside a word ("p3anut", "n0 nu7s"): only tokens that mix letters with digits or symbols. */
 function deleet(text: string): string {
   const map: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
@@ -119,12 +124,12 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 }
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
-const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
-const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|one member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
+const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|one member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
-const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|reply|response|form)(?![\p{L}])/u;
+const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|reply|response|form)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for)(?![\p{L}])/u;
 // One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
-const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:\d+|a)\s*(?:min|mins|minutes)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it/u;
+const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:at\s+)?(?:\d+|a)\s*(?:min|mins|minutes)|(?:min|mins|minutes)\s+max|\d+\s*-?\s*minute\s+(?:option|walk|one|place|spot)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it/u;
 // Roman numerals a message might use to dodge a number check.
 const ROMAN: Record<string, number> = { x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20, xxv: 25, xxx: 30 };
 
@@ -158,14 +163,14 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   if (/\d\s?(?:cap|max|limit|ceiling)(?![\p{L}])/u.test(text)) hits.add("budget number");
 
   // 3. Any word that only appears when talking about a limit.
-  const limitWord = (s: string) => LIMIT_WORDS.some((w) => has(s, w));
+  const limitWord = (s: string) => LIMIT_N.some((w) => has(s, w));
   if (limitWord(text)) hits.add("limit word");
   // "no shellfish", "without dairy", "egg-free": a food named as something to keep out.
   const foodNo = new RegExp(`${B}(?:no|without|zero|hold the|nothing with|free of)\\s+(?:${FOOD_WORDS})${E}|(?:${FOOD_WORDS})-free${E}`, "u");
   if (foodNo.test(text)) hits.add("limit word");
 
   // 4. Hints at a hidden reason.
-  const hint = (s: string) => HINTS.some((h) => (/^\p{Extended_Pictographic}/u.test(h) ? s.includes(h) : s.includes(h)));
+  const hint = (s: string) => HINTS_N.some((h) => s.includes(h));
   if (hint(text)) hits.add("hint");
   // "after Blake answered", "once the third form came in": options changing because of one person.
   if (/(?:after|once|since|when)\s+(?:\S+\s+){0,2}(?:answered|submitted|filled|replied|joined|responded)|(?:form|answer|response|entry|reply)s?\s+(?:came in|was in|got in)/u.test(text)) hits.add("hint");
