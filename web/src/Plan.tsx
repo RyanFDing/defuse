@@ -614,7 +614,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
             <li key={o.id} class={`option${myVote === o.id ? " voted" : ""}`}>
               <h3 class="oname">{o.name}</h3>
               <p class="meta">
-                {[KIND[o.kind], o.kind === "free" ? null : o.price_label, o.walk_label, o.hours_label].filter(Boolean).join(" · ")} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a>
+                {[KIND[o.kind], o.kind === "free" ? null : o.price_label, o.walk_label, o.hours_label].filter(Boolean).join(" · ")}{" "}<span class="nowrap">· <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></span>
               </p>
               <p class="addr">{o.address.replace(/, Berkeley, CA$/, "")}</p>
               <div class="row">

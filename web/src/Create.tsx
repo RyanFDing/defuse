@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { useState } from "preact/hooks";
 import { dayLabel, hourLabel, MAX_SIZE, MIN_SIZE } from "../../src/core/engine";
 import { newKey } from "../../src/core/keys";
@@ -51,7 +52,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
 
   const hours = Array.from({ length: 19 }, (_, i) => i + 6);
   const chipDay = (d: string, i: number) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : dayLabel(d));
-  const summary = [days.map((d) => { const i = nextDays.indexOf(d); return i < 2 ? chipDay(d, i) : dayLabel(d).split(",")[0]; }).join(", ") || "No days yet", `${len} h`, `${size} people`].join(" · ");
+  const summaryParts = [days.map((d) => { const i = nextDays.indexOf(d); return i < 2 ? chipDay(d, i) : dayLabel(d).split(",")[0]; }).join(", ") || "No days yet", `${len} h`, `${size} people`];
   return (
     <form class="create" onSubmit={submit}>
       <h1 class="sr-only">Start a plan</h1>
@@ -110,7 +111,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
       {slow && <Notice tone="warn">Still making the link. The connection may be slow. Keep this page open; it keeps trying.</Notice>}
 
       <div class="actionbar">
-        <span class="summary" aria-live="polite">{days.length === 0 ? "Pick a day to make the link" : summary}</span>
+        <span class="summary" aria-live="polite">{days.length === 0 ? "Pick a day to make the link" : summaryParts.map((t, i) => <Fragment key={i}><span class="nowrap">{t}{i < summaryParts.length - 1 ? " ·" : ""}</span>{" "}</Fragment>)}</span>
         <button class="btn primary" disabled={busy || days.length === 0}>{busy ? "Making the link…" : "Make the link"}</button>
       </div>
     </form>
