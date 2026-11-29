@@ -331,7 +331,7 @@ export class Agent {
       case "when": if (p?.status === "final" && p.finalLine) return reply(p.finalLine); break;
       // Without a plan these fall through to the "no plan" reply below.
       case "cuisine": if (p) return reply(W.noCuisine); break;
-      case "sorry": if (p) return reply(W.noWorries); break;
+      case "sorry": if (p && this.active(p)) return reply(W.noWorries); break; // PSYCH-D1 m5: not after a lock
       case "check": if (p) return reply(p.answered[who] ? W.saved : W.privateUnclear); break;
     }
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
@@ -558,14 +558,19 @@ export class Agent {
     const before = p.round;
     const r = await svc.showOptions(this.deps.store, { organiserKey: await this.ok(p), confirmFew: true, immediate: true }); // already on the hour
     if (!r.ok) return;
-    // The update ran: everyone whose late answer it now includes hears so privately, whether or not the list changed.
-    const told = (p.changers ?? []).filter((h) => !this.state.stopped[h]);
-    p.changers = [];
-    this.deliver(out, told.map((h) => text("private", h, W.nowIncluded)));
+    // The update ran: everyone whose late answer it now includes hears so privately, whether or not the list changed,
+    // but only once the group's bubbles have passed the leak check, so "now account for" is never false (PSYCH-D1 sidenote).
+    const tell = () => {
+      const told = (p.changers ?? []).filter((h) => !this.state.stopped[h]);
+      p.changers = [];
+      this.deliver(out, told.map((h) => text("private", h, W.nowIncluded)));
+    };
     const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });
-    if (!view || view.round === before) return; // the list didn't change: say nothing in the group
+    if (!view) return;
+    if (view.round === before) return tell(); // the list didn't change: say nothing in the group
     const { bubbles, ok } = await this.groupBubbles(p, p.members.length > 3 ? W.updated + " " : "");
     if (!ok) { this.log("leak-check-blocked"); return; }
+    tell();
     this.log("options-updated");
     this.deliver(out, bubbles);
   }
@@ -586,6 +591,12 @@ export class Agent {
     const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });
     const o = view?.final?.option;
     if (!o) return;
+    // "Most votes" only when one place really has the most (at least one vote, no tie); otherwise "Going with" (PSYCH-D1 m8).
+    if (byVotes) {
+      const v = (await svc.organiserView(this.deps.store, { organiserKey: await this.ok(p) }))?.votes ?? {};
+      const top = v[optionId] ?? 0;
+      byVotes = top > 0 && p.optionOrder.every((id) => id === optionId || (v[id] ?? 0) < top);
+    }
     const line = W.plan(o, view!.final!.window_label, byVotes);
     const ctx = contextFromEntries(await this.entries(p), [], [o.name]);
     ctx.names = p.members.map((m) => m.name);
@@ -593,6 +604,10 @@ export class Agent {
     p.status = "final";
     p.finalLine = line;
     this.log("plan-locked");
+    // A late change that never made it into the list: say so instead of going quiet (I5 promises, PSYCH-D1 M2).
+    const pending = (p.changers ?? []).filter((h) => !this.state.stopped[h]);
+    p.changers = [];
+    this.deliver(out, pending.map((h) => text("private", h, W.lockedBeforeChange(this.nameOf(p, p.organiser)))));
     this.deliver(out, [text("group", p.group, line), text("group", p.group, `${this.deps.siteUrl}#/g/${await this.gk(p)}`)]);
   }
 

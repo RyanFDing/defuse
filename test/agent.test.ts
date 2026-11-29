@@ -80,7 +80,7 @@ describe("the full flow", () => {
     expect(options.length).toBeGreaterThanOrEqual(2);
     expect(options.length).toBeLessThanOrEqual(3);
     expect(options[0]).toMatch(/^Thu, Dec 3 · 6:00 PM–8:00 PM\. 1\) /);
-    expect(options.at(-1)).toMatch(/Check menus for allergies\..*Reply with a number to vote, or react 👍\. Closes /s);
+    expect(options.at(-1)).toMatch(/Check menus for allergies\..*Reply with a number to vote, or react 👍 to the place you want\. Closes /s);
     expect(options.join(" ")).not.toMatch(/Top Dog|Imm Thai|Chipotle/); // meat-only, peanut, over budget: invisible
 
     for (const who of [ALEX, BLAKE, CASEY]) await h.group(who, "1");
@@ -243,7 +243,7 @@ describe("questions and can't-dos", () => {
     const h = harness();
     await h.group(ALEX, "defuse plan dinner friday");
     await h.dm(BLAKE, "who can see what I tell you?");
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Not the group, and not the person who started the plan either\..*pass through the service that carries my messages/);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Not the group, and not the person who started the plan:.*Whoever runs Defuse can read what you send me/);
     await h.dm(BLAKE, "are you a bot?");
     expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Yes, I'm a bot\./);
     await h.group(CASEY, "what is this?");

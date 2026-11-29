@@ -44,8 +44,10 @@ export const W = {
   askFood: (_optional: boolean) => `Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.`,
   privateAck: (found: string[]) => (found.length ? `Got it: ${found.join(", ")}.` : "Got it, nothing to plan around."),
   // Honest about the batching: an update needs a couple of changed answers and lands on the hour (PRO-BAR B2, SECURITY-REVIEW-3 M1).
-  lateFood: "The places already posted don't include this yet, so check the menu if you go to one. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.",
-  lateOther: "The places already posted don't include this yet. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.",
+  lateFood: "The places already posted don't include this yet, so check the menu before you order. I add changes to the group's list on the hour once at least two people have changed or added answers, unless the plan locks first. The group won't see this.",
+  lateOther: "The places already posted don't include this yet. I add changes to the group's list on the hour once at least two people have changed or added answers, unless the plan locks first. The group won't see this.",
+  /** To someone whose late change never made it into the list because the plan locked first (PSYCH-D1 M2). */
+  lockedBeforeChange: (organiser: string) => `The plan locked before your change was added. If it doesn't work for you, tell ${org(organiser, false)} or the group.`,
   confirmFood: (w: string) => `Do you want me to plan around no ${w}? Text "no ${w}" and I will.`,
   nowIncluded: "The places in the group now account for what you told me.",
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${org(organiser, false)} or the group.`,
@@ -57,25 +59,26 @@ export const W = {
   bot: "Yes, I'm a bot. I plan meetups without anyone having to say their budget or food limits out loud.",
   what: "I'm Defuse, a bot that plans this meetup. Each person tells me privately what to plan around; the group only sees places that work for everyone.",
   whatGroup: (organiser: string) => `I'm Defuse, a bot ${organiser || "someone here"} asked to plan this. I'm texting each person separately. Say stop to be left out.`,
-  whoSees: "Not the group, and not the person who started the plan either. They see places that work for everyone, with no names and no numbers. Your texts also pass through the service that carries my messages.",
-  noShare: "No, I don't pass on what anyone tells me, not even to whoever started the plan. The group only sees places that work for everyone.",
-  skip: "Nothing happens. I plan with the answers I have, and the group isn't told who answered.",
+  // PSYCH-D1 B1: name every reader, not just who can't see (docs/PRIVACY.md rows 7, I5, I6).
+  whoSees: "Not the group, and not the person who started the plan: they see places that fit everyone, never anyone's answers. Whoever runs Defuse can read what you send me, and so can the services that carry my texts and help me read them.",
+  noShare: "No, I don't tell anyone in the group what someone else told me, not even whoever started the plan. The group only sees places that work for everyone.",
+  skip: "Nothing happens, and I won't text you about it again. I plan with the answers I have; nobody in the chat is told who answered, and whoever started the plan sees at most how many.",
   nothingToLock: "Nothing to lock yet: the places aren't up. Say \"go\" in the group when you want them posted.",
-  couldNotStart: "I couldn't start the plan just now, and nothing was saved. Try \"defuse plan\" again in a minute.",
+  couldNotStart: "I couldn't start the plan just now, and nothing was saved. Say \"defuse plan\" and the day in the group again in a few minutes.",
   whoSeesGroup: "Anything you text me privately stays out of this chat. It only sees places that work for everyone.",
   help: "Text me here what to plan around. In the group, reply with a number to vote. Text stop anytime.",
   helpGroup: "Text me privately what to plan around. Here, reply with a number to vote. Say stop anytime.",
   noCuisine: "No, I can't pick a kind of food. I plan around what you can't or won't eat, and the group votes on what fits.",
-  noWorries: "No worries. Text me here what to plan around, like \"up to $10\" or \"no dairy\".",
-  saved: "Yes, I have what you told me. Text me anytime to change it.",
-  planEnded: (title: string) => `There's no plan going right now: ${planName(title)} has ended. Anyone in the group can start a new one with "defuse plan" and a day.`,
+  noWorries: "No worries. Text me here what to plan around, like \"after 6\" or \"no dairy\".",
+  saved: "Yes, I have what you told me. Until the plan is locked, you can text me to change it.",
+  planEnded: (title: string) => `There's no plan going right now: ${planName(title)} has ended and I deleted everyone's answers. Anyone in the group can start a new one with "defuse plan" and a day.`,
   cantDo: "No, I can't do that. I can plan this meetup: text me what to plan around.",
   noPlan: "I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say \"defuse plan dinner Thursday\".",
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
   daysOver: (title: string) => `The days for ${planName(title)} are over, so I've closed it and deleted everyone's answers. Say "defuse plan" and a new day to start again.`,
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
-  notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
-  needMore: (answered: number, size: number, need: number) => size <= 3 ? "No, not yet. With this few answers the places could give someone away. Say \"go\" again once another person has answered." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
+  notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. You can still text me what to plan around.`,
+  needMore: (answered: number, size: number, need: number) => size <= 3 ? "No, not yet. With this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say \"go\" again later." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
   whichPlan: (titles: string[]) => `You're in ${titles.length} plans with me: ${titles.map((t) => planName(t)).join(" and ")}. Which one is this for? Send it again with the plan's name and a colon first, like "${uniquePrefix(titles)}: your answer". I haven't saved that message, and nobody in either group can see it.`,
   busy: "I can't start a new plan right now. Say \"defuse plan\" again in about an hour and I'll start it.",
   planCap: "No, that's enough new plans for this chat today. Try again tomorrow.",
@@ -90,7 +93,7 @@ export const W = {
     const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Time to pick in the chat"}. ` : ""}${i + 1}) ${o.name}${price(o)}`);
     // Free campus spaces have no menu: don't tell people to check one (VOICE-CHECK-D1 #21).
     const footer = priced ? OPTIONS_FOOTER : opts.slice(0, 3).every((o) => o.kind === "free") ? OPTIONS_FOOTER_FREE : OPTIONS_FOOTER_SMALL;
-    lines[lines.length - 1] += `\n${footer} Reply with a number to vote, or react 👍. Closes ${closes}.`;
+    lines[lines.length - 1] += `\n${footer} Reply with a number to vote, or react 👍 to the place you want. Closes ${closes}.`;
     return lines;
   },
   nothingFits: (organiser: string) => `I couldn't find places to suggest this time. ${org(organiser)} can pick a place here in the chat.`,
@@ -98,5 +101,5 @@ export const W = {
   plan: (o: PublicOption, when: string | null, byVotes: boolean) => `${byVotes ? "Most votes" : "Going with"}: ${o.name}, ${when ?? "time to pick in the chat"}. ${o.address.replace(/, CA$/, "")}.`,
   couldNot: "I couldn't post the places this time. Nothing was shared. Try \"go\" again in a minute.",
   sayInGroup: "Say that in the group chat and I'll do it there.",
-  fewForStatus: "I'll post the places once everyone has answered, or when you say \"go\" in the group.",
+  fewForStatus: "I'll post the places once everyone has answered. You can also say \"go\" in the group to try sooner.",
 };

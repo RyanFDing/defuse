@@ -118,7 +118,9 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   } else if (/\b(cheap|tight|low budget|on a budget|broke)\b/.test(t)) entry.budget = 10;
   else if (/\bnothing (too )?(pricey|expensive|fancy)\b|\bnot (too )?(pricey|expensive)\b|\bmid(-| )?range\b/.test(t)) entry.budget = 15;
   else if (/\b(no limit|any price|money('s| is) fine|whatever price)\b/.test(t)) entry.budget = null;
-  if (entry.budget !== undefined) found.push(entry.budget === 0 ? "free spots only" : entry.budget === null ? "no spending limit" : `up to $${entry.budget}`);
+  // A band picked from a vague word ("kind of broke", "nothing pricey") says so, so nobody is held to a number they never said (PSYCH-D1 sidenote).
+  const vague = entry.budget !== undefined && entry.budget !== null && entry.budget > 0 && !money;
+  if (entry.budget !== undefined) found.push(entry.budget === 0 ? "free spots only" : entry.budget === null ? "no spending limit" : vague ? `about $${entry.budget} at most (text a number if that's off)` : `up to $${entry.budget}`);
 
   // Diet.
   const diet = new Set<Diet>();

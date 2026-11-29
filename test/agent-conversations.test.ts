@@ -266,3 +266,53 @@ describe("what a message is (lane D1 intents)", () => {
     expect(parseLimits("before 1, gluten free", plan as never).found.join(", ")).not.toMatch(/no gluten/);
   });
 });
+
+describe("PSYCH-D1 follow-ups", () => {
+  async function voting(h: ReturnType<typeof harness>) {
+    await startFive(h);
+    for (const [w, t] of [[MAYA, "anytime"], [JORDAN, "$20"], [PRIYA, "$20"], [SAM, "$20"], [THEO, "$20"]]) await h.dm(w, t);
+    await h.advance(5 * 60_000);
+  }
+
+  it("M2: a late change the plan locked before is told privately, not dropped in silence", async () => {
+    const h = harness();
+    await voting(h);
+    await h.dm(PRIYA, "no dairy"); // one change: not enough for an update before the lock
+    const lock = await h.group(MAYA, "lock it 1");
+    expect(groupTexts(lock)[0]).toMatch(/^Going with: /);
+    expect(textsOf(lock, "private", PRIYA)).toEqual([W.lockedBeforeChange("Maya")]);
+    expect(groupTexts(lock).join(" ")).not.toMatch(/Priya|dairy|change/i);
+  });
+
+  it("m8: 'Most votes' only when a place really has the most; no votes or a tie says 'Going with'", async () => {
+    const none = harness();
+    await voting(none);
+    expect(groupTexts(await none.group(MAYA, "lock it"))[0]).toMatch(/^Going with: /);
+
+    const tie = harness();
+    await voting(tie);
+    await tie.group(JORDAN, "1");
+    await tie.group(PRIYA, "2");
+    expect(groupTexts(await tie.group(MAYA, "lock it"))[0]).toMatch(/^Going with: /);
+
+    const won = harness();
+    await voting(won);
+    await won.group(JORDAN, "2");
+    await won.group(PRIYA, "2");
+    await won.group(SAM, "1");
+    expect(groupTexts(await won.group(MAYA, "lock it"))[0]).toMatch(/^Most votes: /);
+  });
+
+  it("m5: 'sorry' after the lock doesn't invite answers that can't be used", async () => {
+    const h = harness();
+    await voting(h);
+    await h.group(MAYA, "lock it 1");
+    expect(textsOf(await h.dm(SAM, "sorry"), "private", SAM)).not.toContain(W.noWorries);
+  });
+
+  it("a vague budget word says it's a guess and asks for a number if it's off", async () => {
+    const h = harness();
+    await startFive(h);
+    expect(textsOf(await h.dm(PRIYA, "honestly i'm kind of broke rn"), "private", PRIYA)[0]).toBe("Got it: about $10 at most (text a number if that's off).");
+  });
+});
