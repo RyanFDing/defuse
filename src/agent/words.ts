@@ -81,6 +81,7 @@ export const W = {
   planEnded: (title: string) => `There's no plan going right now: ${planName(title)} has ended and I deleted everyone's answers. Anyone in the group can start a new one with "defuse plan" and a day.`,
   whoElse: "I'm planning for everyone in the group chat, and I don't keep track of who's coming. I don't say who has answered or what anyone said.",
   bring: (organiser: string) => `That's up to ${org(organiser, false)} and the group. I can only plan around people who are in the group chat.`,
+  placePrice: (n: number, mark: string) => `Option ${n} is marked ${mark}: ${mark === "$" ? "under about $12 each" : mark === "$$" ? "under about $20 each" : "about $20 or more each"}, an estimate. Check the menu before you order.`,
   placeQuestion: "I don't know more about the places than the list says, and prices are estimates. The places fit the answers I had when I posted them. If you want a different price limit, text me the most you'd like to spend.",
   // Sent in the group during the vote (PSYCH-D1-NEW-LINES M1): addressed to anyone, no promise the list will change.
   somewhereElse: (organiser: string) => `If these don't work, anyone can text me privately what to plan around. I update the list on the hour once enough answers have changed, unless ${org(organiser, false)} locks the plan first.`,
@@ -90,7 +91,7 @@ export const W = {
   daysOver: (title: string) => `The days for ${planName(title)} are over, so I've closed it and deleted everyone's answers. Say "defuse plan" and a new day to start again.`,
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. You can still text me what to plan around.`,
-  needMore: (answered: number, size: number, need: number) => size <= 3 ? "No, not yet. With this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say \"go\" again later." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
+  needMore: (answered: number, size: number, need: number, anyway = false) => size <= 3 && anyway ? "Still not yet, even with \"go anyway\": with this few answers, the places could hint at what someone said. I'll post them once everyone has answered." : size <= 3 ? "No, not yet. With this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say \"go\" again later." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
   whichPlan: (titles: string[]) => `You're in ${titles.length} plans with me: ${titles.map((t) => planName(t)).join(" and ")}. Which one is this for? Send it again with the plan's name and a colon first, like "${uniquePrefix(titles)}: your answer". I haven't saved that message, and nobody in either group can see it.`,
   busy: "I can't start a new plan right now. Say \"defuse plan\" again in about an hour and I'll start it.",
   planCap: "No, that's enough new plans for this chat today. Try again tomorrow.",

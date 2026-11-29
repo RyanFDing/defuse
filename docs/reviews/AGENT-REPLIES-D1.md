@@ -184,7 +184,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Lee:** No, not yet. With this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say "go" again later.
 
 ### 47. Lee → group: "go anyway"
-- **to Lee:** No, not yet. With this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say "go" again later.
+- **to Lee:** Still not yet, even with "go anyway": with this few answers, the places could hint at what someone said. I'll post them once everyone has answered.
 
 ### 48. Omar → group: "i'm allergic to eggs btw"
 - **to Omar:** Hey Omar, I saw your note in the group. I haven't planned around it. Tell me here what you'd like me to use; the group won't see it.
@@ -362,7 +362,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Bo:** The places already posted don't include this yet, so check the menu before you order. The list updates on the hour once two or more people have changed answers, unless the plan locks first. The group won't see this.
 
 ### 91. Emi → Defuse privately: "is the second place cheap?"
-- **to Emi:** I don't know more about the places than the list says, and prices are estimates. The places fit the answers I had when I posted them. If you want a different price limit, text me the most you'd like to spend.
+- **to Emi:** Option 2 is marked $: under about $12 each, an estimate. Check the menu before you order.
 
 ### 92. Cleo → group: "can we do somewhere else"
 - **group:** If these don't work, anyone can text me privately what to plan around. I update the list on the hour once enough answers have changed, unless Ana locks the plan first.

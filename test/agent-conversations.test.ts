@@ -348,7 +348,8 @@ describe("held-out replies (lane D1, Group D)", () => {
     for (const [w, t] of [[MAYA, "anytime"], [JORDAN, "$20"], [PRIYA, "$20"], [SAM, "$20"], [THEO, "$20"]]) await h.dm(w, t);
     await h.advance(5 * 60_000);
     const out = await h.dm(JORDAN, "is the second place cheap?");
-    expect(textsOf(out)).toEqual([W.placeQuestion]);
+    expect(textsOf(out)).toHaveLength(1);
+    expect(textsOf(out)[0]).toMatch(/^Option 2 is marked \$+: .*an estimate\./); // answered from the mark the group already saw
     expect(await h.agent.privateEntryOf(JORDAN)).toMatchObject({ budget: 20 });
   });
 });
@@ -366,7 +367,7 @@ describe("PSYCH-D1-NEW-LINES: a limit in the same message as a question", () => 
     for (const [w, t] of [[MAYA, "anytime"], [JORDAN, "$20"], [PRIYA, "$20"], [THEO, "$20"]]) await h.dm(w, t);
     await h.advance(5 * 60_000);
     const b = await h.dm(JORDAN, "up to 15, is the second one cheap?");
-    expect(textsOf(b, "private", JORDAN)).toEqual(["Got it: up to $15.", W.placeQuestion, W.lateOther]);
+    expect(textsOf(b, "private", JORDAN)).toEqual(["Got it: up to $15.", expect.stringMatching(/^Option 2 is marked \$/), W.lateOther]);
     expect(await h.agent.privateEntryOf(JORDAN)).toMatchObject({ budget: 15 });
   });
 
@@ -468,5 +469,17 @@ describe("D1-CODE-REVIEW", () => {
     expect(await hours("9-5")).toEqual([10, 11, 12, 13, 14, 15, 16]);
     expect(await hours("6-9pm")).toEqual([18, 19, 20]);
     expect(await hours("12-2")).toEqual([12, 13]);
+  });
+});
+
+describe("VOICE-CHECK-D1-FINAL follow-ups", () => {
+  it("a small group never gets a price answer, because its list showed none", async () => {
+    const h = harness(FIVE.slice(0, 3));
+    await h.group(MAYA, "defuse plan dinner friday");
+    await h.advance(2 * 60_000);
+    for (const w of [MAYA, JORDAN, PRIYA]) await h.dm(w, "$20");
+    await h.advance(5 * 60_000);
+    expect(groupTexts(h.sent).some((t) => /1\) /.test(t))).toBe(true);
+    expect(textsOf(await h.dm(JORDAN, "is the second place cheap?"))).toEqual([W.placeQuestion]);
   });
 });

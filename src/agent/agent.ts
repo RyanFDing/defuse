@@ -55,6 +55,7 @@ export interface AgentPlan {
   changers?: string[]; // people who changed answers after the places went up; told privately once an update includes them
   updateDueAt: number | null; // a private change waits here, so the group never sees options move the moment someone texts
   modelCalls: number;
+  optionPrices?: string[]; // the price mark each posted option showed ("" when none was shown), to answer "is the second one cheap?"
   huhAnswered?: boolean; // "wait what" after the intro is answered once per plan
   finalLine?: string; // the locked plan's line as posted (already leak-checked), repeated on "what time is it again?"
 }
@@ -336,7 +337,7 @@ export class Agent {
       const clauses = msg.text.split(/(?<=[?.!])\s+|[,;]\s*/).map((c) => c.trim()).filter(Boolean);
       const limitText = clauses.filter((c) => !QUESTION_KINDS.has(intentOf(c, { voting: false }).kind)).join(", ");
       if (limitText && parseLimits(limitText, p.settings).found.length) {
-        alsoSay = this.questionReply(p, intent.kind);
+        alsoSay = this.questionReply(p, intent.kind, msg.text);
         msg = { ...msg, text: limitText };
         intent = { kind: "other" };
       }
@@ -361,7 +362,7 @@ export class Agent {
       case "who-else": if (p) return reply(W.whoElse); break;
       case "bring": if (p) return reply(W.bring(this.nameOf(p, p.organiser))); break;
       // Never read as a limit ("is the second place cheap?"); before any list is up there is nothing to ask about.
-      case "place-question": if (p) return reply(p.status === "collecting" ? W.privateUnclear : W.placeQuestion); break;
+      case "place-question": if (p) return reply(this.questionReply(p, "place-question", msg.text)); break;
       case "somewhere-else": if (p) return reply(this.questionReply(p, "somewhere-else")); break;
     }
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
@@ -450,12 +451,19 @@ export class Agent {
   }
 
   /** The answer to a question that came with a limit in the same message (or alone, for "somewhere-else"). */
-  private questionReply(p: AgentPlan, kind: string): string {
+  private questionReply(p: AgentPlan, kind: string, said = ""): string {
     const org = this.nameOf(p, p.organiser);
     if (kind === "bring") return W.bring(org);
     if (kind === "who-else") return W.whoElse;
     if (kind === "cuisine") return W.noCuisine;
-    if (kind === "place-question") return p.status === "collecting" ? W.privateUnclear : W.placeQuestion;
+    if (kind === "place-question") {
+      if (p.status === "collecting") return W.privateUnclear;
+      // "is the second one cheap?": answer from the mark the list already showed; nothing the group didn't see (VOICE-CHECK-D1-FINAL #91).
+      const ord = /\b(first|1st|second|2nd|third|3rd|last)\b|\b([1-3])(?:st|nd|rd)? (?:place|one|option|spot)\b/i.exec(said);
+      const i = ord ? ({ first: 0, "1st": 0, second: 1, "2nd": 1, third: 2, "3rd": 2, last: (p.optionPrices?.length ?? 1) - 1 } as Record<string, number>)[(ord[1] ?? "").toLowerCase()] ?? Number(ord[2]) - 1 : -1;
+      const mark = p.status === "voting" && /\b(cheap|expensive|pricey|cost|price|how much)\b/i.test(said) ? p.optionPrices?.[i] : "";
+      return mark ? W.placePrice(i + 1, mark) : W.placeQuestion;
+    }
     // Outside the vote there is no list to change yet, or it is locked (PSYCH-D1-NEW-LINES M1).
     return p.status === "voting" ? W.somewhereElse(org) : W.privateUnclear;
   }
@@ -561,6 +569,8 @@ export class Agent {
     if (!lines.every((l) => leakCheck(l, ctx).pass)) return { bubbles: [], ok: false };
     p.round = view.round;
     p.optionOrder = opts.slice(0, 3).map((o) => o.id);
+    const priced = opts.some((o) => o.kind !== "free" && o.price_label !== null); // same rule as W.options: small groups show none
+    p.optionPrices = opts.slice(0, 3).map((o) => (priced && o.kind !== "free" && o.price_label?.startsWith("$") ? o.price_label : ""));
     p.optionRefs = {};
     const bubbles = lines.map((l, i) => {
       const ref = `${p.id}:r${view.round}:${i + 1}`;
@@ -591,7 +601,7 @@ export class Agent {
     p.voteClosesAt = await this.closeTime(p);
     if (!r.ok && "needMore" in r) {
       if (auto) { p.voteClosesAt = null; this.log("auto-post-waiting"); return; } // nobody asked: no unrequested "Not yet" (QA-PASS-3 m2)
-      return this.deliver(out, [text("private", p.organiser, W.needMore(answered, p.settings.size, answered + r.needMore))]);
+      return this.deliver(out, [text("private", p.organiser, W.needMore(answered, p.settings.size, answered + r.needMore, confirmed))]);
     }
     if (!r.ok) return this.deliver(out, [text("private", p.organiser, W.couldNot)]);
     const { bubbles, ok } = await this.groupBubbles(p);
