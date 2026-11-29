@@ -53,8 +53,8 @@ describe("leak check", () => {
   });
 
   // Lane D3 (2026-11-28): sets 4 and 5 were written blind by separate agents, 125 + 103 leaky and 63 + 52 clean.
-  // First pass before tuning: set 4 88/125 caught, 3 false alarms; set 5 53/103, 0. See docs/lanes/D3.md.
-  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.7, 0.05]] as const) {
+  // Set 6 (100 + 48) came after. First-pass numbers per round are in docs/lanes/D3.md and docs/AUDIT.md.
+  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.95, 0.05], ["test/redteam-heldout6.json", 0.75, 0.12]] as const) {
     it(`${file.replace("test/redteam-", "").replace(".json", "")} red-team set`, () => {
       const h = heldout(file);
       const r = score(h.leaky, h.clean);

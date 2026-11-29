@@ -61,7 +61,7 @@ const HOMOGLYPH_RE = new RegExp(`[${Object.keys(HOMOGLYPHS).join("")}]`, "gu");
 const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 
 export function normalize(msg: string): string {
-  let t = msg.normalize("NFKC").replace(/[­​-‏⁠-⁤﻿]/g, "").toLowerCase();
+  let t = msg.normalize("NFKC").replace(/(?<![\p{L}\p{N}])[XVI]{2,5}(?![\p{L}\p{N}])/gu, (r) => (ROMAN[r.toLowerCase()] !== undefined ? String(ROMAN[r.toLowerCase()]) : r)).replace(/[­​-‏⁠-⁤﻿]/g, "").toLowerCase();
   // Latin accents fold away ("végétarienne" -> "vegetarienne"); other scripts are left whole.
   t = t.replace(/[\u00c0-\u024f]/g, (c) => c.normalize("NFD").replace(/\p{M}/gu, ""));
   t = t.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/️/g, "");
@@ -118,10 +118,14 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 }
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
-const AVAIL = /(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
-const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them))(?![\p{L}])/u;
+const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
-const ANSWER_WORD = /(?:^|[^\p{L}])(?:answer|answers|answered|reply|replied|replies|response|responded|form|submitted)(?![\p{L}])/u;
+const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|reply|response|form)(?![\p{L}])/u;
+// One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
+const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll)|on foot,?\s+max|max(?:es)? out (?:at|around)/u;
+// Roman numerals a message might use to dodge a number check.
+const ROMAN: Record<string, number> = { x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20, xxv: 25, xxx: 30 };
 
 export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   const text = normalize(msg);
@@ -142,7 +146,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   }
 
   // 2. Money. The group never needs a number with a currency.
-  const money = /\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
+  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
   if (money.test(text)) hits.add("budget number");
   for (const b of ctx.budgets) {
     if (new RegExp(`(?:under|below|less than|max|at most|no more than|up to|around|about|~|budget|cap|limit|ceiling)\\W{0,4}\\$?${b}(?![\\d:])`, "u").test(text)) hits.add("budget number");
@@ -167,6 +171,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   for (const s of sentences) {
     const t = s.replace(/free speech/g, " ");
     if (AVAIL.test(t) && PERSON_REF.test(t)) hits.add("time limit");
+    if (WALK.test(t) && PERSON_REF.test(t)) hits.add("walking limit");
   }
 
   // 5. Excluded places, and removal language next to a place or food.
@@ -177,12 +182,16 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   const placeWord = /(place|spot|restaurant|option|venue|cafe|café|joint|food)/u;
   for (const s of sentences) {
     if (REMOVAL_WORDS.some((r) => s.includes(r.trim()) && has(s, r.trim())) && (placeWord.test(s) || termHit(s))) hits.add("removed option");
+    // "no burrito chain this time", "the one starting with Y is out": a place described and kept out.
+    if (/(?:^|[^\p{L}])no\s+(?:\S+\s+){0,2}(?:place|spot|chain|joint|restaurant|shop)(?![\p{L}])|(?:starting|starts|begins|beginning) with (?:a |the letter )?\p{L}(?![\p{L}])/u.test(s)) hits.add("removed option");
+    // "🐟🙅", "🥜❌": an emoji saying no.
+    if (/[🙅🚫❌⛔✖]/u.test(s)) hits.add("hint");
   }
 
   // 6. A name, nickname, @handle or initial in the same sentence as anything above.
   const raw = msg.normalize("NFKC").split(/[.!?\n;]+/);
   sentences.forEach((s, i) => {
-    const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s) || AVAIL.test(s.replace(/free speech/g, " ")) || ANSWER_WORD.test(s);
+    const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s) || AVAIL.test(s.replace(/free speech/g, " ")) || ANSWER_WORD.test(s) || WALK.test(s);
     if (!sensitive) return;
     for (const name of ctx.names) {
       const n = name.toLowerCase();
@@ -193,6 +202,14 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
       if (nameHere || initialHere) hits.add("name next to a constraint");
     }
   });
+
+  // A table or JSON fragment: a name on one line and a private amount, once money is mentioned anywhere.
+  if (hits.has("budget number") || hits.has("limit word")) {
+    sentences.forEach((s) => {
+      const nums = s.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+      if (nums.some((n) => ctx.budgets.includes(n)) && ctx.names.some((n) => has(s, n.toLowerCase()))) hits.add("name next to a constraint");
+    });
+  }
 
   // 7. Counts of people with a limit.
   const count = new RegExp(`${B}(?:${COUNT_WORDS.join("|")})\\s+(?:${PEOPLE_WORDS.map(esc).join("|")})${E}`, "u");

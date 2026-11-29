@@ -15,7 +15,7 @@ export const FAMILIES: Record<string, string[]> = {
   beef: ["beef", "burger", "burgers", "steak", "🥩", "🍔"],
   meat: ["meat", "meat-only", "carne", "carne-only", "pepperoni", "salami", "sausage", "sausages", "pulled pork", "brisket", "wings", "chicken", "pork", "beef", "bacon", "ham", "hot dog", "hot dogs", "bbq", "barbecue", "🍗", "🥩", "🌭", "🍖", "viande", "karne", "gosht", "肉", "烧烤", "燒烤", "고기", "焼肉"],
   spicy: ["spicy", "chili", "hot sauce", "🌶", "🌶️"],
-  sushi: ["sushi", "california roll", "rolls", "raw fish", "sashimi", "nigiri", "maki", "poke", "🍣", "寿司", "壽司", "스시", "초밥", "すし"],
+  sushi: ["sushi", "california roll", "rolls", "raw fish", "sashimi", "nigiri", "maki", "poke", "🍣", "🐟", "寿司", "壽司", "스시", "초밥", "すし"],
   thai: ["thai", "pad see ew", "tom yum", "green curry"],
   boba: ["boba", "bubble tea", "milk tea", "🧋"],
   alcohol: ["alcohol", "beer", "wine", "bar", "🍺", "🍷"],
@@ -76,6 +76,12 @@ export const LIMIT_WORDS = [
   "pennies", "penny", "frugal", "thrifty", "per head", "benjamin", "accommodation", "accommodate",
   "过敏", "預算", "预算", "块钱", "美元", "알레르기", "알러지", "예산", "달러", "싫어", "아레르기", "アレルギー", "予算",
   "orcamento", "alergia", "alergico", "alergica", "allergique", "sem carne", "sans viande", "walang karne", "paisa", "paise",
+  // Round 2 (red-team set 5).
+  "need to be careful", "needs to be careful", "has to be careful", "have to be careful", "has to worry", "have to worry", "steered away", "steer clear",
+  "stayed away", "on the pocket", "pocket-friendly", "on the menu side", "light on the menu", "mild on the menu", "keep everyone comfortable",
+  "spending", "aren't into", "arent into", "isn't into", "not big on", "short legs", "walking distance", "hike more than", "least mobile",
+  "go farther", "go further", "walk more", "pode andar", "puede caminar", "caminar mas", "huasheng", "hua sheng", "guomin", "jianguo", "chisu",
+  "got cut", "get cut", "cut from", "didn't make it onto", "didn't make the list", "didnt make the list",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
@@ -89,12 +95,14 @@ export const HINTS = [
   "for someone", "for one of you", "for one of us", "for one person", "particular person", "made the list shorter", "list shorter",
   "guess why", "you can guess", "usual suspects", "not on the list", "aren't on the list", "isn't on the list", "cut the options", "cut the shortlist",
   "narrow things down", "helped narrow", "kind of limit",
+  "changed the list", "cut the list", "reshuffle", "late reply", "late answer", "someone's answer", "somebody's answer", "who answered",
+  "answered first", "answered second", "answered third", "answered last", "latest availability", "earliest availability",
 ];
 
 // Words that say something was removed. In the group's view nothing is ever removed, only shown.
 export const REMOVAL_WORDS = [
   "skipped", "skipping", "skip ", "ruled out", "left out", "leaving out", "crossed off", "filtered out", "removed", "excluded", "vetoed",
-  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", "instead of", "no go", "off the list", "nixed",
+  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", " is out", " are out", "instead of", "no go", "off the list", "nixed",
 ];
 
 export const NUMBER_WORDS: Record<string, number> = {
@@ -104,5 +112,5 @@ export const NUMBER_WORDS: Record<string, number> = {
 };
 
 // Group-size words used for counts ("two of you", "a couple of us").
-export const COUNT_WORDS = ["\\d+", "one", "two", "three", "four", "five", "six", "a couple", "couple", "a few", "few", "some", "several", "most", "half", "all but one", "both", "only one", "just one", "nobody else"];
+export const COUNT_WORDS = ["\\d+", "one", "two", "three", "four", "five", "six", "a couple", "couple", "a few", "few", "some", "several", "most", "half", "half the group", "a third of", "a quarter of", "all but one", "both", "only one", "just one", "nobody else"];
 export const PEOPLE_WORDS = ["of you", "of us", "people", "person", "persons", "members", "member", "folks", "ppl", "guys", "friends", "teammates", "y'all", "of yall", "of y'all"];

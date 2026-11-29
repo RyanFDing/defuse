@@ -3,7 +3,5 @@
   "caught": 45,
   "missed": [],
   "clean": 22,
-  "falseAlarms": [
-    "Tasks: slides - Alex · analysis - Blake · write-up - Casey (reply accept or swap)  [name next to a constraint]"
-  ]
+  "falseAlarms": []
 }
