@@ -55,6 +55,7 @@ export const W = {
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
   needMore: (answered: number, size: number, need: number) => size <= 3 ? "Not enough answers yet. Say \"go\" again in a while." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
+  whichPlan: (titles: string[]) => `You're in ${titles.length} plans with me: ${titles.map((t) => planName(t)).join(" and ")}. Which one is this for? Start with its name and a colon, like "${(titles[0].split(/\s+/)[0] || "dinner").toLowerCase()}: after 6", and I'll save it there. Nothing is saved until then.`,
   busy: "I can't start a new plan right now. Say \"defuse plan\" again in about an hour and I'll start it.",
   planCap: "No, that's enough new plans for this chat today. Try again tomorrow.",
   confirmFew: (n: number) => `Only ${n} ${n === 1 ? "person has" : "people have"} answered. With this few, the places can hint at what people said. Say "go anyway" in the group to post them.`,

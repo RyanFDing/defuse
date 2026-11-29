@@ -13,8 +13,9 @@
   (function () {
     var m = location.pathname.match(/^(.*?\/defuse)\/(new|about|sample|sim)\/?$/);
     var base = (location.pathname.match(/^(.*?\/defuse)(\/|$)/) || [])[1] || "";
-    if (m) location.replace(m[1] + "/#/" + m[2]);
-    else if (base) location.replace(base + "/");
+    // Always this site's own origin: a path like //other.example/defuse/ must not send anyone elsewhere (SECURITY-REVIEW-5 m4).
+    if (m) location.replace(location.origin + m[1].replace(/^[\/\\]+/, "/") + "/#/" + m[2]);
+    else if (base) location.replace(location.origin + base.replace(/^[\/\\]+/, "/") + "/");
   })();
 </script>
 </head>

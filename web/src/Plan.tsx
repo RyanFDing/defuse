@@ -142,6 +142,7 @@ function MemberPanel(p: { over?: boolean; be: Backend; groupKey: string; view: G
     try {
       await be.deleteEntry(p.memberKey);
       rememberAnswers(null); // "Delete my answers" also clears what this phone kept for next time
+      try { sessionStorage.removeItem(`defuse.draft.${p.groupKey}`); } catch { /* nothing kept */ } // and any half-done form (SECURITY-REVIEW-5 m6)
       if (!p.sample) clearVoteMarks(p.groupKey);
       setEntry(null);
       setMode("intro");
@@ -395,6 +396,7 @@ function OrganiserPanel(p: { over?: boolean; tick: number; be: Backend; groupKey
         <strong>{ov.answered} of {view.size} answered</strong>
         <button class="btn quiet small" onClick={() => refresh()} disabled={busy}>Refresh</button>
       </div>
+      {ov.full && <Notice tone="warn">This plan can't take any more answers. If people still need to answer, start a new plan and share its link.</Notice>}
 
       {view.status === "collecting" && (
         <>

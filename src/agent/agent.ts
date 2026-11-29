@@ -298,7 +298,7 @@ export class Agent {
   private async onPrivate(msg: Inbound, out: Action[]) {
     const who = msg.from;
     const reply = (t: string) => this.deliver(out, [text("private", who, t)]);
-    const p = this.plansOf(who)[0];
+    let p = this.plansOf(who)[0];
     const intent = intentOf(msg.text, { voting: false });
     switch (intent.kind) {
       case "stop": return this.stop(who, "private", who, out);
@@ -309,6 +309,16 @@ export class Agent {
       case "help": return reply(W.help);
     }
     if (this.state.stopped[who]) delete this.state.stopped[who]; // texting again after stop is consent to reply
+    // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
+    const live = this.plansOf(who).filter((x) => x.status === "collecting" || x.status === "voting");
+    if (live.length > 1) {
+      const m = /^\s*([^:\n]{2,40}):\s*([\s\S]*)$/.exec(msg.text);
+      const key = m?.[1].trim().toLowerCase() ?? "";
+      const pick = key ? live.find((x) => x.title.toLowerCase().includes(key)) : undefined;
+      if (!pick) return reply(W.whichPlan(live.map((x) => x.title)));
+      p = pick;
+      msg = { ...msg, text: m![2] };
+    }
     if (!p) {
       const last = (this.state.noPlanReplies ??= {})[who] ?? 0;
       if (this.deps.now() - last < 86400000) return; // a stranger gets the "no plan" reply once a day, not every time
@@ -326,7 +336,12 @@ export class Agent {
     // Limits come only from the person they belong to; a message about someone else is not used.
     const others = p.members.filter((m) => m.handle !== who && m.name.length >= 2);
     // Names that are also everyday words ("I will", "drew a blank") only count when capitalised (QA-PASS-3 m3).
-    const named = (n: string) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, WORD_NAMES.has(n.toLowerCase()) ? "" : "i").test(msg.text);
+    const named = (n: string) => {
+      const e = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (!WORD_NAMES.has(n.toLowerCase())) return new RegExp(`\\b${e}\\b`, "i").test(msg.text);
+      // Lower-case word-names still count next to a cue that makes them a person (SECURITY-REVIEW-5 m1).
+      return new RegExp(`\\b${e}\\b`).test(msg.text) || new RegExp(`\\b(for|about|with|and) ${e}\\b|\\b${e}('s| is| can't| cant| doesn't| does not| hates| needs| wants| only| eats| is allergic)\\b`, "i").test(msg.text);
+    };
     if (others.some((m) => named(m.name))) return reply(W.onlyYou);
     // Without names (a relay may not know them), a statement about someone else is still not used (SECURITY-REVIEW-2 m1).
     if (/^\s*(he|she|they|my (friend|roommate|partner|gf|bf))\b|\b(he|she|they)('s| is| are| can't| cant| doesn't| don't| hates?| is allergic)\b|^\s*[A-Z][a-z]+ (is|can't|doesn't|hates|is allergic|needs)\b/i.test(msg.text) && !/^\s*i\b/i.test(msg.text)) return reply(W.onlyYou);
@@ -530,9 +545,12 @@ export class Agent {
     try {
       await svc.lockPlan(this.deps.store, { organiserKey: await this.ok(p), optionId });
     } catch (e) {
-      // e.g. the vote closed after the plan's last day: stop here instead of retrying every tick (REGRESSION-REVIEW m3)
-      p.status = "final";
       this.log(`plan-not-locked: ${e instanceof Error ? e.message : "error"}`);
+      // Never pretend it locked (SECURITY-REVIEW-5 m2). Days over: close it and say so. Otherwise try again in an hour.
+      if (this.daysOver(p, this.deps.now()) || /days have passed|ended/i.test(e instanceof Error ? e.message : "")) {
+        await this.close(p).catch(() => {});
+        this.deliver(out, [text("group", p.group, W.daysOver(p.title))]);
+      } else p.voteClosesAt = this.deps.now() + 3600000;
       return;
     }
     const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });

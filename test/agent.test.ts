@@ -442,3 +442,30 @@ describe("QA-PASS-3 m1", () => {
     expect(h.agent.state.plans).toHaveLength(0);
   });
 });
+
+describe("SECURITY-REVIEW-5", () => {
+  it("M1: someone in two live plans is asked which one before anything is saved", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner thursday");
+    await h.advance(60_000);
+    const two = PEOPLE.filter((p) => p.handle === BLAKE || p.handle === DREW);
+    await h.agent.handle({ id: "g2-1", thread: { kind: "group", id: "group-2" }, from: DREW, text: "defuse plan lunch friday", at: h.now, members: two, membersComplete: true });
+    await h.advance(2 * 60_000);
+    const ask = texts(await h.dm(BLAKE, "allergic to shellfish, up to $10"), "private", BLAKE).join(" ");
+    expect(ask).toMatch(/You're in 2 plans with me/);
+    expect(ask).not.toMatch(/Got it/);
+    const saved = texts(await h.dm(BLAKE, "dinner: allergic to shellfish, up to $10"), "private", BLAKE).join(" ");
+    expect(saved).toMatch(/Got it/);
+    const dinner = h.agent.state.plans.find((p) => /dinner/i.test(p.title))!;
+    const lunch = h.agent.state.plans.find((p) => /lunch/i.test(p.title))!;
+    expect(dinner.answered[BLAKE]).toBe(true);
+    expect(lunch.answered[BLAKE]).toBeFalsy();
+  });
+  it("m1: a lower-case word-name next to a cue is still someone else", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner thursday");
+    await h.advance(2 * 60_000);
+    expect(texts(await h.dm(BLAKE, "no nuts for drew"), "private", BLAKE).join(" ")).not.toMatch(/Got it/);
+    expect(texts(await h.dm(ALEX, "i drew a blank, after 6 works"), "private", ALEX).join(" ")).toMatch(/Got it/);
+  });
+});

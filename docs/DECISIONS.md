@@ -78,6 +78,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **Last lines reviewed** (`docs/reviews/PSYCH-LAST-LINES.md`, 3 MAJOR, 2 MINOR, applied): the organiser's late-answer notice says the places don't include their answers yet and when they'll be added; the privacy page's small-group text ends on "skip it" as a way out instead of "pick what's true anyway"; the bot's limit message no longer says "first texts"; the locked card says when answers are deleted (7 days); the locked preview drops "calendar file". Left out of the review's wording: "the places shown may not be safe for you" (the product never says "safe" near allergies).
 
+- **SECURITY-REVIEW-5 applied** (opus, 0 BLOCKER, 1 MAJOR, 6 MINOR). M1: someone in two live plans is asked which one ("dinner: …") and nothing is saved until they say, so an answer can't silently land in a group of two. m1: lower-case word-names next to a cue ("no nuts for drew") still count as someone else. m2: a failed lock no longer marks the plan final; past-day plans close with one line, others retry in an hour. m3: the organiser is told when a plan can take no more answers (no count). m4: `404.html` always stays on the site's own origin. m5: PRIVACY row 13d (other pages on www.rding.dev share browser storage; a subdomain fixes it, Needs Ryan). m6: "Delete my answers" also clears a half-done form in that tab.
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.
@@ -108,5 +110,6 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
   ```
   (insert the last two lines right after the existing `npm ci` line inside `if … then`).
 - **`launch/VERDICT.md` is "private" but the repo is public.** HANDOFF put it there; it opens with a blunt verdict and names other products. It isn't published on the site or linked from it. If it should be private, move it out of the repo (it stays in git history unless history is rewritten, which is your call).
+- **A subdomain for Defuse** (for example `defuse.rding.dev`): today it shares browser storage with every other page on `www.rding.dev` (PRIVACY row 13d).
 - **A rate limit on making plans** (SECURITY-REVIEW-2 m7, -4): the backend has no per-person identity, so a limit needs Convex's rate-limiter component or a captcha on `createPlan` and `/api/plans`. Each plan is capped (200 answers) and purged after 7 days, so the risk is storage and noise, not anyone's answers.
 - **Venue facts:** check each place's current hours and a typical price, and Moffitt's status (`data/VENUES-SOURCES.md`). This session could not reach any venue site.

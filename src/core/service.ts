@@ -86,6 +86,8 @@ export interface OrganiserView extends GroupView {
   new_answers: boolean; // answers changed or were deleted since the places were shown (empty answers saved just to vote don't count)
   can_update: boolean; // at least two people's answers changed, so an update can't single anyone out
   custom_places_left: number;
+  /** The plan takes no new answers (it hit the per-plan cap). Says only that, never a count (SECURITY-REVIEW-5 m3). */
+  full: boolean;
   /** Organiser only: votes per place and how many have voted. */
   votes: Record<string, number>;
   voted: number;
@@ -199,6 +201,7 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
     new_answers: !!p.published && p.status === "voting" && (p.changedSince ?? []).length > 0,
     can_update: !!p.published && p.status === "voting" && !p.updateAt && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
+    full: (p.inserted ?? 0) >= MAX_ENTRIES_PER_PLAN,
   };
 }
 
