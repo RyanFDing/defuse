@@ -20,7 +20,13 @@ const dry = args.includes("--dry-run") || check;
 const once = args.includes("--once");
 const configPath = resolve(args.includes("--config") && args[args.indexOf("--config") + 1] ? args[args.indexOf("--config") + 1] : "imessage/mac/config.json");
 if (!existsSync(configPath)) { console.error(`No config at ${configPath}. Copy imessage/mac/config.example.json to imessage/mac/config.json first (docs/IMESSAGE-SETUP.md).`); process.exit(1); }
-const cfg = JSON.parse(readFileSync(configPath, "utf8")) as MacConfig & { siteUrl: string; chatDb?: string; stateDir?: string };
+let cfg: MacConfig & { siteUrl: string; chatDb?: string; stateDir?: string };
+try { cfg = JSON.parse(readFileSync(configPath, "utf8")); }
+catch (e) {
+  // The usual cause is a missing comma or a curly quote from TextEdit (Format > Make Plain Text, then retype the quotes).
+  console.error(`config.json isn't valid: ${e instanceof Error ? e.message.split("\n")[0] : e}. Check for a missing comma or curly quotes (“ ”) instead of straight ones (").`);
+  process.exit(1);
+}
 if (!Array.isArray(cfg.groups) || !cfg.groups.length || cfg.groups.some((g) => g.startsWith("iMessage;+;chat000"))) {
   console.error("config.json: put your group's id in \"groups\" (step 5 of docs/IMESSAGE-SETUP.md). Nothing is read until then.");
   process.exit(1);
@@ -29,7 +35,11 @@ cfg.names ??= {};
 const stateDir = resolve(dirname(configPath), cfg.stateDir ?? "state");
 if (!dry) mkdirSync(stateDir, { recursive: true, mode: 0o700 }); // only this account can read the state (SECURITY-REVIEW-2 m9)
 const file = (n: string) => join(stateDir, n);
-const readJson = <T,>(n: string, d: T): T => (existsSync(file(n)) ? JSON.parse(readFileSync(file(n), "utf8")) : d);
+const readJson = <T,>(n: string, d: T): T => {
+  if (!existsSync(file(n))) return d;
+  try { return JSON.parse(readFileSync(file(n), "utf8")); }
+  catch { console.error(`${file(n)} is damaged. Stop here; to start fresh, move the state folder somewhere else (it holds the plans and answers).`); process.exit(1); }
+};
 /**
  * Write to a temp file and rename, so a crash mid-write never leaves half a file that stops the runner from starting.
  * A dry run writes nothing: otherwise its practice plan would still be open when the runner goes live, and the real

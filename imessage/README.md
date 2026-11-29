@@ -1,6 +1,6 @@
 # Defuse on iMessage — 5-minute setup
 
-> **Newer version:** the group-chat agent in `src/agent/` (one intro in the group, one private text per person, the same rules as the web product) runs on a Mac with `imessage/mac/` (Node) or on a relay line. Setup: [`docs/IMESSAGE-SETUP.md`](../docs/IMESSAGE-SETUP.md). It runs in the simulator; iMessage hookup needs a line. The Python bridge below is the hackathon version, kept as it was.
+> **Newer version:** the group-chat agent in `src/agent/` (one intro in the group, one private text per person, the same rules as the web product) runs on a Mac with `imessage/mac/` (Node) or on a relay line. Setup: [`docs/IMESSAGE-SETUP.md`](../docs/IMESSAGE-SETUP.md). `node imessage/mac/dist/run.js --check` confirms the setup without sending anything; [`docs/IMESSAGE-FIRST-SEND.md`](../docs/IMESSAGE-FIRST-SEND.md) lists what the first real send must confirm. It runs in the simulator; iMessage hookup needs a line. The Python bridge below is the hackathon version, kept as it was.
 
 Your Mac (signed in to Messages) becomes the Defuse number. Each teammate's 1:1 iMessage thread with your Apple ID is their **private Intake**. They text their limits; anyone texts `plan`; everyone gets the plan 1:1. Pooling, venue filtering and the leak check are the same code as the kit (`pool.py`, `filter_venues.py`, `leakcheck.py`).
 
