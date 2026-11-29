@@ -16,9 +16,9 @@ Have these ready. Plan on 45 to 60 minutes the first time, most of it waiting fo
 
 - A Mac that can stay on, awake and signed in. It should be on your home Wi-Fi, plugged in.
 - A **new Apple ID just for Defuse**. Do not use your own. The agent reads the messages of whatever account is signed in on that Mac. Make one at appleid.apple.com.
-- Your group chat, and a phone that is in it.
+- A new group chat for the test, with two or three friends who said yes, and a phone that is in it.
 - The first names of everyone in the group, and their phone numbers.
-- Everyone in the group agreeing to try it. Ask first.
+- A yes from everyone. Paste this in the group first, in your own words if you like: "Want to try a planning bot for dinner? It texts each of you once, privately, about time, rough budget and food. The group only sees places that fit everyone. It runs on my Mac, so I could see your replies; I won't look. Text stop anytime. OK?"
 - An admin password for the Mac (the installers ask for it).
 
 ---
@@ -90,9 +90,9 @@ npm run build:mac
 - `npm ci` downloads what the agent needs. It can take a few minutes. **You should see** a line like `added 100 packages`.
 - `npm run build:mac` prepares the runner. **You should see** the prompt come back with no red error text.
 
-### Step 6: add the Defuse Apple ID to your group chat
+### Step 6: add the Defuse Apple ID to the test chat
 
-1. On your own phone, add the Defuse Apple ID (its email or number) to the group chat.
+1. On your own phone, add the Defuse Apple ID (its email or number) to the test chat, not your usual group. Move to the real group only after every Must row in `docs/IMESSAGE-FIRST-SEND.md` is ticked.
 2. Send any message in the group, so the group shows up on the Mac.
 3. Check that the group appears in Messages on the Mac.
 
@@ -166,7 +166,7 @@ If nothing shows up after 30 seconds, see "Something went wrong".
 
 ### Step 10: go live
 
-Only do this once everyone in the group has agreed.
+Only do this once every person has replied yes. No answer is not a yes.
 
 1. Keep the Mac awake. Easiest: use `caffeinate`, which holds the Mac awake while the runner runs. Paste:
    ```
@@ -189,7 +189,7 @@ export OPENAI_MODEL=...              # the model or deployment name
 
 Replace each `...` with your own value, then start the agent in that window. The key lasts only for that window.
 
-Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" works fine). With a key, the model only reads one person's message into the same form fields. It never sees anyone else's answers and never writes what people read. It is capped at 40 calls per plan and 300 a day.
+Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" works fine). With a key, the model only reads one person's message into the same form fields. It never sees anyone else's answers and never writes what people read. It is capped at 40 calls per plan and 300 a day. If you set a key, tell friends that the text of their private replies also goes, one message at a time, to that model company.
 
 ### How the runner stays safe
 
@@ -200,7 +200,7 @@ Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" wo
 
 ### Where things are kept
 
-`imessage/mac/state/` holds the plans, everyone's answers and the agent's memory on that Mac. Only your Mac account can read the folder (owner-only permissions). Plans delete themselves after 7 days, checked hourly while the runner is on. Delete the folder to wipe everything.
+`imessage/mac/state/` holds the plans, everyone's answers and the agent's memory on that Mac. Only your Mac account can read the folder (owner-only permissions). Plans delete themselves after 7 days, checked hourly while the runner is on. Delete the folder to wipe the plans. The texts stay in Messages until you delete those conversations.
 
 ---
 
@@ -229,11 +229,11 @@ Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" wo
 
 ## What other people in the chat will see
 
-- **In the group:** a few messages from the agent: it says a plan has started, then shows the shared options, then the final plan after a vote. Nothing in the group points at any one person or their limits.
+- **In the group:** a few messages from the agent: it says a plan has started, then shows the shared options, then the final plan after a vote. Nothing in the group names anyone or their limits, but in a small group, options that are all cheap can hint that someone has a tight budget.
 - **Privately:** one private text each. That is all they get, unless they reply. If they reply, the agent answers.
 - **Never:** nothing anyone says privately is repeated in the group. The agent doesn't text anyone between 10 PM and 8 AM unless they texted it first.
-- **Stopping:** anyone can text **stop** to Defuse, in the group or privately. It confirms once, privately, deletes their answers, and never texts them again.
-- **Who can see messages:** the Defuse Apple ID (Way 1) or the relay service (Way 2) carries the texts, and the person who runs it can in principle read that line. Tell your friends who that is.
+- **Stopping:** anyone can text **stop** to Defuse, in the group or privately. It confirms once, privately, deletes their answers from the plan, and never texts them again. Their texts stay on the Mac (or with the relay) until you delete that conversation. Delete it if they ask.
+- **Who can see messages:** on Way 1, anyone who opens Messages on that Mac can read every private reply, budgets included. On Way 2, the relay company keeps copies under its own rules. Before you add Defuse, tell friends who has the Mac. If it's you, say so.
 - **Android friends** get plain texts and no tapbacks.
 
 ---
@@ -262,6 +262,6 @@ If you are stuck, stop the runner (Ctrl+C) and ask the person who runs it. Do no
 
 ## Stopping it
 
-- Anyone: text **stop** to Defuse, in the group or privately. It confirms once, privately, deletes their answers, and never texts them again.
+- Anyone: text **stop** to Defuse, in the group or privately. It confirms once, privately, deletes their answers from the plan, and never texts them again. Their texts stay on the Mac (or with the relay) until you delete that conversation. Delete it if they ask.
 - The organiser: **cancel plan** in the group deletes everyone's answers for that plan.
 - You: click the Terminal window and press **Ctrl+C** on the Mac (or quit Terminal), or remove the relay's webhook URL. To remove the Defuse Apple ID from the group, leave or remove it in Messages from your phone.
