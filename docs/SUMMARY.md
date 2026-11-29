@@ -24,7 +24,7 @@ The finished product probably would not have won a Grok Bot hackathon (it no lon
 
 ## For the next projects
 
-`docs/LESSONS.md`: eight lessons from turning this hackathon build into a product, written as a checklist to reuse.
+`docs/LESSONS.md`: ten lessons from turning this hackathon build into a product, written as a checklist to reuse.
 
 ## What needs you (exact steps in `docs/DECISIONS.md`, "Needs Ryan")
 
