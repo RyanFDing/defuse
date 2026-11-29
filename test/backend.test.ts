@@ -415,3 +415,17 @@ describe("chat link preview after FINAL-REVIEW", () => {
     expect(previewTags({ title: "Dinner", days: ["2026-12-03"], locked: true }).description).toMatch(/plan is set/);
   });
 });
+
+describe("a ceiling on new plans per hour (SECURITY-REVIEW-2 m7)", () => {
+  it("refuses new plans past the hourly ceiling, then allows them again an hour later", async () => {
+    const { memoryStore, emptyTables } = await import("../src/core/memoryStore");
+    const svc = await import("../src/core/service");
+    let now = Date.UTC(2026, 10, 30, 18);
+    const s = memoryStore(emptyTables(), () => {}, () => now);
+    const mk = () => svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings });
+    for (let i = 0; i < svc.PLANS_PER_HOUR; i++) await mk();
+    await expect(mk()).rejects.toThrow(/busy right now/);
+    now += 3600_000 + 1;
+    await mk();
+  });
+});

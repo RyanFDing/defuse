@@ -7,7 +7,7 @@
   <i>If an allergy is serious, still tell the group or the restaurant: Defuse can only filter what you tell it.</i>
 </p>
 
-> **Status, honestly.** The backend is deployed on Convex, and every push to `finish` builds the site in live mode, so a plan made at rding.dev/defuse opens on other phones. The multi-phone flow is tested on a mock backend (112 tests, `npm test`) and in the browser in sample mode (`npm run e2e`, 54 checks), not yet end to end on the live site. The `#/sample` page is a fictional, in-browser run; its people are made up. To run your own copy, see [Run your own copy](#run-your-own-copy-for-free). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
+> **Status, honestly.** The backend is deployed on Convex, and every push to `finish` builds the site in live mode, so a plan made at rding.dev/defuse opens on other phones. The multi-phone flow is tested on a mock backend (113 tests, `npm test`) and in the browser in sample mode (`npm run e2e`, 54 checks), not yet end to end on the live site. The `#/sample` page is a fictional, in-browser run; its people are made up. To run your own copy, see [Run your own copy](#run-your-own-copy-for-free). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
 
 <p align="center">
   <a href="https://www.rding.dev/defuse/"><b>Open the site</b></a> ·
@@ -67,7 +67,7 @@ You need Node 22 and a free [Convex](https://convex.dev) account.
 ```bash
 git clone https://github.com/RyanFDing/defuse.git && cd defuse
 npm ci                 # .npmrc sets legacy-peer-deps
-npm test               # 112 tests: core, parity with the Python, red team, backend on a mock Convex, the agent
+npm test               # 113 tests: core, parity with the Python, red team, backend on a mock Convex, the agent
 npm run dev            # the site at http://localhost:5173 in sample mode (no backend, nothing leaves the browser)
 ```
 

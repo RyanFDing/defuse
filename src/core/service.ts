@@ -58,6 +58,8 @@ export interface Store {
   patchVote(id: string, patch: Partial<VoteRow>): Promise<void>;
   remove(table: "plans" | "entries" | "votes", id: string): Promise<void>;
   expiredPlans(now: number, limit: number): Promise<PlanRow[]>;
+  /** How many plans expire after `after` (so were made after `after - PLAN_TTL_MS`), counting at most `limit`. */
+  plansExpiringAfter(after: number, limit: number): Promise<number>;
 }
 
 /** What the group link can read. No answered count, no entries, no pooled values (SPEC-WEB section 3). */
@@ -161,6 +163,8 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
   };
 }
 
+export const PLANS_PER_HOUR = 300;
+
 export async function createPlan(s: Store, a: { groupKey: string; organiserKey: string; settings: unknown }): Promise<void> {
   const settings = validateSettings(a.settings, s.now());
   const [groupHash, organiserHash] = await Promise.all([hashKey(a.groupKey), hashKey(a.organiserKey)]);
@@ -169,6 +173,8 @@ export async function createPlan(s: Store, a: { groupKey: string; organiserKey: 
   const now = s.now();
   const dayMs = (d: string) => Date.parse(d + "T12:00:00Z");
   if (settings.days.some((d) => dayMs(d) < now - 2 * 86400000 || dayMs(d) > now + 30 * 86400000)) throw new UserError("Pick days in the next few weeks.");
+  // A global ceiling on new plans per hour, so a script can't fill the database (SECURITY-REVIEW-2 m7). Far above real use.
+  if ((await s.plansExpiringAfter(now + PLAN_TTL_MS - 3600000, PLANS_PER_HOUR)) >= PLANS_PER_HOUR) throw new UserError("Defuse is busy right now. Try again in a few minutes.");
   await s.insertPlan({
     groupHash, organiserHash, settings, status: "collecting", round: 0, published: null, publishedAt: 0,
     final: null, customVenues: [], changedSince: [], createdAt: now, expiresAt: now + PLAN_TTL_MS, inserted: Math.floor(Math.random() * 30),

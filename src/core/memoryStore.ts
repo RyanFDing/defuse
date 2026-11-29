@@ -41,6 +41,7 @@ export function memoryStore(t: Tables, save: () => void, now = () => Date.now())
       (t as unknown as Record<string, { _id: string }[]>)[table] = t[table].filter((r) => r._id !== i) as never;
       save();
     },
+    plansExpiringAfter: async (after, limit) => Math.min(limit, t.plans.filter((p) => p.expiresAt > after).length),
     expiredPlans: async (n, limit) => clone(t.plans.filter((p) => p.expiresAt <= n).slice(0, limit)),
   };
 }

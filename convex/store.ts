@@ -26,6 +26,8 @@ export function convexStore(db: Db): Store {
     insertVote: async (row) => void (await w().insert("votes", row as never)),
     patchVote: async (id, patch) => w().patch(id as never, patch as never),
     remove: async (_table, id) => w().delete(id as never),
+    plansExpiringAfter: async (after, limit) =>
+      (await db.query("plans").withIndex("by_expires", (q) => q.gt("expiresAt", after)).take(limit)).length,
     expiredPlans: async (now, limit) =>
       (await db.query("plans").withIndex("by_expires", (q) => q.lte("expiresAt", now)).take(limit)) as unknown as PlanRow[],
   };
