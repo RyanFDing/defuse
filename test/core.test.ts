@@ -258,3 +258,12 @@ describe("prices on the group page (PRO-BAR M2)", () => {
     }
   });
 });
+
+describe("nothing fits (QA-PASS-2 m11)", () => {
+  it("with no place that fits, the group gets an empty list and no names, and the publish still succeeds", () => {
+    const r = computePublish({ ...plan, size: 4 }, [{ budget: 0 }, {}, {}, {}].map((e) => validateEntry(e, plan)), [], 1, "seed");
+    if (!r.ok) throw new Error("publish failed");
+    expect(r.published.empty).toBe(true);
+    expect(r.published.options).toEqual([]);
+  });
+});

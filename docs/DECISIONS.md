@@ -82,6 +82,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **"Which plan?" message reviewed** (`docs/reviews/PSYCH-WHICH-PLAN.md`, applied): it says to send the answer again with the plan's name first, that the message wasn't saved and nobody in either group can see it; a prefix that matches two plans asks again; the example is a prefix that matches one plan only.
 
+- **The "nothing fits" screen is tested at the core only.** With the curated list, free campus spots fit every answer (no price, no menu, open long hours), so the web's empty state can only appear if the leak check drops every place. `computePublish` with no fitting place is tested (`test/core.test.ts`); the screen itself is not reachable in sample data (QA-PASS-2 m11).
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.
