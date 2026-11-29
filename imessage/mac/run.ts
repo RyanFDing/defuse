@@ -70,14 +70,16 @@ const SEND_TIMEOUT_MS = 20_000; // Messages can hang on a send; give up and log 
 function send(a: Action, opts: { sms: boolean }): Promise<void> {
   const script = appleScriptFor(a, opts);
   if (!script) return Promise.resolve();
-  if (dry) { console.log(`--- would send to ${a.thread.kind} ${a.thread.id} ---\n${a.type === "text" ? a.text : ""}`); return Promise.resolve(); }
+  if (dry) { console.log(`--- would send to ${a.thread.kind} ${a.thread.kind === "group" ? a.thread.id : "…" + a.thread.id.slice(-4)} ---\n${a.type === "text" ? a.text : ""}`); return Promise.resolve(); }
   return new Promise((res) => execFile("osascript", ["-e", script], { timeout: SEND_TIMEOUT_MS }, (err) => {
-    if (err) console.error(`[send failed] ${a.thread.kind}: ${err.killed ? "timed out" : err.message.split("\n")[0]}`);
+    // Only the kind and exit code: Node's error message repeats the whole script, which holds the text and the chat id.
+    if (err) console.error(`[send failed] ${a.thread.kind}: ${err.killed ? "timed out" : `osascript exit ${err.code ?? "?"}`}`);
     res();
   }));
 }
 
-const persist = () => { writeJson("agent.json", agent.state); writeJson("cursor.json", cursor); };
+// The cursor first: a crash between the two writes then skips a message rather than handling (and answering) it twice.
+const persist = () => { writeJson("cursor.json", cursor); writeJson("agent.json", agent.state); };
 
 async function cycle() {
   await macCycle({ db, cfg, cursor, agent, send, persist, dry });

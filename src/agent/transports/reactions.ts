@@ -49,13 +49,23 @@ export function lookup(book: SentRef[], chat: string, quoted: string): string | 
   return null;
 }
 
-/** A phone number reduced to its digits (US numbers without the leading 1), so "+1 (510) 555-0001" and "5105550001" match. Emails lowercased. */
+/**
+ * One spelling per person, so "+1 (510) 555-0002" and "+15105550002" are the same member, the same private thread and
+ * the same "stop". Phones become E.164: a leading + keeps its country code; 10 digits are taken as US (+1); 11 digits
+ * starting with 1 as US too. Emails are lowercased. Anything else (a name, a short code) returns "".
+ */
+export function canonicalHandle(h: string): string {
+  const t = h.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return t.toLowerCase();
+  if (!/^\+?[\d\s().-]+$/.test(t)) return "";
+  const d = t.replace(/\D/g, "");
+  if (t.startsWith("+")) return d.length >= 8 && d.length <= 15 ? "+" + d : "";
+  if (d.length === 10) return "+1" + d;
+  if (d.length === 11 && d.startsWith("1")) return "+" + d;
+  return "";
+}
+
 export function sameHandle(a: string, b: string): boolean {
-  const n = (s: string) => {
-    if (s.includes("@")) return s.trim().toLowerCase();
-    const d = s.replace(/\D/g, "");
-    return d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
-  };
-  const x = n(a);
-  return !!x && x === n(b);
+  const x = canonicalHandle(a);
+  return !!x && x === canonicalHandle(b);
 }

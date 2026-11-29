@@ -302,12 +302,13 @@ describe("relay webhook shape log", () => {
     const { shapeOf } = await import("../src/agent/transports/sendblue");
     const body = { content: "up to $12, no peanuts", from_number: "+15105550002", sendblue_number: "+15100000000", group_id: "grp-secret", is_reaction: true, participants: ["+15105550001", "+15100000000"], accountEmail: "me@example.com", reply_to: { message_handle: "abc" } };
     const s = shapeOf(body, "+15100000000");
-    expect(s).toContain("content:string(21)");
+    expect(s).toContain("content:string(medium)");
     expect(s).toContain("from_number:phone");
     expect(s).toContain("sendblue_number:line");
     expect(s).toContain("participants:array(2)<phone>");
     expect(s).toContain("is_reaction:true");
     expect(s).not.toMatch(/12|peanut|5550002|secret|example|abc/);
+    expect(shapeOf({ p: { "+15105550001": "Ann" }, a: "no" })).toBe("{a:string(short),p:{<key>:string(short)}}");
   });
 });
 
@@ -323,5 +324,47 @@ describe("Mac --check", () => {
     const bad = checkSetup(d, { groups: ["iMessage;+;chatNOPE", "+15105550002"], names: {} });
     expect(bad.ok).toBe(false);
     expect(bad.lines.map((l) => l.slice(0, 1))).toEqual(["✗", "✗"]);
+  });
+});
+
+describe("one person is one member (lane D2 second review)", () => {
+  it("Mac: a number with both an iMessage and an SMS handle row in the group is listed once", () => {
+    const { d, add } = db();
+    d.exec(`INSERT INTO handle VALUES (7, '+15105550002', 'SMS'); INSERT INTO chat_handle_join VALUES (1, 7);`);
+    add(1, 1, "defuse plan dinner friday");
+    expect(readNew(d, 0, cfg).inbound[0].members?.map((m) => m.handle)).toEqual(["+15105550001", "+15105550002", "+15105550003"]);
+  });
+
+  it("relay: every member is stored in one spelling, so a second webhook from someone written differently adds no one", () => {
+    const seen: SeenMembers = {};
+    const parts = ["+15105550001", "+1 (510) 555-0002", "510-555-0003"];
+    const a = parseWebhook({ is_outbound: false, content: "defuse plan", from_number: "+15105550001", message_handle: "1", group_id: "g", participants: parts }, seen, { "+15105550002": "Blake" }, [], "+15100000000");
+    const b = parseWebhook({ is_outbound: false, content: "2", from_number: "+15105550002", message_handle: "2", group_id: "g", participants: parts }, seen, {}, [], "+15100000000");
+    expect(a?.members?.map((m) => m.handle)).toEqual(["+15105550001", "+15105550002", "+15105550003"]);
+    expect(b?.members).toEqual(a?.members);
+    expect(a?.members?.[1].name).toBe("Blake");
+    const dm = parseWebhook({ is_outbound: false, content: "stop", from_number: "1 (510) 555-0002", message_handle: "3", group_id: "" }, seen);
+    expect(dm?.thread.id).toBe("+15105550002"); // the same thread, and the same "stop", as the group member
+  });
+
+  it("relay: a participants entry that isn't a phone number or an email makes the list untrusted", () => {
+    const m = parseWebhook({ is_outbound: false, content: "defuse plan", from_number: "+15105550001", message_handle: "1", group_id: "g", participants: ["+15105550001", "Ann", "+15105550003"] }, {});
+    expect(m?.membersComplete).toBe(false);
+  });
+
+  it("doesn't merge a Singapore mobile with a US number that shares its digits", async () => {
+    const { sameHandle, canonicalHandle } = await import("../src/agent/transports/reactions");
+    expect(sameHandle("+6591234567", "+16591234567")).toBe(false);
+    expect(sameHandle("(510) 555-0002", "+15105550002")).toBe(true);
+    expect(canonicalHandle("Ann")).toBe("");
+    expect(canonicalHandle("Blake@Example.com")).toBe("blake@example.com");
+  });
+
+  it("--check never prints a whole phone number, even inside a 1:1 chat id", async () => {
+    const { checkSetup } = await import("../src/agent/transports/mac");
+    const { d } = db();
+    const out = checkSetup(d, { groups: ["iMessage;-;+15105550009"], names: {} }).lines.join("\n");
+    expect(out).not.toContain("5105550009");
+    expect(out).toContain("…0009");
   });
 });

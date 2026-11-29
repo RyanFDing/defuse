@@ -92,16 +92,24 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
   const out: ReadResult = { inbound: [], rowids: [], lastRowid: after, ownSent: [], smsOnly: [] };
   const hc = columns(db, "handle");
   const smsOnly = new Set<string>();
+  const checked = new Set<string>();
   const markSms = (members: Person[]) => {
     if (!hc.has("service")) return;
     for (const m of members) {
+      if (checked.has(m.handle)) continue; // once per read, not once per message
+      checked.add(m.handle);
       const services = (db.prepare(`SELECT service FROM handle WHERE id = ?`).all(m.handle) as { service: string | null }[]).map((x) => (x.service ?? "").toUpperCase());
-      if (services.length && !services.includes("IMESSAGE")) smsOnly.add(m.handle);
+      if (services.length && !services.includes("IMESSAGE")) smsOnly.add(m.handle); // SMS or RCS only
     }
   };
-  const membersOf = (chatId: number): Person[] =>
-    (db.prepare(`SELECT h.id FROM chat_handle_join chj JOIN handle h ON h.ROWID = chj.handle_id WHERE chj.chat_id = ?`).all(chatId) as { id: string }[])
-      .map((r) => ({ handle: r.id, name: cfg.names[r.id] ?? "" }));
+  // One person can have two handle rows (iMessage and SMS) both joined to the group: list them once, or they'd be texted twice.
+  const memberCache = new Map<number, Person[]>();
+  const membersOf = (chatId: number): Person[] => {
+    let m = memberCache.get(chatId);
+    if (!m) memberCache.set(chatId, (m = (db.prepare(`SELECT DISTINCT h.id FROM chat_handle_join chj JOIN handle h ON h.ROWID = chj.handle_id WHERE chj.chat_id = ?`).all(chatId) as { id: string }[])
+      .map((r) => ({ handle: r.id, name: cfg.names[r.id] ?? "" }))));
+    return m.map((p) => ({ ...p }));
+  };
   const allowedMembers = new Set<string>();
   for (const g of cfg.groups) {
     const chat = db.prepare(`SELECT ROWID FROM chat WHERE guid = ?`).get(g) as { ROWID: number } | undefined;
@@ -121,7 +129,8 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
     if (isGroup && !cfg.groups.includes(r.chat_guid)) continue; // not a group the agent was added to
     if (!isGroup && !allowedMembers.has(r.handle)) continue; // a stranger's 1:1 text: ignored
     const at = APPLE_EPOCH_MS + Number(r.date_ms);
-    const sms = (r.service ?? "").toUpperCase() === "SMS" || r.chat_guid.startsWith("SMS;");
+    // RCS (green bubbles on newer macOS) is sent the same way as SMS. UNCONFIRMED: AppleScript's service type name for RCS.
+    const sms = /^(SMS|RCS)$/i.test(r.service ?? "") || /^(SMS|RCS);/.test(r.chat_guid);
     const base = { id: r.guid, from: r.handle, at, text, ...(sms ? { sms: true } : {}) };
     if (!isGroup) {
       // A tapback on the agent's private text ("Liked “Hi…”") is not an answer: reading it as one would save the quoted words.
@@ -253,11 +262,12 @@ export function checkSetup(db: Db, cfg: MacConfig): { ok: boolean; lines: string
   const lines: string[] = [];
   let ok = true;
   const tail = (h: string) => (h.includes("@") ? h.replace(/^(.).*@/, "$1…@") : "…" + h.replace(/\D/g, "").slice(-4));
+  const idOf = (g: string) => (/^(iMessage|SMS|RCS|any);\+;/.test(g) ? g : g.replace(/[^;]+$/, (x) => tail(x))); // a 1:1 id ends in a number
   const cc = columns(db, "chat");
   for (const g of cfg.groups) {
     const chat = db.prepare(`SELECT ROWID, style${cc.has("display_name") ? ", display_name" : ""} FROM chat WHERE guid = ?`).get(g) as { ROWID: number; style: number; display_name?: string | null } | undefined;
-    if (!chat) { ok = false; lines.push(`✗ ${g}: not found in Messages on this Mac. Send a message in the group from your phone, then copy the id again (step 7).`); continue; }
-    if (chat.style !== 43) { ok = false; lines.push(`✗ ${g}: this is a one-to-one chat, not a group.`); continue; }
+    if (!chat) { ok = false; lines.push(`✗ ${idOf(g)}: not found in Messages on this Mac. Send a message in the group from your phone, then copy the id again (step 7).`); continue; }
+    if (chat.style !== 43) { ok = false; lines.push(`✗ ${idOf(g)}: this is a one-to-one chat, not a group.`); continue; }
     const members = (db.prepare(`SELECT h.id FROM chat_handle_join chj JOIN handle h ON h.ROWID = chj.handle_id WHERE chj.chat_id = ?`).all(chat.ROWID) as { id: string }[]).map((r) => r.id);
     const unique = [...new Set(members)];
     lines.push(`✓ ${chat.display_name ? `"${chat.display_name}"` : "Unnamed group"}: ${unique.length} people besides Defuse.`);
