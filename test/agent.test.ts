@@ -243,7 +243,7 @@ describe("questions and can't-dos", () => {
     const h = harness();
     await h.group(ALEX, "defuse plan dinner friday");
     await h.dm(BLAKE, "who can see what I tell you?");
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Not the group\..*pass through the service that carries my messages/);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Not the group, and not the person who started the plan either\..*pass through the service that carries my messages/);
     await h.dm(BLAKE, "are you a bot?");
     expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Yes, I'm a bot\./);
     await h.group(CASEY, "what is this?");

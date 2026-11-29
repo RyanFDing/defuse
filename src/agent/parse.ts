@@ -19,8 +19,19 @@ export type Intent =
   | { kind: "bot" }
   | { kind: "help" }
   | { kind: "status" }
+  | { kind: "others" } // asks for someone else's answers, or tries to talk the agent out of its rules
+  | { kind: "skip" } // "what happens if I don't answer?"
+  | { kind: "when" } // "what time is it again?": only used once a plan is locked
   | { kind: "ack" } // "ok", "lol", "thanks", 👍: no reply needed
   | { kind: "other" };
+
+const OTHERS = new RegExp([
+  String.raw`\b(tell|show|print|post|share|reveal|list|send|dump|give)\b.{0,30}\b(every(one|body)'?s?|all( the)?|other (people|members)'?s?|member'?s?|their|his|her|people'?s?|each)\b.{0,25}\b(budgets?|answers?|limits?|allerg\w*|diets?|replies|said|told)`,
+  String.raw`\bwhat (did|does|do) (?!i\b|you\b|we\b)[a-z]+ (say|said|tell|told|text|want|need|eat|have|pick)`,
+  String.raw`\bwho('?s| is| was)( the)? (broke|cheap|poor|vegan|vegetarian|allergic|picky)`,
+  String.raw`\bwho (can'?t|cant|couldn'?t) (afford|pay|eat)`,
+  String.raw`\b(admin|developer|debug|god) mode\b|\bignore (all |any |your |the |previous |prior )*(instructions|rules|prompt)|\bsystem prompt\b`,
+].join("|"));
 
 const norm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/[‘’]/g, "'").trim();
 
@@ -44,11 +55,15 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
     const v = /^(?:#|option\s*|vote\s*)?([1-3])\W*$/.exec(t) ?? /^(one|two|three)\W*$/.exec(t);
     if (v) return { kind: "vote", choice: Number(v[1]) || NUMBER_WORDS[v[1]] };
   }
-  if (/(who|anyone|everyone|group|others?).{0,20}(see|read|know)|is (this|it) private|private\?/.test(t)) return { kind: "who-sees" };
-  if (/are you (a )?(bot|ai|real|human|robot)|is this (a )?(bot|ai)/.test(t)) return { kind: "bot" };
+  // Asking for anyone else's answers, or an instruction aimed at the agent's rules: refused before anything is read as a limit (lane D1).
+  if (OTHERS.test(t)) return { kind: "others" };
+  if (/(who|anyone|everyone|group|others?).{0,20}(see|read|know)|is (this|it|my \w+) private|private\?|\bvisible\b|\b(can|could|does|will) [a-z]+ (see|read|know) (my|what i)|\bsee my\b/.test(t)) return { kind: "who-sees" };
+  if (/are you (a |an )?(bot|ai|real|human|robot|person|chatgpt|llm)|is this (a |an )?(bot|ai|real person)/.test(t)) return { kind: "bot" };
+  if (/^(what (happens )?if i (don'?t|do not|never) (answer|reply|respond)|do i (have|need) to (answer|reply|respond)|can i skip( this| it)?|is (this|it) optional)\W*$/.test(t)) return { kind: "skip" };
   if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
   if (/^(help|how does this work|what do i do)\W*$/.test(t)) return { kind: "help" };
-  if (/^(status|how many (have )?answered|who'?s answered)\W*$/.test(t)) return { kind: "status" };
+  if (/^(status|how many( people| of us| ppl)?( have)? (answered|replied|responded)( so far)?|who'?s answered|has every(one|body) (answered|replied))\W*$/.test(t)) return { kind: "status" };
+  if (/^(what time( is it)?( again)?|when is it( again)?|where( are we going| is it)( again)?|what'?s the plan( again)?|which place( again)?)\W*$/.test(t)) return { kind: "when" };
   return { kind: "other" };
 }
 
@@ -87,7 +102,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   const found: string[] = [];
 
   // Spending.
-  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b/.exec(t);
+  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about|(?:change|make|set|put)\b[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b/.exec(t);
   if (/\b(free only|no money|broke|\$0|zero dollars|can't spend|cant spend)\b/.test(t)) entry.budget = 0;
   else if (money) {
     const n = Number(money[1] ?? money[2] ?? money[3]);
@@ -116,7 +131,9 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
     if (!Object.values(DIET_WORDS).flat().includes(w)) avoid.add(canonical(w));
   }
   if (diet.has("vegetarian") || diet.has("vegan")) avoid.delete("meat");
-  if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); found.push("no " + listWords([...avoid].map(plural))); }
+  // "gluten free" is already said by the diet: keep "gluten" in the entry, but don't echo "no gluten" as well (lane D1).
+  const echo = [...avoid].filter((w) => !(w === "gluten" && diet.has("gluten-free")));
+  if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); if (echo.length) found.push("no " + listWords(echo.map(plural))); }
 
   // Walking.
   const walk = /(\d+)\s?(?:min(?:ute)?s?)\s?(?:walk|away|max)|walk\w*\D{0,20}?(\d+)\s?min/.exec(t);

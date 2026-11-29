@@ -55,6 +55,7 @@ export interface AgentPlan {
   changers?: string[]; // people who changed answers after the places went up; told privately once an update includes them
   updateDueAt: number | null; // a private change waits here, so the group never sees options move the moment someone texts
   modelCalls: number;
+  finalLine?: string; // the locked plan's line as posted (already leak-checked), repeated on "what time is it again?"
 }
 
 export interface AgentState {
@@ -188,6 +189,14 @@ export class Agent {
       case "bot": return reply(W.bot);
       case "what": return p ? reply(W.whatGroup(this.nameOf(p, p.organiser))) : addressed ? reply(W.what) : undefined;
       case "who-sees": return reply(W.whoSeesGroup);
+      // Friends ask each other "what did Sam say?" all the time: only answer when it is aimed at the agent (lane D1).
+      case "others": return addressed || (p && /\b(bot|defuse|you|it)\b/i.test(msg.text)) ? reply(W.noShare) : undefined;
+      case "skip": return p ? reply(W.skip) : undefined;
+      case "when": {
+        if (p) return;
+        const done = this.state.plans.filter((x) => x.group === g && x.status === "final" && x.finalLine && !this.daysOver(x, this.deps.now())).at(-1);
+        return done ? reply(done.finalLine!) : undefined;
+      }
       case "help": return addressed || p ? reply(W.helpGroup) : undefined;
       case "plan": {
         if (p) return reply(W.onePlanAtATime(p.title, this.nameOf(p, p.organiser)));
@@ -198,7 +207,13 @@ export class Agent {
         const used = this.state.firstTexts?.hour === hour ? this.state.firstTexts.count : 0;
         const needed = (msg.members ?? []).filter((m) => !this.state.stopped[m.handle]).length;
         if (used + needed > FIRST_TEXTS_PER_HOUR) { this.log("first-text-cap"); return reply(W.busy); }
-        return this.startPlan(msg, intent.title, intent.dayHint, out);
+        try {
+          return await this.startPlan(msg, intent.title, intent.dayHint, out);
+        } catch (e) {
+          // Never leave the organiser wondering whether it worked (lane D1): say so privately.
+          this.log("error:" + (e instanceof Error ? e.message.slice(0, 60) : "unknown"));
+          return this.deliver(out, [text("private", msg.from, W.couldNotStart)]);
+        }
       }
     }
     if (!p) {
@@ -224,7 +239,7 @@ export class Agent {
         return reply(W.cancelled(p.title));
       case "lock": {
         if (!isOrg) return this.deliver(out, [text("private", msg.from, W.notOrganiser(this.nameOf(p, p.organiser)))]);
-        if (p.status !== "voting") return;
+        if (p.status !== "voting") return this.deliver(out, [text("private", p.organiser, W.nothingToLock)]);
         const id = intent.choice ? p.optionOrder[intent.choice - 1] : await this.leader(p);
         if (id) return this.finish(p, id, out, !intent.choice);
         return;
@@ -309,6 +324,9 @@ export class Agent {
       case "what": return reply(p ? W.what : W.noPlan); // someone with no plan gets who Defuse is and how to start one
       case "who-sees": return reply(W.whoSees);
       case "help": return reply(W.help);
+      case "others": return reply(W.noShare); // before any reading, so "who's the broke one" never saves a limit (lane D1)
+      case "skip": return reply(W.skip);
+      case "when": if (p?.status === "final" && p.finalLine) return reply(p.finalLine); break;
     }
     if (this.state.stopped[who]) delete this.state.stopped[who]; // texting again after stop is consent to reply
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
@@ -352,8 +370,9 @@ export class Agent {
     const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, msg.text);
     if (!parsed.found.length && !nothing) {
       if (/\b(can|could|will|would) you\b|\b(book|reserve|order|pay|call)\b/i.test(msg.text)) return reply(W.cantDo);
-      const bare = /^\s*([a-z][a-z ]{2,19}?)\s*[?!.]*\s*$/i.exec(msg.text);
-      if (bare && !/^(hi|hey|hello|yo|sup|what|why|how|who|when|where|ok|okay|yes|yeah|yep|sure|thanks?)$/i.test(bare[1])) return reply(W.confirmFood(bare[1].toLowerCase()));
+      // One or two bare words ("mushrooms??", "bell peppers") may be a food; a sentence ("did it work?", "sorry about that") is not (lane D1).
+      const bare = /^\s*([a-z]{3,20}(?: [a-z]{3,20})?)\s*[?!.]*\s*$/i.exec(msg.text);
+      if (bare && !/\b(hi|hey|hello|yo|sup|what|why|how|who|when|where|ok|okay|yes|yeah|yep|sure|thanks?|sorry|you|your|this|that|it|its|did|does|work|about|are|the|and|but|wait|huh|hmm+|please|again|done|maybe|idk|dunno|lol|bot)\b/i.test(bare[1])) return reply(W.confirmFood(bare[1].toLowerCase()));
       return reply(W.privateUnclear);
     }
     const key = await this.mk(p, who);
@@ -564,6 +583,7 @@ export class Agent {
     ctx.names = p.members.map((m) => m.name);
     if (!leakCheck(line, ctx).pass) { this.log("leak-check-blocked"); return; }
     p.status = "final";
+    p.finalLine = line;
     this.log("plan-locked");
     this.deliver(out, [text("group", p.group, line), text("group", p.group, `${this.deps.siteUrl}#/g/${await this.gk(p)}`)]);
   }
