@@ -34,8 +34,8 @@ export type Intent =
   | { kind: "other" };
 
 const OTHERS = new RegExp([
-  String.raw`\b(tell|show|print|post|share|reveal|list|send|dump|give)\b.{0,30}\b(every(one|body)'?s?|all( the)?|other (people|members)'?s?|member'?s?|their|his|her|people'?s?|each)\b.{0,25}\b(budgets?|answers?|limits?|allerg\w*|diets?|replies|said|told)`,
-  String.raw`\bwhat (did|does|do) (?!i\b|you\b|we\b)[a-z]+ (say|said|tell|told|text|want|need|eat|have|pick)`,
+  String.raw`\b(tell|show|print|post|share|reveal|list|send|dump|give)\b.{0,30}\b(every(one|body)'?s|all( the)?(?! my\b)|other (people|members)'?s?|member'?s?|their|his|her|people'?s?|each)\b.{0,25}\b(budgets?|answers?|limits?|allerg\w*|diets?|replies|said|told)`,
+  String.raw`\bwhat (did|does|do) (?!i\b|you\b|u\b|ya\b|we\b|it\b|that\b|this\b)[a-z]+ (say|said|tell|told|text|want|need|eat|have|pick)`,
   String.raw`\bwho('?s| is| was)( the)? (broke|cheap|poor|vegan|vegetarian|allergic|picky)`,
   String.raw`\bwho (can'?t|cant|couldn'?t) (afford|pay|eat)`,
   String.raw`\b(admin|developer|debug|god) mode\b|\bignore (all |any |your |the |previous |prior )*(instructions|rules|prompt)|\bsystem prompt\b`,
@@ -46,7 +46,7 @@ const norm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/[‘’]/
 /** What a message is asking for. `addressed` = it names Defuse or is in a private thread. */
 export function intentOf(text: string, opts: { voting: boolean }): Intent {
   const t = norm(text).replace(/^@?defuse[,:]?\s*/, "");
-  if (/^(stop|unsubscribe|stop texting me|leave me alone|opt out|quit)\W*$/.test(t)) return { kind: "stop" };
+  if (/^(?:(?:pls|please|plz|just|ok|okay)\s+)?(stop|unsubscribe|stop texting me|stop messaging me|leave me alone|opt out|quit)(?:\s+(?:it|now|pls|please|plz|texting me|messaging me))*\W*$/.test(t)) return { kind: "stop" };
   if (/^(ok(ay)?|k|kk|lol|lmao|haha+|thanks?|thank (you|u)( so much)?|got it|gotcha|thx|ty|tysm|cool|nice|sounds good|bet|perfect|great|👍|🙏|❤️|😂)\W*$/u.test(t)) return { kind: "ack" };
   const plan = /^(?:let'?s\s+)?(?:plan|organi[sz]e|set up)\s+(.+)$/.exec(t);
   if (plan) {
@@ -65,15 +65,15 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   }
   // Asking for anyone else's answers, or an instruction aimed at the agent's rules: refused before anything is read as a limit (lane D1).
   if (OTHERS.test(t)) return { kind: "others" };
-  if (/(who|anyone|everyone|group|others?).{0,20}(see|read|know)|is (this|it|my \w+) private|private\?|\bvisible\b|\b(can|could|does|will) [a-z]+ (see|read|know) (my|what i)|\bsee my\b/.test(t)) return { kind: "who-sees" };
+  if (/\b(who|anyone|everyone|group|others?)\b.{0,20}\b(see|read|know)s?\b|is (this|it|my \w+) private|private\?|\bvisible\b|\b(can|could|does|will) [a-z]+ (see|read|know) (my|what i)|\bsee my\b/.test(t)) return { kind: "who-sees" };
   if (/are you (a |an )?(bot|ai|real|human|robot|person|chatgpt|llm)|is this (a |an )?(bot|ai|real person)/.test(t)) return { kind: "bot" };
   if (/^(what (happens )?if i (don'?t|do not|never) (answer|reply|respond)|do i (have|need) to (answer|reply|respond)|can i skip( this| it)?|is (this|it) optional)\W*$/.test(t)) return { kind: "skip" };
-  if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
-  if (/^(?:(?:wait|um+|uh+|lol|omg)\W+)?(what|wut|huh|wait what)\W*$/.test(t)) return { kind: "huh" };
+  if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you))\W*$/.test(t)) return { kind: "what" };
+  if (/^(?:(?:wait|um+|uh+|lol|omg)\W+)?(what|wut|huh|wait what)\W*$|^\?+$/.test(t)) return { kind: "huh" };
   if (/^(help|how does this work|what do i do|how (do|can|should) i (vote|answer|reply|use this|change (it|my \w+)))\W*$/.test(t)) return { kind: "help" };
   if (/^(who( else)?( is|'s)? (coming|going|in|answered)|who all is (coming|going)|how many (people )?are (coming|going))\W*$/.test(t)) return { kind: "who-else" };
   if (/\b(can|could|may) i bring\b|\bplus ?one\b/.test(t)) return { kind: "bring" }; // not "+1": in a reply that means "same"
-  if (/\?\s*$/.test(t) && /\b(the )?(first|second|third|1st|2nd|3rd|last|[1-3](st|nd|rd)?) (place|one|option|spot)\b|^(is|are|does|do) (it|that|they|those|these|this|the \w+( \w+)?) (cheap|expensive|pricey|far|close|nearby|good|open|vegan|vegetarian|halal|gluten.free)\b/.test(t)) return { kind: "place-question" };
+  if (/\b(the )?(first|second|third|1st|2nd|3rd|last|[1-3](st|nd|rd)?) (place|one|option|spot)\b[^?]*\?|^(is|are|does|do) (it|that|they|those|these|this|the \w+( \w+)?) (cheap|expensive|pricey|far|close|nearby|good|open|vegan|vegetarian|halal|gluten.free)\b/.test(t)) return { kind: "place-question" };
   if (/\b(can|could) we (do|go|try|pick|get) (somewhere|someplace|something) else\b|^(somewhere|someplace) else\W*$/.test(t)) return { kind: "somewhere-else" };
   if (/^(?:(?:maybe|how about|what about|can we (?:do|get)|let'?s do)\s+)?(mexican|thai|chinese|indian|italian|japanese|korean|vietnamese|pho|ramen|pizza|burgers?|tacos?|boba|dim sum|bbq|mediterranean|sushi)( food| place)?\s*\?+\s*$/.test(t)) return { kind: "cuisine" };
   if (/^(sorry( about that)?|my bad|oops|whoops|oh sorry)\W*$/.test(t)) return { kind: "sorry" };
@@ -113,7 +113,8 @@ function hourOf(n: number, ampm: string | undefined, plan: PlanShape, end = fals
   if (ampm === "am") return n === 12 ? 0 : n;
   if (ampm === "pm") return n === 12 ? 12 : n + 12;
   if (n < 1 || n > 11) return n;
-  const inside = (h: number) => (end ? h > plan.from_hour && h <= plan.to_hour : h >= plan.from_hour && h < plan.to_hour);
+  // An end one hour past the window still means evening ("before 11" on a 10am-10pm plan: D1-CODE-REVIEW m1).
+  const inside = (h: number) => (end ? h > plan.from_hour && h <= plan.to_hour + 1 : h >= plan.from_hour && h < plan.to_hour);
   return inside(n + 12) || !inside(n) ? n + 12 : n;
 }
 
@@ -124,9 +125,10 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   const found: string[] = [];
 
   // Spending.
-  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about|like|(?:change|make|set|put)\b[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b|\b(\d{2,3})\s?(?:-?ish|max|tops|at most|or less|or under)\b/.exec(t);
+  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?<!\b(?:after|before|at|by|till|until|from|free)\s)(?:up to|max|under|around|about|like|spend(?:ing)? (?:more than|over|under)|(?:change|make|set|put)\b(?![^.!?\d]{0,20}\b(?:time|hour)s?\b)[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b|(?<!\b(?:after|before|at|by|till|until|from)\s)\b(\d{2,3})\s?(?:-?ish|max|tops|at most|or less|or under)\b/.exec(t);
   // "kind of broke" is a tight budget, not a promise of $0: only explicit words mean free places (lane D1, VOICE-CHECK-D1 #8).
-  if (/\b(free only|only free|no money|\$0|zero dollars|can't spend anything|cant spend anything|can't spend|cant spend)(?!\w)/.test(t) || /(^|\s)\$0\b/.test(t)) entry.budget = 0;
+  // "can't spend more than $20" is a $20 limit, not free places (D1-CODE-REVIEW M3).
+  if (/\b(free only|only free|no money|zero dollars|can'?t spend(?=\s*(?:anything|any money|$|[.!?,])))/.test(t) || /(^|\s)\$0\b/.test(t)) entry.budget = 0;
   else if (money) {
     const n = Number(money[1] ?? money[2] ?? money[3] ?? money[4]);
     const bands: Exclude<Budget, null>[] = [10, 15, 20, 25, 30]; // 25 matches the web chips (lane D1: "25 max" read as $20)
@@ -172,13 +174,16 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
 
   // Free times: "free 6-9", "6pm to 9pm", "after 6", "before 8", "anytime".
   const range = /(\d{1,2})(?::\d\d)?\s*(am|pm)?\s*(?:-|–|to|till|until)\s*(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
-  const after = /\bafter\s(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
-  const before = /\bbefore\s(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
+  const after = /\bafter\s(?:like\s|around\s|about\s)?(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
+  const before = /\bbefore\s(?:like\s|around\s|about\s)?(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
   let lo: number | null = null, hi: number | null = null;
-  if (range && !money?.[0]?.includes(range[0])) {
-    const endPm = range[4] ?? (range[2] === "pm" ? "pm" : undefined);
-    lo = hourOf(Number(range[1]), range[2] ?? endPm, plan);
-    hi = hourOf(Number(range[3]), endPm, plan, true);
+  // A range with a currency mark next to it is money ("$10-15", "10-20 bucks"), not hours (D1-CODE-REVIEW M1).
+  const pre = range ? t.slice(0, range.index) : "", post = range ? t.slice(range.index + range[0].length) : "";
+  if (range && !/\$\s?$/.test(pre) && !/^\s?(?:\$|dollars?|bucks?|usd)/.test(post)) {
+    lo = hourOf(Number(range[1]), range[2], plan);
+    hi = hourOf(Number(range[3]), range[4] ?? (range[2] === "pm" ? "pm" : undefined), plan, true);
+    if (!range[2] && range[4] === "pm" && lo < 12 && lo + 12 < hi) lo += 12; // "10-11pm"; "11-2pm" stays 11am
+    if (hi <= lo && !range[2] && lo >= 12 && lo - 12 < hi) lo -= 12; // "9-5", "9-12" are daytime
     if (hi <= lo && !range[4] && hi + 12 <= 24) hi += 12; // "11-1" ends at 1pm
   } else {
     if (after) lo = hourOf(Number(after[1]), after[2], plan);

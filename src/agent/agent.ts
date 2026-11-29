@@ -327,7 +327,8 @@ export class Agent {
   private async onPrivate(msg: Inbound, out: Action[]) {
     const who = msg.from;
     const reply = (t: string) => this.deliver(out, [text("private", who, t)]);
-    let p = this.plansOf(who)[0];
+    // A live plan wins over a newer locked one, so its answers aren't refused as "locked" (D1-CODE-REVIEW M5).
+    let p = this.plansOf(who).find((x) => this.active(x)) ?? this.plansOf(who)[0];
     let intent = intentOf(msg.text, { voting: false });
     // "after 7, can i bring my roommate": answer the question AND read the limit, never drop it (PSYCH-D1-NEW-LINES sidenote).
     let alsoSay: string | null = null;
@@ -341,7 +342,7 @@ export class Agent {
       }
     }
     // Texting again after stop is consent to a reply, including to a question (lane D1: "are you a bot?" got silence).
-    if (intent.kind !== "stop" && intent.kind !== "ack" && this.state.stopped[who]) delete this.state.stopped[who];
+    if (intent.kind !== "stop" && intent.kind !== "ack" && !/\bstop\b/i.test(msg.text) && this.state.stopped[who]) delete this.state.stopped[who];
     switch (intent.kind) {
       case "stop": return this.stop(who, "private", who, out);
       case "ack": return;
@@ -407,7 +408,7 @@ export class Agent {
     const parts = msg.text.split(/\s*(?:[,;]|\band\b)\s*/).map((x) => x.trim()).filter(Boolean);
     const rest = parts.filter((x) => !NOTHING.test(x));
     const nothing = rest.length === 0;
-    if (parts.some((x) => /^(nothing|none|no (restrictions?|allergies|dietary restrictions)|i eat)/i.test(x))) (p.asked[who] ??= []).push("food");
+    if (parts.some((x) => NOTHING.test(x) && /^(nothing|none|no (restr|aller|diet)|i eat)/i.test(x))) (p.asked[who] ??= []).push("food");
     // Right after the spending question, a bare number is the answer ("15", "15ish?") (held-out #75).
     const lastAsked = p.asked[who]?.at(-1);
     const readText = lastAsked === "spend" && /^\s*\$?\d{1,3}\s*(ish)?\s*\??\s*$/i.test(rest.join(" ")) ? "$" + rest.join(" ").replace(/[^\d]/g, "") : rest.join(", ");
@@ -714,7 +715,9 @@ export class Agent {
           continue;
         }
         if (p.status === "collecting" && p.postDueAt && p.postDueAt <= now) { p.postDueAt = null; await this.postOptions(p, out, false, true); }
-        if (p.status === "voting" && p.updateDueAt !== null && p.updateDueAt <= now) await this.update(p, out);
+        // When the vote closes this same tick, skip the update: the group would get a new list it can't vote on, and 4 bubbles (D1-CODE-REVIEW m8).
+        const closing = p.voteClosesAt !== null && p.voteClosesAt <= now;
+        if (p.status === "voting" && p.updateDueAt !== null && p.updateDueAt <= now && !closing) await this.update(p, out);
         if (p.status === "voting" && p.voteClosesAt !== null && p.voteClosesAt <= now) await this.finish(p, await this.leader(p), out);
       } catch (e) {
         this.log("error:" + (e instanceof Error ? e.message.slice(0, 60) : "unknown"));

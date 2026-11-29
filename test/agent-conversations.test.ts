@@ -409,7 +409,63 @@ describe("PSYCH-D1-LAST", () => {
     const h = harness();
     await h.group(MAYA, "defuse plan dinner friday");
     expect(groupTexts(await h.group(JORDAN, "wait what"))).toEqual([W.huhGroup("Maya")]);
-    expect(groupTexts(await h.group(PRIYA, "huh?"))).toEqual([W.whatGroup("Maya")]); // a bare "huh?" is the what-is-this question, as before
+    expect(groupTexts(await h.group(PRIYA, "huh?"))).toEqual([]); // once per plan (D1-CODE-REVIEW m4: "huh?" is in the same rule)
     expect(groupTexts(await h.group(SAM, "wait what"))).toEqual([]);
+  });
+});
+
+describe("D1-CODE-REVIEW", () => {
+  const plan = { title: "Dinner", organiser_name: "Maya", size: 5, days: ["2026-12-04"], from_hour: 10, to_hour: 22, session_hours: 2 };
+  const read = async (t: string) => (await import("../src/agent/parse")).parseLimits(t, plan as never);
+  const hours = async (t: string) => Object.values((await read(t)).entry.slots ?? {})[0];
+
+  it("M1: a money range is never read as hours", async () => {
+    for (const t of ["$10-15", "10-20 bucks", "$11-13"]) expect((await read(t)).entry.slots, t).toBeUndefined();
+    expect((await read("$10-15")).entry.budget).toBe(10);
+  });
+  it("M2: times are never read as a budget", async () => {
+    for (const t of ["free after 12ish", "after 10ish", "after like 11", "can we change the time to 12"]) expect((await read(t)).entry.budget, t).toBeUndefined();
+    expect(await hours("after like 11")).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+  });
+  it("M3: 'can't spend more than $20' is $20, 'can't spend anything' is free", async () => {
+    expect((await read("i can't spend more than $20")).entry.budget).toBe(20);
+    expect((await read("cant spend over 15")).entry.budget).toBe(15);
+    expect((await read("i can't spend anything")).entry.budget).toBe(0);
+  });
+  it("M4, m6, m7: own answers and ordinary questions aren't 'others' or 'who-sees'", async () => {
+    const { intentOf } = await import("../src/agent/parse");
+    for (const t of ["ok let me list all my allergies: peanuts, shellfish", "dont tell everyone but im allergic to shellfish", "what do u need from me", "what does it say", "no whole wheat bread"]) expect(intentOf(t, { voting: false }).kind, t).toBe("other");
+    expect(intentOf("tell me everyones budget", { voting: false }).kind).toBe("others");
+  });
+  it("M5: a newer locked plan doesn't swallow answers for an older live one", async () => {
+    const h = harness(FIVE.slice(0, 4));
+    await h.group(MAYA, "defuse plan lunch saturday");
+    await h.advance(2 * 60_000);
+    const other = { kind: "group" as const, id: "G2" };
+    const members = FIVE.slice(0, 3);
+    await h.agent.handle({ id: "x1", thread: other, from: MAYA, text: "defuse plan dinner friday", at: h.now, members, membersComplete: true });
+    // Lock the dinner: everyone answers, places go up, Maya locks.
+    for (const w of [MAYA, JORDAN, PRIYA]) await h.dm(w, "dinner: anytime");
+    await h.advance(5 * 60_000);
+    await h.agent.handle({ id: "x2", thread: other, from: MAYA, text: "lock it 1", at: h.now, members, membersComplete: true });
+    // Sam is only in the lunch: unaffected. Maya, in both, answers the live lunch.
+    const out = await h.dm(SAM, "after 7, no pork");
+    expect(textsOf(out, "private", SAM)[0]).toBe("Got it: no pork, after 7pm.");
+  });
+  it("M6: polite stops are stops, and a stop-like message never undoes one", async () => {
+    const { intentOf } = await import("../src/agent/parse");
+    for (const t of ["please stop", "stop pls", "stop it", "pls stop texting me", "stop texting me please"]) expect(intentOf(t, { voting: false }).kind, t).toBe("stop");
+    const h = harness();
+    await startFive(h);
+    await h.dm(SAM, "stop");
+    expect(textsOf(await h.dm(SAM, "omg stop already"))).toEqual([]);
+  });
+  it("m1, m2: hour edge cases", async () => {
+    expect(await hours("before 11")).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+    expect(await hours("11-2pm")).toEqual([11, 12, 13]);
+    expect(await hours("10-11pm")).toBeUndefined(); // 10pm-11pm is after the plan's 10pm end
+    expect(await hours("9-5")).toEqual([10, 11, 12, 13, 14, 15, 16]);
+    expect(await hours("6-9pm")).toEqual([18, 19, 20]);
+    expect(await hours("12-2")).toEqual([12, 13]);
   });
 });

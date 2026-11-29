@@ -296,9 +296,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Bo:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
 
 ### 75. Bo → Defuse privately: "idk like 15ish?"
-- (tapback ✅ in private)
-- **to Bo:** Got it: up to $15.
-- **to Bo:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
+- **to Bo:** Not sure what you mean. You can tell me things like "up to $15", "no dairy" or "free after 6".
 
 ### 76. Bo → Defuse privately: "shellfish allergy, pretty bad"
 - (tapback ✅ in private)
