@@ -21,7 +21,9 @@ header h1 b{color:var(--acc)}
 .stage{display:grid;gap:16px;grid-template-columns:1fr;align-items:start}
 @media (min-width:760px){.stage{grid-template-columns:minmax(0,340px) 1fr;gap:32px;align-items:center}}
 .phone{position:relative;width:min(100%,340px);margin:0 auto;aspect-ratio:390/844;max-height:68vh;border-radius:34px;border:8px solid #1d1a17;background:var(--card);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-@media (max-width:759px){.phone{max-height:46vh;width:auto;height:46vh}.side .track{order:-2}.side .controls{order:-1}.side .label{display:none}.controls button{padding:8px 11px}.controls button.primary{min-width:76px}.phone .card{padding:16px}.phone .card p{font-size:15px}.phone .end p.small{font-size:12px}header .label{font-size:13px}}
+@media (max-width:759px){.phone{width:100%;height:auto;max-height:none}.stage .side{order:-1}.side .say{min-height:0}.side .label{display:none}.controls button{padding:8px 11px}.controls button.primary{min-width:76px}.phone .card{padding:16px}.phone .card p{font-size:15px}.phone .end p.small{font-size:12px}header .label{font-size:13px}}
+.phone.bare{border-color:transparent;box-shadow:none;background:transparent}
+.phone.bare .card{background:transparent}
 .scene{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}
 .scene.on{opacity:1}
 .shot{position:relative;width:100%}
@@ -56,7 +58,8 @@ header h1 b{color:var(--acc)}
 .side{display:flex;flex-direction:column;gap:12px;min-width:0}
 .beat{font-size:13px;color:var(--mute);margin:0;text-transform:uppercase;letter-spacing:.06em}
 .say{font-size:clamp(20px,3.2vw,30px);line-height:1.25;margin:0;min-height:3.8em;font-weight:600;letter-spacing:-.01em}
-.say.quiet{color:var(--mute);font-style:italic;font-weight:500}
+.say.quiet{color:var(--acc)}
+.cue[hidden]{display:none}
 .cue{margin:0;color:var(--mute);font-size:15px;border-left:3px solid var(--line);padding-left:10px}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
@@ -118,13 +121,14 @@ footer p{margin:.3em 0}
   <section class="side" aria-label="Demo captions and controls">
     <p class="beat" id="beat">Beat 1 of 14</p>
     <p class="say" id="say" aria-live="polite"></p>
-    <p class="cue" id="cue"></p>
+    <p class="cue" id="cue" hidden></p>
     <div class="track" aria-hidden="true"><div class="fill" id="fill"></div><div class="ticks" id="ticks"></div></div>
     <div class="controls">
       <button class="primary" id="play" type="button">Pause</button>
       <button id="prev" type="button" aria-label="Previous beat">Back</button>
       <button id="next" type="button" aria-label="Next beat">Next</button>
       <button id="restart" type="button">Start over</button>
+      <button id="notes" type="button" aria-pressed="false" aria-controls="cue">Presenter notes</button>
       <span class="time" id="time">0:00 / 1:30</span>
     </div>
     <p class="label">Keys: space plays or pauses, arrows step through the beats.</p>
@@ -146,14 +150,14 @@ const BEATS = [
   ["blake", 9, "Each person answers privately, on their own phone: free times, how much to spend, foods they can't or won't eat, how far they'll walk.", "Blake's private view, with a nut allergy. The form says: “Defuse can only filter what you tell it. For a serious allergy, also tell the group or the place.”"],
   ["group", 6, "The group only sees places that fit everyone. No names. No budgets. No reasons.", "What the group sees: the places and a vote. “Walk times and hours are estimates.”"],
   ["before", 8, "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update.", "Later that day: “Skip ahead to the hour.”"],
-  ["after", 4, "", "Three seconds, no words. Café Milano is new on the list; Sliver Pizzeria is gone."],
+  ["after", 4, "", "Three seconds, no words. Café Milano is new on the list; Sliver Pizzeria is gone.", "Café Milano is in. Sliver Pizzeria is out."],
   ["note", 6, "A place changed. Nothing on the page says why, or whose answer did it.", "“The page doesn't say why a place came or went. In a group this small, people can sometimes still guess.”"],
   ["organiser", 7, "Places change only after two people's answers change, and only on the hour. In small groups, people can sometimes still guess.", "A private view, Alex as organiser: only the organiser sees how many have answered."],
   ["simtop", 12, "The same planner also runs as an agent in a group chat. Here it is in the simulator: it texts each person privately, and posts only places that fit everyone. Connecting it to iMessage needs a line.", "The simulator. Its banner: “it is not connected to iMessage.”"],
-  ["simgroup", 5, "", "No words. The group thread just says “Options updated.” Nothing says why."],
-  ["simprivate", 4, "", "Drew's private thread: “no dairy” stayed here."],
+  ["simgroup", 5, "", "No words. The group thread just says “Options updated.” Nothing says why.", "The group just sees “Options updated.”"],
+  ["simprivate", 4, "", "Drew's private thread: “no dairy” stayed here.", "Drew's “no dairy” stays private."],
   ["simtop", 3, "That's a simulator. It hasn't sent a real iMessage.", "The simulator banner again."],
-  ["end", 8, "The sample is fictional people, in your browser. The live site is up; no real group has used it yet. Scan a code to try it.", "Two QR codes: the site and the group-chat simulator."],
+  ["end", 8, "The sample's people are made up. The live site is up; no real group has used it yet. Scan a code to try it.", "Two QR codes: the site and the group-chat simulator."],
 ];
 const total = BEATS.reduce((s, b) => s + b[1], 0);
 const starts = []; BEATS.reduce((s, b, i) => (starts[i] = s, s + b[1]), 0);
@@ -183,10 +187,11 @@ function typeAndDelete() { // the reply nobody sends: starts after the others ha
 function show(i) {
   if (i === shown) return;
   shown = i;
-  const [id, , say, cue] = BEATS[i];
+  const [id, , say, cue, label] = BEATS[i];
   scenes.forEach((s) => s.classList.toggle("on", s.dataset.id === id));
+  $("phone").classList.toggle("bare", id === "end");
   $("beat").textContent = `Beat ${i + 1} of ${BEATS.length}`;
-  $("say").textContent = say ? `“${say}”` : "(no words)";
+  $("say").textContent = say || label || "";
   $("say").classList.toggle("quiet", !say);
   $("cue").textContent = cue;
   if (id === "chat") typeAndDelete(); else { clearInterval(typer); $("typed").textContent = ""; }
@@ -208,6 +213,7 @@ function seek(i) { i = Math.max(0, Math.min(BEATS.length - 1, i)); t = starts[i]
 $("play").onclick = () => { if (t >= total) seek(0); setPlaying(!playing); };
 $("prev").onclick = () => seek(beatAt(t) - 1);
 $("next").onclick = () => seek(beatAt(t) + 1);
+$("notes").onclick = () => { const on = $("cue").hidden; $("cue").hidden = !on; $("notes").setAttribute("aria-pressed", String(on)); };
 $("restart").onclick = () => { seek(0); setPlaying(true); };
 addEventListener("keydown", (e) => {
   if (e.target.closest && e.target.closest("button,a")) { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; }

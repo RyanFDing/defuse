@@ -8,7 +8,7 @@ const root = join(__dirname, "..");
 const dir = join(root, "launch", "walkthrough");
 const html = readFileSync(join(dir, "index.html"), "utf8");
 const src = html.match(/const BEATS = (\[[\s\S]*?\n\]);/)?.[1];
-const BEATS: [string, number, string, string][] = src ? new Function(`return ${src}`)() : [];
+const BEATS: [string, number, string, string, string?][] = src ? new Function(`return ${src}`)() : [];
 
 const appText = (() => {
   const files: string[] = [];
@@ -39,6 +39,6 @@ describe("demo walkthrough", () => {
   });
 
   it("keeps captions short enough to read in their slot (at most 3.3 words a second)", () => {
-    for (const [id, secs, say] of BEATS) if (say) expect(say.split(/\s+/).length / secs, id).toBeLessThanOrEqual(3.3);
+    for (const [id, secs, said, , label] of BEATS) { const say = said || label; if (say) expect(say.split(/\s+/).length / secs, id).toBeLessThanOrEqual(3.3); }
   });
 });
