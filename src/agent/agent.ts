@@ -180,7 +180,9 @@ export class Agent {
     }
 
     if (msg.reaction) {
-      if (p?.status === "voting" && p.optionRefs[msg.reaction.targetRef]) await this.vote(p, msg.from, p.optionRefs[msg.reaction.targetRef], msg, out, false);
+      // A 👎 or "?" on a place is not a vote for it, whatever the transport passes on (PSYCH-D1-CLOSING M1; the Mac transport also filters).
+      const negative = /👎|❓|❔|\?|😕|🙁|☹|🤔|dislike|question/iu.test(msg.reaction.emoji);
+      if (!negative && p?.status === "voting" && p.optionRefs[msg.reaction.targetRef]) await this.vote(p, msg.from, p.optionRefs[msg.reaction.targetRef], msg, out, false);
       return;
     }
     const intent = intentOf(msg.text, { voting: p?.status === "voting" });

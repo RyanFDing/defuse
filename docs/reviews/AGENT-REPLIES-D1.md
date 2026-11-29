@@ -207,7 +207,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - (no text reply)
 
 ### 54. Lee → group: "lock it"
-- **to Lee:** Nothing to lock yet: the places aren't up.
+- **to Lee:** Nothing to lock yet: the places aren't up. Say "go" in the group to post them.
 
 ### 55. Noor → Defuse privately: "thanks!"
 - (no text reply)
@@ -348,7 +348,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Emi:** I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.
 
 ### 87. Finn → Defuse privately: "how do i vote"
-- **to Finn:** Reply in the group with the number of the place you want, or react 👍 to it. Your newest vote counts.
+- **to Finn:** Once the places are up, reply in the group with the number of the one you want, or react 👍 to that place's message. Your newest vote counts.
 
 ### 88. Finn → group: "#2"
 - (no text reply)

@@ -541,3 +541,19 @@ describe("VOICE-CHECK-D1-116", () => {
     expect(avoid("no tree nuts")).toEqual(["tree nut"]);
   });
 });
+
+describe("PSYCH-D1-CLOSING", () => {
+  it("a 👎 or ? on a place is not a vote; a 👍 is", async () => {
+    const h = harness();
+    await startFive(h);
+    for (const [w, t] of [[MAYA, "anytime"], [JORDAN, "$20"], [PRIYA, "$20"], [SAM, "$20"], [THEO, "$20"]]) await h.dm(w, t);
+    await h.advance(5 * 60_000);
+    const ref = Object.keys(h.agent.state.plans[0].optionRefs)[0];
+    const react = (from: string, emoji: string) => h.agent.handle({ id: `r-${from}-${emoji}`, thread: { kind: "group", id: "G" }, from, text: "", at: Date.now(), members: FIVE, membersComplete: true, reaction: { targetRef: ref, emoji } });
+    for (const w of [MAYA, JORDAN, PRIYA, SAM]) await react(w, "👎");
+    await react(THEO, "?");
+    expect(h.agent.state.plans[0].status).toBe("voting"); // five negative reactions: nobody voted, nothing locked
+    for (const w of FIVE.map((p) => p.handle)) await react(w, "👍");
+    expect(h.agent.state.plans[0].status).toBe("final");
+  });
+});
