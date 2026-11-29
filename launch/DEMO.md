@@ -10,21 +10,24 @@ Before you record or present: open both pages once, tap "Reset the sample" on th
 
 ## A. 90-second video
 
-| Spoken line | What is on screen |
-|---|---|
-| "Somebody in your group chat can't afford the place everyone picked. Somebody else can't eat there. Neither wants to type it." | Slide 2 of the deck, or a plain group-chat mock with the cursor blinking. No Defuse yet. |
-| "(For a serious allergy, still tell the group or the restaurant: Defuse can only filter what you tell it.)" | Same slide; the small line under the headline. |
-| "Defuse. Plan the meetup. Keep the awkward part out of the group chat." | Title card: Defuse, with the verb line. |
-| "One link goes in the group chat. No account, no app." | https://www.rding.dev/defuse/#/sample opens. The banner reads "Sample run with a fictional group." Hold on it for a beat. |
-| "Each person opens it on their own phone and answers privately: free times, how much they want to spend, foods they can't or won't eat, how far they'll walk." | Tap "A private view", then "Blake". Show Blake's answers and the line "Nobody else in the group sees this". |
-| "The group only ever sees places that fit everyone. No names. No budgets. No reasons." | Tap "What the group sees". Scroll the places and the vote. Point at the line above the places: "Walk times and hours are estimates. Check before you go." |
-| "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update." | Still on "What the group sees". Under "Later, more answers come in privately", tap "Skip ahead to the hour". |
-| *(say nothing for three seconds)* | One place has been swapped for another. Hold on it. Let the green note show: "The page doesn't say why a place came or went." |
-| "A place changed. Nothing on the page says why, or whose answer did it. Places change only after two people's answers change, and only on the hour. In small groups, people can sometimes still guess." | Same screen, then tap "A private view", then "Alex as organiser", to show the organiser's side for a second. |
-| "The same planner also runs as an agent in a group chat. Here it is in the simulator: it texts each person once, privately, and posts only the places that fit everyone. Connecting it to iMessage needs a line." | Open https://www.rding.dev/defuse/#/sim. Tap "Play the sample conversation". Show the group thread and one private thread. |
-| *(no words)* | In the group thread, point at "Options updated." and the new list; nothing in the group says why. |
-| "It runs in the simulator; iMessage hookup needs a line." | Hold on the simulator banner: "Simulator. ... not connected to iMessage." |
-| "The sample's people are made up, and it runs in your browser. The live site is up and one independent reviewer has tested it, but no real group has used it yet. Try it: scan a code." | Deck slide 7: the two QR codes. |
+The same beats, timings and words as the self-playing walkthrough (`launch/walkthrough/index.html`; `test/launch-walkthrough.test.ts` keeps them in step).
+
+| Time | Spoken line | What is on screen |
+|---|---|---|
+| 0:00 | "Somebody in your group chat can't afford the place everyone picked. Somebody else can't eat there. Neither wants to type it." | Deck slide 2, or a plain group-chat mock. A group chat. Someone starts to reply, then deletes it. |
+| 0:09 | "Defuse. Plan the meetup. Keep the awkward part out of the group chat." | Title card. |
+| 0:13 | "One link goes in the group chat. No account, no app." | Open https://www.rding.dev/defuse/#/sample. The sample page opens. Its banner: “Sample run with a fictional group.” |
+| 0:18 | "Each person answers privately, on their own phone: free times, spending, foods they can't or won't eat, walking. For a serious allergy, also tell the group or the place." | Tap "A private view", then "Blake". Blake's private view: “Nobody else in the group sees this.” Blake said up to $10, and peanuts and tree nuts. |
+| 0:27 | "The group only sees places that fit everyone. No names. No budgets. No reasons." | Tap "What the group sees". Scroll the places and the vote. What the group sees: the places and a vote. “Walk times and hours are estimates.” |
+| 0:33 | "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update." | Under "Later, more answers come in privately", tap "Skip ahead to the hour". Later that day: “Skip ahead to the hour.” |
+| 0:41 | *(no words; caption: Café Milano is in. Sliver Pizzeria is out.)* | Three seconds, no words. Café Milano is new on the list; Sliver Pizzeria is gone. |
+| 0:45 | "A place changed. Nothing on the page says why, or whose answer did it." | Scroll up to the green note. “The page doesn't say why a place came or went. In a group this small, people can sometimes still guess.” |
+| 0:51 | "Places change only after two people's answers change, and only on the hour. In small groups, people can sometimes still guess." | Tap "A private view", then "Alex as organiser". A private view, Alex as organiser: only the organiser sees how many have answered. |
+| 0:58 | "The same planner also runs as an agent in a group chat. Here it is in the simulator: it texts each person privately, and posts only places that fit everyone. Connecting it to iMessage needs a line." | Open https://www.rding.dev/defuse/#/sim and tap "Play the sample conversation". The simulator. Its banner: “it is not connected to iMessage.” |
+| 1:10 | *(no words; caption: The group just sees “Options updated.”)* | Tap "Group chat". No words. The group thread just says “Options updated.” Nothing says why. |
+| 1:15 | *(no words; caption: Drew's “no dairy” stays private.)* | Tap "Drew ↔ Defuse". Drew's private thread: “no dairy” stayed here. |
+| 1:19 | "That's a simulator. It hasn't sent a real iMessage." | The simulator banner again. |
+| 1:22 | "The sample's people are made up. The live site is up; no real group has used it yet. Scan a code to try it." | Deck slide 7. Two QR codes: the site and the group-chat simulator. |
 
 ## B. 3-minute stage demo
 

@@ -42,3 +42,10 @@ describe("demo walkthrough", () => {
     for (const [id, secs, said, , label] of BEATS) { const say = said || label; if (say) expect(say.split(/\s+/).length / secs, id).toBeLessThanOrEqual(3.3); }
   });
 });
+
+describe("demo script part A", () => {
+  it("says the same lines as the walkthrough", () => {
+    const demo = readFileSync(join(root, "launch", "DEMO.md"), "utf8");
+    for (const [, , say] of BEATS) if (say) expect(demo.includes(`"${say}"`), say).toBe(true);
+  });
+});
