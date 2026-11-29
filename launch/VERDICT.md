@@ -4,6 +4,8 @@ The version that serves both keeps members on the link and puts Grok Bot on the 
 
 *Update 05:20 PST: the pick rule in section 3 has since changed: places are now taken in a per-plan order seeded from the organiser key's hash, not the three cheapest (`src/core/venues.ts` `chooseOptions`), so the shown list is no longer a lookup table for members. The rest stands.*
 
+*Update 17:30 PST (lane D6 fact-check): what has changed since this was written. (1) "Plan the next one" with opt-in answers remembered on the phone is built, so section 3's "That isn't built (F7)" is out of date for remembering answers; recurring plans are still not built. (2) An independent reviewer ran the flow end to end on the live backend; it found a HIGH timing leak (update frames sent to the group page on every save), since fixed, plus rate limits and smaller fixes (`docs/DECISIONS.md`, "Live review"). Still no real group. (3) The test count is now in the 160s and the red team is larger; see `docs/AUDIT.md` for the current numbers. The verdict stands: a better product, a weaker entry for a sponsor's prize.*
+
 *Private, not linked from the site. Written 2026-11-28 ~05:00 PST from `finish`; `npx vitest run`: 82 tests, all green.*
 
 ## 1. Would it have won?
