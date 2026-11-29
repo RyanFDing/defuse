@@ -21,7 +21,7 @@ header h1 b{color:var(--acc)}
 .stage{display:grid;gap:16px;grid-template-columns:1fr;align-items:start}
 @media (min-width:760px){.stage{grid-template-columns:minmax(0,340px) 1fr;gap:32px;align-items:center}}
 .phone{position:relative;width:min(100%,340px);margin:0 auto;aspect-ratio:390/844;max-height:68vh;border-radius:34px;border:8px solid #1d1a17;background:var(--card);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-@media (max-width:759px){.phone{width:100%;height:auto;max-height:none}.stage .side{order:-1}.side .say{min-height:0}.side .label{display:none}.controls button{padding:8px 11px}.controls button.primary{min-width:76px}.phone .card{padding:16px}.phone .card p{font-size:15px}.phone .end p.small{font-size:12px}header .label{font-size:13px}}
+@media (max-width:759px){.phone{width:100%;height:auto;max-height:none}.stage .side{order:-1}.phone .chat .body{flex:0 0 auto;justify-content:flex-start;padding-top:20px}.phone .chat .compose{border-bottom:1px solid var(--line)}.phone .card{justify-content:flex-start;padding-top:48px}.side .say{min-height:0}.side .label{display:none}.controls button{padding:8px 11px}.controls button.primary{min-width:76px}.phone .card{padding:16px}.phone .card p{font-size:15px}.phone .end p.small{font-size:12px}header .label{font-size:13px}}
 .phone.bare{border-color:transparent;box-shadow:none;background:transparent}
 .phone.bare .card{background:transparent}
 .scene{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}
