@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useId, useRef, useState } from "preact/hooks";
 import { MAX_CUSTOM_VENUES } from "../../src/core/engine";
 import { makeIcs } from "../../src/core/ics";
 import { newKey } from "../../src/core/keys";
@@ -508,6 +508,7 @@ const KIND: Record<string, string> = { cafe: "Café", restaurant: "Restaurant", 
 function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: boolean; memberKey?: string; organiserKey?: string; onKey: (k: string) => void }) {
   const { view } = p;
   const org = view.organiser_name;
+  const placesH = useId(); // unique, since the desktop sample shows two plan pages side by side
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [confirmLock, setConfirmLock] = useState<string | null>(null);
@@ -570,9 +571,9 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
         {o?.hours_label && <p class="small">{o.hours_label}</p>}
         {o && <p class="small">{f.by_majority ? "Most votes in the group." : `Locked by ${org}.`}</p>}
         {ics && !planIsOver(view.days, Date.now()) && (
-          <div class="row">
+          <div class="row cal">
             <button class="btn primary" onClick={() => download("defuse-plan.ics", ics, "text/calendar")}>Add to calendar</button>
-            <a class="btn quiet" href={gcal!} target="_blank" rel="noopener noreferrer">Google Calendar</a>
+            <a class="btn" href={gcal!} target="_blank" rel="noopener noreferrer">Google Calendar</a>
           </div>
         )}
         <a class="btn outline next" href={`#/new?title=${encodeURIComponent(view.title)}&size=${view.size}${p.organiserKey ? `&name=${encodeURIComponent(org)}` : ""}`}>Plan the next one</a>
@@ -582,16 +583,16 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
 
   if (view.status === "collecting") {
     return (
-      <section class="card muted" aria-labelledby="places-h">
-        <h2 id="places-h">Places</h2>
+      <section class="card muted" aria-labelledby={placesH}>
+        <h2 id={placesH}>Places</h2>
         <p>Places show up here when {org} is ready.</p>
       </section>
     );
   }
 
   return (
-    <section class="card" aria-labelledby="places-h">
-      <h2 id="places-h">Places that work for everyone</h2>
+    <section class="card" aria-labelledby={placesH}>
+      <h2 id={placesH}>Places that work for everyone</h2>
       {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>The places changed. Please vote on the new list.</Notice>}
       {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · the group doesn't see this count</p>}
       <p class="when">{view.window_label ?? "Pick a time in the chat."}</p>

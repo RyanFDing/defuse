@@ -186,7 +186,7 @@ function Phone(p: { title: string; sub: string; bubbles: Bubble[]; me: string; a
   return (
     <section class={`phone${p.active ? " active" : ""}`} aria-label={p.title}>
       <header><strong>{p.title}</strong><span>{p.sub}</span></header>
-      <div class="msgs" aria-live="polite">
+      <div class="msgs" aria-live="polite" tabIndex={0}>
         {p.bubbles.length === 0 && <p class="small empty">No messages yet.</p>}
         {p.bubbles.map((b) => {
           const mine = b.from === p.me && b.from !== "defuse";
