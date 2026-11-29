@@ -4,6 +4,7 @@ Note: where the brief says "nobody can tell why", these scripts say "nothing on 
 
 Sample: https://www.rding.dev/defuse/#/sample
 Simulator: https://www.rding.dev/defuse/#/sim
+Self-playing version of part A (silent, captions are the spoken lines): https://www.rding.dev/defuse/launch/walkthrough/ . Its source is `launch/walkthrough/`; after the sample or simulator changes, re-shoot its frames with `node launch/walkthrough/shoot.mjs` (build and serve the site first), and `test/launch-walkthrough.test.ts` checks that every string it quotes is still in the app.
 
 Before you record or present: open both pages once, tap "Reset the sample" on the sample page, and keep the phone at 390x844 if you can. Everything on screen is a sample run or the simulator. The people (Alex, Blake, Casey, Drew) are fictional, and prices, hours and walk times are estimates. The sample page is in-browser, so never say it connects real phones. The backend is deployed and one independent reviewer has run the flow end to end on it (`docs/DECISIONS.md`, "Live review"), but no real group has used it yet, so never say it has users or was tested with real friends.
 
