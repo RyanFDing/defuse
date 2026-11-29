@@ -597,7 +597,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
 
   return (
     // The read-only group view only exists in the sample, beside a private view of the same list: name the two regions apart.
-    <section class="card" aria-labelledby={p.canVote ? placesH : undefined} aria-label={p.canVote ? undefined : "Places that work for everyone, as the group sees them"}>
+    <section class="card" aria-labelledby={p.canVote ? placesH : undefined} aria-label={p.canVote ? undefined : "The group's list of places"}>
       <h2 id={placesH}>Places that work for everyone</h2>
       {view.change_notice && seenRound !== null && seenRound < view.round && <Notice>The places changed. Please vote on the new list.</Notice>}
       {ov && !view.empty && <p class="small"><strong>{ov.voted} of {view.size} voted</strong> · the group doesn't see this count</p>}
