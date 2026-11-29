@@ -3,7 +3,7 @@
 Written 2026-11-28 for Ryan, as a reusable checklist for the other unfinished projects. Each lesson points at where it happened in this repo.
 
 ## 1. The rules have to be code, not prompts
-The hackathon version asked five bots, in prose, not to leak. A red team showed a word-list leak check catches about two thirds of leaks it hasn't seen (`docs/AUDIT.md`). The product fix wasn't a better checker; it was making sure no free text reaches the group at all: the group page is built only from place names and fixed labels, and the checker became a second line (`src/core/engine.ts`).
+The hackathon version asked five bots, in prose, not to leak. A red team showed a word-list leak check catches about two thirds of leaks it hasn't seen (`docs/AUDIT.md`). The product fix wasn't a better checker; it was making sure no free text reaches the group at all: the group page is built only from place names and fixed labels, and the checker became a second line (`src/core/service.ts`).
 **Reuse:** find the one property your demo promises, and make it structurally impossible to break, then test the structure.
 
 ## 2. "Nobody can tell" is rarely true in small groups
@@ -15,7 +15,7 @@ Each feature a reviewer attacked was a small helpful thing: an answer cap (made 
 **Reuse:** run an adversarial review after every "nice-to-have" lands, not just at the end.
 
 ## 4. Words are the product's privacy model
-The first screen's one sentence ("Nobody in the group sees what you type, not even Sam") did more for trust than any mechanism, and the riskiest bugs were words: "Only me" when an operator can read, "safe" near allergies, "nobody can tell", "live" for a sample (`docs/reviews/PSYCH-*.md`, `docs/reviews/CONSISTENCY.md`). A list of allowed claims, word for word (`docs/SPEC-WEB.md` section 8), made reviews fast.
+The first screen's one sentence ("Your answers stay private from the group, including Sam") did more for trust than any mechanism, and the riskiest bugs were words: "Only me" when an operator can read, "safe" near allergies, "nobody can tell", "live" for a sample (`docs/reviews/PSYCH-*.md`, `docs/reviews/CONSISTENCY.md`). A list of allowed claims, word for word (`docs/SPEC-WEB.md` section 8), made reviews fast.
 **Reuse:** keep an allowed-claims list; grep for "secure", "safe", "anonymous", "only", "live" before publishing.
 
 ## 5. The moment that wins a demo can be the moment that hurts a user
@@ -31,7 +31,7 @@ No model in the core means $0 per plan (GitHub Pages + a free backend tier). A m
 **Reuse:** put models where their mistakes are private and recoverable, not where they're public.
 
 ## 8. Ship the honest version of "done"
-What's real tonight: the web flow, a deployed backend, an agent in a simulator. The multi-phone flow is tested on a mock backend and in sample mode, not yet end to end on the live site. What's not: a real user, a verified live flow, a real iMessage. Saying so (README status block, deck slide 7) made every other claim more believable.
+What's real tonight: the web flow, a deployed backend, an agent in a simulator. The flow is tested on a mock backend, in sample mode, and (late on the last day) in one independent reviewer's end-to-end run on the live backend, which found a real leak the mocks could not (section 11). What's not: a real user, a real group, a real iMessage. Saying so (README status block, deck slide 7) made every other claim more believable.
 **Reuse:** a status line at the top of the README, in plain words, before the screenshots.
 
 ## 9. Reviewers will disagree; decide the tie-break before they do
