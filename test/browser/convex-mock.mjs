@@ -12,6 +12,9 @@
 //                                        Transition to that ts on every open connection, re-running all subscribed queries
 //                                        (only changed results are sent, like the real server); the client resolves the
 //                                        mutation only once it has seen a Transition at or past the mutation's ts
+//   scheduler                         -> showOptions' runAt(updateAt, publishScheduled) is kept as a job on the mock's clock
+//                                        (real time + an offset the test moves with advanceClock); when due it runs, ts moves
+//                                        on, and every connection gets a Transition, like any committed mutation
 //   server Ping                       -> sent every 15 s so the client's 60 s server-inactivity reconnect never fires
 // Not implemented (the site doesn't use them): Authenticate/AuthError, Action/ActionResponse, TransitionChunk, journals,
 // paginated queries, FatalError. Any unknown client message is recorded in `problems`.
@@ -74,10 +77,13 @@ export async function startMockConvex({ log = () => {} } = {}) {
   const core = await loadCore();
   const { svc, memoryStore, emptyTables, UserError, hashKey } = core;
   const tables = emptyTables();
-  const store = memoryStore(tables, () => {}, () => Date.now()); // real clock, so next week's days validate
+  // The deployment's clock: the real clock (so next week's days validate) plus an offset the test can move forward.
+  const clock = { offset: 0 };
+  const now = () => Date.now() + clock.offset;
+  const store = memoryStore(tables, () => {}, now);
   const problems = [];
-  const stats = { connections: 0, mutations: 0, queries: 0, transitions: 0, failedMutations: 0, httpRequests: [] };
-  const timers = new Set();
+  const stats = { connections: 0, mutations: 0, queries: 0, transitions: 0, failedMutations: 0, httpRequests: [], scheduled: [], scheduledRuns: [] };
+  const jobs = new Set(); // scheduled publishScheduled runs: { at, planId, timer }
   const conns = new Set();
   let ts = 1n; // the deployment's commit timestamp; each successful mutation moves it on by one
   let chain = Promise.resolve(); // every message is handled in order, one at a time, like serialized transactions
@@ -100,17 +106,27 @@ export async function startMockConvex({ log = () => {} } = {}) {
     }
   }
 
-  // ctx.scheduler.runAt(updateAt, plans:publishScheduled) in convex/plans.ts.
+  // ctx.scheduler.runAt(updateAt, plans:publishScheduled) in convex/plans.ts. A job runs when the deployment's clock
+  // reaches `at`: on a real-time timer, or at once when advanceClock() moves the clock past it.
   async function schedulePublish(organiserKey, at) {
     const planId = (await store.planByOrganiser(await hashKey(organiserKey)))._id;
-    const t = setTimeout(() => serial(async () => {
-      timers.delete(t);
-      await svc.publishScheduled(store, { planId });
-      ts += 1n;
+    const job = { at, planId, timer: null };
+    jobs.add(job);
+    stats.scheduled.push({ at, planId });
+    job.timer = setTimeout(() => serial(runDue), Math.max(0, at - now()));
+    job.timer.unref();
+  }
+  async function runDue() {
+    for (const job of [...jobs]) {
+      if (job.at > now()) continue;
+      jobs.delete(job);
+      clearTimeout(job.timer);
+      const published = await svc.publishScheduled(store, { planId: job.planId });
+      stats.scheduledRuns.push({ at: job.at, ranAt: now(), published });
+      log(`scheduled plans:publishScheduled -> ${published}`);
+      ts += 1n; // a scheduled mutation commits like any other, and every subscriber gets the new results
       for (const c of conns) await c.refresh();
-    }), Math.max(0, at - Date.now()));
-    t.unref();
-    timers.add(t);
+    }
   }
 
   const fnName = (udfPath) => {
@@ -210,7 +226,12 @@ export async function startMockConvex({ log = () => {} } = {}) {
   }
 
   return {
-    tables, problems, stats,
+    tables, problems, stats, now,
+    /** Moves the deployment's clock forward by `ms`, then runs every scheduled job now due (and refreshes subscribers). */
+    advanceClock(ms) {
+      clock.offset += ms;
+      return serial(runDue);
+    },
     /** Routes this context's Convex WebSocket to the mock, and records (and refuses) any HTTP request to Convex. */
     async attach(context) {
       await context.routeWebSocket(/convex\.cloud/, (ws) => connection(ws));
@@ -220,7 +241,7 @@ export async function startMockConvex({ log = () => {} } = {}) {
       });
     },
     async stop() {
-      for (const t of timers) clearTimeout(t);
+      for (const j of jobs) clearTimeout(j.timer);
       await chain;
     },
   };

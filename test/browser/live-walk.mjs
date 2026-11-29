@@ -9,9 +9,14 @@
 //   4. walks: organiser creates a plan for 4 -> copies the group link and the organiser link (and checks the organiser
 //      link opens on another phone) -> three people, each in a fresh browser context, answer with different limits ->
 //      organiser shows the places (through the few-answers confirm) -> the members' open pages update live -> a
-//      stranger's view of the group page shows no private value -> members vote -> organiser locks -> every open page,
-//      and a fresh load of the group link, shows the final card;
+//      stranger's view of the group page shows no private value -> members vote -> two members change their answers
+//      (one to "Free") and a fourth person answers late -> organiser taps "Update places" and sees it set for the hour ->
+//      the mock's clock is moved past that hour, its scheduler runs plans:publishScheduled -> open pages get the new list
+//      live, votes are reset, no private value shows, a returning visitor sees the change notice -> members vote again ->
+//      organiser locks -> every open page, and a fresh load of the group link, shows the final card;
+//      (the browsers keep their real clock, so during the last part the backend runs up to ~70 minutes ahead of them)
 //   5. fails (exit 1) on any console error, page error, mock problem, unexpected HTTP call or horizontal scroll.
+//      A known product bug is pinned with pinnedBug(): printed as "KNOWN PRODUCT BUG", failing only once it's fixed.
 // sample mode is walked by scripts/e2e.mjs; this covers only live mode.
 //
 // Run: node test/browser/live-walk.mjs            (add --keep to keep the temp build, -v to log every mutation)
@@ -60,7 +65,10 @@ async function newPage(name) {
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(base).origin });
   await mock.attach(ctx);
   contexts.push(ctx);
-  const page = await ctx.newPage();
+  return watch(await ctx.newPage(), name);
+}
+/** Collects console errors and page errors from a page. */
+function watch(page, name) {
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     const i = expected.findIndex((re) => re.test(m.text()));
@@ -70,6 +78,14 @@ async function newPage(name) {
   page.on("pageerror", (e) => errors.push(`[${name}] pageerror: ${e}`));
   return page;
 }
+// A product bug the walk pins (like vitest's it.fails): it prints, and the run fails only if the bug stops reproducing,
+// so whoever fixes it is told to turn the check into a plain assertion.
+const knownBugs = [];
+const pinnedBug = (stillBroken, msg) => {
+  if (!stillBroken) throw new Error("FAILED: known bug no longer reproduces, make this a plain assertion: " + msg);
+  knownBugs.push(msg);
+  console.log("KNOWN PRODUCT BUG -", msg);
+};
 /** Walks the private answers, one question per screen (same as scripts/e2e.mjs): picks[i] = chip names or a RegExp for hour chips. */
 async function fillAnswers(page, picks = {}) {
   await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
@@ -78,6 +94,15 @@ async function fillAnswers(page, picks = {}) {
       if (name instanceof RegExp) for (const chip of await page.getByRole("button", { name }).all()) await chip.click();
       else await page.getByRole("button", { name, exact: true }).click();
     }
+    if (i < 3) await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+  }
+  await page.getByRole("button", { name: "Save my answers" }).click();
+}
+/** Opens a saved answer with Edit and walks it again: picks[i] = chips to tap on step i (taps toggle what's already set). */
+async function editAnswers(page, picks = {}) {
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  for (let i = 0; i < 4; i++) {
+    for (const name of picks[i] ?? []) await page.getByRole("button", { name, exact: true }).click();
     if (i < 3) await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
   }
   await page.getByRole("button", { name: "Save my answers" }).click();
@@ -166,7 +191,7 @@ try {
   await confirm.getByRole("button", { name: /^Show (anyway|the places)$/ }).click();
   await org.getByRole("heading", { name: "Places that work for everyone" }).waitFor();
   await noHScroll(org, "organiser voting");
-  const places = await org.locator(".oname").allTextContents();
+  let places = await org.locator(".oname").allTextContents();
   ok(places.length >= 2, `places shown: ${places.join(", ")}`);
 
   // Members' open pages update over the subscription, without a reload.
@@ -180,7 +205,7 @@ try {
   await noHScroll(stranger, "group page");
   const body = await stranger.locator("main").innerText();
   if (verbose) console.log(body);
-  const privateRe = /\$10|10 or less|vegetarian|peanut|budget|skipp?ed/i;
+  const privateRe = /\$10|10 or less|vegetarian|peanut|dairy|budget|skipp?ed/i;
   const hit = body.replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "").match(privateRe);
   ok(!hit, `group page shows no private value${hit ? ` (found "${hit[0]}")` : ""}`);
 
@@ -192,6 +217,98 @@ try {
   }
   ok(mock.tables.votes.length === 3, "members voted");
 
+  // Late answers and the update on the hour. Two people who were in the shown places change their answers (one to a
+  // stricter money limit), and a fourth person answers for the first time.
+  await editAnswers(members[0].page, { 1: ["Free"] });
+  await editAnswers(members[1].page, { 2: ["Dairy"] });
+  const fourth = { name: "fourth", picks: { 3: ["10 min"] } };
+  fourth.page = await newPage(fourth.name);
+  await fourth.page.goto(base + "#/g/" + groupKey);
+  await fourth.page.getByText("These places are already up.").waitFor();
+  ok(true, "a late member is told the places are already up");
+  await fillAnswers(fourth.page, fourth.picks);
+  await fourth.page.getByText("may still show places that don't fit your answers").waitFor();
+  await noHScroll(fourth.page, "fourth: saved late");
+  for (const m of [...members.slice(0, 2), fourth]) ok(await m.page.getByText("may still show places that don't fit your answers").isVisible(), `${m.name}: late change is saved with the may-still-show notice`);
+  ok(mock.tables.entries.find((e) => e.entry.budget === 0) && mock.tables.entries.find((e) => e.entry.avoid.includes("dairy")) && mock.tables.entries.length === 4, "the backend holds the new Free limit, the added Dairy and a fourth answer");
+  ok(JSON.stringify(await stranger.locator(".oname").allTextContents()) === JSON.stringify(places), "late answers don't change the group's list by themselves");
+
+  await org.getByRole("button", { name: "Refresh" }).click();
+  await org.getByText("4 of 4 answered").waitFor();
+  await org.getByText("There are new answers since you showed the places.").waitFor();
+  ok(true, "organiser sees there are new answers");
+  await org.getByRole("button", { name: "Update places" }).click();
+  const note = org.getByText(/^Update set for \d{1,2}:\d\d (AM|PM)\. The list changes then\.$/);
+  await note.waitFor();
+  ok(mock.stats.scheduled.length === 1, "the update is scheduled once, on the backend's scheduler");
+  const updateAt = mock.stats.scheduled[0].at;
+  const hourLabel = await org.evaluate((ms) => { const d = new Date(ms); return d.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }); }, updateAt);
+  ok(updateAt % 3600000 === 0 && updateAt - mock.now() >= 10 * 60000 && (await note.textContent()).includes(hourLabel), `organiser sees the update set for the hour: "${await note.textContent()}"`);
+  await noHScroll(org, "organiser update scheduled");
+  await org.getByRole("button", { name: "Update places" }).count().then((n) => ok(n === 0, "no second update button while one is waiting"));
+  ok(JSON.stringify(await stranger.locator(".oname").allTextContents()) === JSON.stringify(places) && mock.tables.votes.length === 3, "nothing changes for the group before the hour");
+
+  // Someone who saw the first list and closed the tab, to come back after the update.
+  const returner = await newPage("returner");
+  await returner.goto(base + "#/g/" + groupKey);
+  await returner.getByRole("heading", { name: "Places that work for everyone" }).waitFor();
+  ok(await returner.evaluate((g) => localStorage.getItem("defuse.seen." + g), groupKey) === "1", "returner's phone remembers seeing round 1");
+  const returnerCtx = returner.context();
+  await returner.close();
+
+  // The backend's clock passes the hour: the scheduled publish runs and every subscriber gets the new list.
+  // The browsers keep their own clock, now behind the backend's by up to about 70 minutes.
+  await mock.advanceClock(updateAt - mock.now() + 1000);
+  ok(mock.stats.scheduledRuns.length === 1 && mock.stats.scheduledRuns[0].published === true, "the scheduled publish ran after the hour and published");
+  const before = places;
+  const watchers = [...members, fourth, { name: "stranger", page: stranger }];
+  for (const m of watchers) {
+    await m.page.waitForFunction((old) => JSON.stringify([...document.querySelectorAll(".oname")].map((e) => e.textContent)) !== old, JSON.stringify(before));
+  }
+  places = await stranger.locator(".oname").allTextContents();
+  ok(places.length >= 1, `open group pages updated live to the new list: ${places.join(", ")} (was ${before.join(", ")})`);
+  for (const m of watchers) {
+    ok(JSON.stringify(await m.page.locator(".oname").allTextContents()) === JSON.stringify(places), `${m.name}: shows the new list`);
+    await noHScroll(m.page, `${m.name}: after the update`);
+  }
+  // The change notice. Someone coming back to the plan after the update is told the places changed:
+  const back = watch(await returnerCtx.newPage(), "returner");
+  await back.goto(base + "#/g/" + groupKey);
+  await back.getByRole("heading", { name: "Places that work for everyone" }).waitFor();
+  const notice = back.locator(".notice", { hasText: "The places changed" });
+  await notice.waitFor();
+  const noticeText = (await notice.innerText()).trim();
+  ok(noticeText === "The places changed. Please vote on the new list.", `returning visitor: change notice shows and names nobody ("${noticeText}")`);
+  ok(JSON.stringify(await back.locator(".oname").allTextContents()) === JSON.stringify(places), "returning visitor sees the new list");
+  await noHScroll(back, "returner: change notice");
+  // KNOWN PRODUCT BUG (docs/lanes/D4.md finding 0): a page open through the update shows no notice. Results in
+  // web/src/Plan.tsx reads the seen round once at mount (useState initialiser) and only ever writes it to storage, so a
+  // page first opened with no stored round keeps seenRound = null: the vote vanishes and the list changes silently.
+  // Fix suggested: setSeenRound((s) => s ?? view.round) when the first list arrives. Once fixed, this pin fails: replace it
+  // with a wait for the notice on all five pages (the fourth opened while the first list was up, so it saw it too).
+  await stranger.waitForTimeout(1500);
+  const openWithNotice = [];
+  for (const m of [...members, fourth, { name: "stranger", page: stranger }]) if (await m.page.locator(".notice", { hasText: "The places changed" }).count()) openWithNotice.push(m.name);
+  pinnedBug(openWithNotice.length === 0, `pages open through the update (${[...members.map((m) => m.name), "fourth", "stranger"].join(", ")}) get the new list and lose their votes, but no "The places changed" notice (web/src/Plan.tsx Results, seenRound)`);
+  const after = (await stranger.locator("main").innerText()).replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "");
+  if (verbose) console.log(after);
+  const hit2 = after.match(privateRe);
+  ok(!hit2, `group page after the update shows no private value${hit2 ? ` (found "${hit2[0]}")` : ""}`);
+  ok(!/Sam updated|updated the places|because|changed (his|her|their)/i.test(after), "the update names nobody and gives no reason");
+  ok(mock.tables.votes.length === 0, "votes were reset by the update (backend)");
+  for (const m of members) ok(!(await m.page.getByRole("button", { name: /^Your vote/ }).count()), `${m.name}: no vote carried over to the new list`);
+  await org.getByText("0 of 4 voted").waitFor();
+  ok(true, "organiser sees 0 of 4 voted on the new list");
+  ok(!(await org.getByText(/^Update set for/).count()), "the waiting-update note is gone after it published");
+
+  // Votes again on the new list: two for the first place, one for the last.
+  for (const [i, m] of members.entries()) {
+    const pick = places[i === 2 ? places.length - 1 : 0];
+    await m.page.getByRole("button", { name: `Vote for ${pick}` }).click();
+    await m.page.getByRole("button", { name: `Your vote: ${pick}` }).waitFor();
+  }
+  ok(mock.tables.votes.length === 3, "members voted on the new list");
+
   // Organiser locks the first place; 3 of 4 voted, so it asks first.
   await org.getByRole("button", { name: `Lock ${places[0]} as the plan` }).click();
   await org.getByText("3 of 4 have voted so far").waitFor();
@@ -200,7 +317,7 @@ try {
   await org.getByText("The plan", { exact: true }).waitFor();
   ok(await org.locator("#final-h").textContent() === places[0], `organiser page shows the final card: ${places[0]}`);
   await noHScroll(org, "organiser final");
-  for (const m of [...members, { name: "stranger", page: stranger }]) {
+  for (const m of [...members, fourth, { name: "stranger", page: stranger }]) {
     await m.page.getByText("The plan", { exact: true }).waitFor();
     ok(await m.page.locator("#final-h").textContent() === places[0], `${m.name}: open page shows the final card live`);
     await noHScroll(m.page, `${m.name}: final`);
@@ -231,4 +348,5 @@ if (mock.problems.length) errors.push("mock backend problems:\n" + mock.problems
 if (expected.length) errors.push("expected console errors that never came: " + expected.join(", "));
 if (failure) { console.error(String(failure.stack ?? failure)); if (errors.length) console.error("Also:\n" + errors.join("\n")); process.exit(1); }
 if (errors.length) { console.error("Errors:\n" + errors.join("\n")); process.exit(1); }
+if (knownBugs.length) console.log(`${knownBugs.length} known product bug(s) pinned above (KNOWN PRODUCT BUG lines); they don't fail the run.`);
 console.log("PASS: live-mode walk, no console errors");
