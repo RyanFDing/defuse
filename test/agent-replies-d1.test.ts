@@ -179,6 +179,28 @@ it("dumps the D1 reply set", async () => {
   await ee.d("lu", "👍");
   await ee.d("mo", "STOP");
 
+  // Group F (held out, written at 18:19): five people, group-thread behaviour and odd phrasing.
+  lines.push("## Group F: five people on iMessage (Uma organises), held out", "");
+  const F: Person[] = [{ handle: "um", name: "Uma" }, { handle: "vi", name: "Vic" }, { handle: "wu", name: "Wren" }, { handle: "xa", name: "Xan" }, { handle: "yo", name: "Yuki" }];
+  const ff = run(F, "F", true, Date.parse("2026-12-14T19:00:00Z"), lines, c); // Mon 11 AM
+  await ff.g("um", "defuse plan dinner wednesday");
+  await ff.g("vi", "who added this bot lol");
+  await ff.g("wu", "@defuse are you going to read all our messages");
+  await ff.tick(2 * 60_000, "two minutes later");
+  await ff.d("vi", "7ish, nothing over 20, i'm pescatarian");
+  await ff.d("wu", "after class so like 5:30");
+  await ff.d("wu", "no seafood, budget is tight this month");
+  await ff.d("xa", "I'm allergic to sesame and soy");
+  await ff.d("xa", "is my allergy going to be posted");
+  await ff.d("yo", "k");
+  await ff.d("yo", "6-9, 15, nothing");
+  await ff.d("um", "anything after 6 works, $25");
+  await ff.g("vi", "@defuse whats taking so long");
+  await ff.g("um", "go");
+  await ff.g("xa", "lol why is everything so cheap");
+  await ff.g("wu", "3");
+  await ff.d("vi", "nvm i can do 30");
+
   writeFileSync(join(__dirname, "../docs/reviews/AGENT-REPLIES-D1.md"), lines.join("\n") + "\n");
   expect(c.n).toBeGreaterThanOrEqual(60);
 });

@@ -206,7 +206,9 @@ export class Agent {
       case "others": return addressed || (p && /\b(bot|defuse|you|it)\b/i.test(msg.text)) ? reply(W.noShare) : undefined;
       case "skip": return p ? reply(W.skip) : undefined;
       case "somewhere-else": return p?.status === "voting" ? reply(W.somewhereElse(this.nameOf(p, p.organiser))) : undefined;
-      case "who-else": return p && addressed ? reply(W.whoElse) : undefined; // "@defuse who's coming" (PSYCH-D1-NEW-LINES sidenote)
+      case "who-else": return p && addressed ? reply(W.whoElse) : undefined;
+      case "read-chat": return addressed || p ? reply(W.readChat) : undefined;
+      case "waiting": return p && addressed && p.status === "collecting" ? reply(W.waiting(this.nameOf(p, p.organiser))) : undefined; // "@defuse who's coming" (PSYCH-D1-NEW-LINES sidenote)
       case "when": {
         if (p) return;
         const done = this.state.plans.filter((x) => x.group === g && x.status === "final" && x.finalLine && !this.daysOver(x, this.deps.now())).at(-1);
@@ -362,6 +364,8 @@ export class Agent {
       case "sorry": if (p && this.active(p)) return reply(W.noWorries); break; // PSYCH-D1 m5: not after a lock
       case "check": if (p) return reply(p.answered[who] ? W.saved : W.privateUnclear); break;
       case "who-else": if (p) return reply(W.whoElse); break;
+      case "read-chat": return reply(W.readChat);
+      case "waiting": if (p?.status === "collecting") return reply(W.waiting(this.nameOf(p, p.organiser))); break;
       case "same-as-before": if (p) return reply(W.noMemory); break;
       case "change-vote": if (p) return reply(p.status === "voting" ? W.changeVote : W.privateUnclear); break;
       case "bring": if (p) return reply(W.bring(this.nameOf(p, p.organiser))); break;

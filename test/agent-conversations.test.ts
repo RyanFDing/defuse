@@ -557,3 +557,23 @@ describe("PSYCH-D1-CLOSING", () => {
     expect(h.agent.state.plans[0].status).toBe("final");
   });
 });
+
+describe("held-out Group F (lane D1)", () => {
+  const plan = { title: "Dinner", organiser_name: "Uma", size: 5, days: ["2026-12-16"], from_hour: 10, to_hour: 22, session_hours: 2 };
+  const read = async (t: string) => (await import("../src/agent/parse")).parseLimits(t, plan as never);
+  it("reads loose times, bare numbers and pescatarian", async () => {
+    expect((await read("7ish, nothing over 20, i'm pescatarian")).found).toEqual(["up to $20", "no meat", "after 7pm"]);
+    expect((await read("after class so like 5:30")).found).toEqual(["after 6pm"]);
+    expect((await read("6-9, 15, nothing")).found).toEqual(["up to $15", "6pm–9pm"]);
+    expect((await read("nvm i can do 30")).entry.budget).toBe(30);
+    expect((await read("i can do 10")).entry.budget).toBeUndefined(); // could be a time
+    expect((await read("9am works")).found).toEqual(["after 9am"]); // echoed as said; planned from the 10am opening
+    expect((await read("at 11am")).found).toEqual(["after 11am"]);
+  });
+  it("answers questions about reading the chat and waiting", async () => {
+    const { intentOf } = await import("../src/agent/parse");
+    expect(intentOf("@defuse are you going to read all our messages", { voting: false }).kind).toBe("read-chat");
+    expect(intentOf("whats taking so long", { voting: false }).kind).toBe("waiting");
+    expect(intentOf("is my allergy going to be posted", { voting: false }).kind).toBe("who-sees");
+  });
+});

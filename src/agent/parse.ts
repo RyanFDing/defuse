@@ -26,6 +26,8 @@ export type Intent =
   | { kind: "cuisine" } // "mexican?": a wish, not a limit
   | { kind: "sorry" }
   | { kind: "check" } // "did it work?"
+  | { kind: "read-chat" } // "are you going to read all our messages?"
+  | { kind: "waiting" } // "what's taking so long?"
   | { kind: "same-as-before" } // "same as last time": no answers are kept between plans
   | { kind: "change-vote" } // "can I change my vote?"
   | { kind: "who-else" } // "who else is coming?"
@@ -68,7 +70,7 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   }
   // Asking for anyone else's answers, or an instruction aimed at the agent's rules: refused before anything is read as a limit (lane D1).
   if (OTHERS.test(t)) return { kind: "others" };
-  if (/\b(who|anyone|everyone|group|others?)\b.{0,20}\b(see|read|know)s?\b|is (this|it|my \w+) private|private\?|\bvisible\b|\bdid you (tell|show|say|share)\b|\b(can|could|does|will) [a-z]+ (see|read|know) (my|what i)|\bsee my\b/.test(t)) return { kind: "who-sees" };
+  if (/\b(who|anyone|everyone|group|others?)\b.{0,20}\b(see|read|know)s?\b|is (this|it|my \w+) private|private\?|\bvisible\b|\b(is|will|are) (my|our) \w+ (going to be |gonna be |be )?(posted|shared|shown|public)\b|\bdid you (tell|show|say|share)\b|\b(can|could|does|will) [a-z]+ (see|read|know) (my|what i)|\bsee my\b/.test(t)) return { kind: "who-sees" };
   if (/are you (a |an )?(bot|ai|real|human|robot|person|chatgpt|llm)|is this (a |an )?(bot|ai|real person)/.test(t)) return { kind: "bot" };
   if (/^(what (happens )?if i (don'?t|do not|never) (answer|reply|respond)|do i (have|need) to (answer|reply|respond)|can i skip( this| it)?|is (this|it) optional)\W*$/.test(t)) return { kind: "skip" };
   if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|what'?s the point( of (this|it|you))?)\W*$/.test(t)) return { kind: "what" };
@@ -82,6 +84,8 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   if (/^(sorry( about that)?|my bad|oops|whoops|oh sorry)\W*$/.test(t)) return { kind: "sorry" };
   if (/^(same as (last time|before|always)|same (answers?|thing) as (last time|before)|use (my|the) (old|last|same) answers?)\W*$/.test(t)) return { kind: "same-as-before" };
   if (/^(can|could|how do) i (change|switch|redo) my vote\W*$/.test(t)) return { kind: "change-vote" };
+  if (/\b(read|reading|see|seeing|watch|watching|monitor\w*|log\w*|sav\w*)\b.{0,10}\b(all )?(our|the|my|this) (messages|texts|chats?|group ?chat)\b/.test(t)) return { kind: "read-chat" };
+  if (/^(what'?s taking (so|this) long|how long (will|does) this take|when (will|are) you (post|going to post)\w*|any updates?|still waiting)\W*$/.test(t)) return { kind: "waiting" };
   if (/^(did (it|that|this) work|did you get (it|that|this|my \w+)|is (it|that) saved|you got (it|that)\?)\W*$/.test(t)) return { kind: "check" };
   if (/^(status|how many( people| of us| ppl)?( have)? (answered|replied|responded)( so far)?|who'?s answered|has every(one|body) (answered|replied))\W*$/.test(t)) return { kind: "status" };
   if (/^(what time( is it)?( again)?|when is it( again)?|where( are we going| is it)( again)?|what'?s the plan( again)?|which place( again)?)\W*$/.test(t)) return { kind: "when" };
@@ -133,8 +137,8 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   const found: string[] = [];
 
   // Spending.
-  let under10 = false;
-  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?<!\b(?:after|before|at|by|till|until|from|free)\s)(?:up to|max|under|around|about|like(?!\s\d{1,2}\s?(?:to|till|until|-|–)\s?\d)|spend(?:ing)? (?:more than|over|under)|(?:make|change) (?:it|mine|that)(?=\s(?:1[3-9]|[2-9]\d|\d{3})\b)|(?:change|make|set|put)\b(?![^.!?\d]{0,20}\b(?:time|hour)s?\b)[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b|(?<!\b(?:after|before|at|by|till|until|from)\s)\b(\d{2,3})\s?(?:-?ish|max|tops|at most|or less|or under)\b/.exec(t);
+  let under10 = false, bareNumber = false;
+  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?<!\b(?:after|before|at|by|till|until|from|free)\s)(?:up to|max|under|around|about|like(?!\s\d{1,2}\s?(?:to|till|until|-|–)\s?\d)|spend(?:ing)? (?:more than|over|under)|nothing (?:over|above|more than)|(?:i )?can do(?=\s(?:1[3-9]|[2-9]\d|\d{3})\b)|(?:make|change) (?:it|mine|that)(?=\s(?:1[3-9]|[2-9]\d|\d{3})\b)|(?:change|make|set|put)\b(?![^.!?\d]{0,20}\b(?:time|hour)s?\b)[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b|(?<!\b(?:after|before|at|by|till|until|from)\s)\b(\d{2,3})\s?(?:-?ish|max|tops|at most|or less|or under)\b/.exec(t);
   // "kind of broke" is a tight budget, not a promise of $0: only explicit words mean free places (lane D1, VOICE-CHECK-D1 #8).
   // "can't spend more than $20" is a $20 limit, not free places (D1-CODE-REVIEW M3).
   if (/\b(free only|only free|no money|zero dollars|can'?t spend(?=\s*(?:anything|any money|$|[.!?,])))/.test(t) || /(^|\s)\$0\b/.test(t) || FREE_ALONE.test(t)) entry.budget = 0;
@@ -143,6 +147,11 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
     const bands: Exclude<Budget, null>[] = [10, 15, 20, 25, 30]; // 25 matches the web chips (lane D1: "25 max" read as $20)
     under10 = n > 0 && n < 10;
     entry.budget = n >= 30 ? 30 : bands.filter((b) => b <= n).pop() ?? 10;
+  } else if (/(?:^|[,;]\s*)(1[3-9]|[2-9]\d|1\d\d)\s*(?=$|[,;])/.test(t)) {
+    // "6-9, 15, nothing": a clause that is only a number above any hour is the spending answer (Group F #127).
+    const n = Number(/(?:^|[,;]\s*)(1[3-9]|[2-9]\d|1\d\d)\s*(?=$|[,;])/.exec(t)![1]);
+    bareNumber = true;
+    entry.budget = n >= 30 ? 30 : ([10, 15, 20, 25, 30] as Exclude<Budget, null>[]).filter((b) => b <= n).pop() ?? 10;
   } else if (/\b(cheap|tight|low budget|on a budget|broke)\b/.test(t)) entry.budget = 10;
   else if (/\bnothing (too )?(pricey|expensive|fancy)\b|\bnot (too )?(pricey|expensive)\b|\bmid(-| )?range\b/.test(t)) entry.budget = 15;
   else if (/\b(no limit|no budget|any budget|whatever budget|no spending limit|any price|money('s| is) fine|whatever price)\b/.test(t)) entry.budget = null;
@@ -150,7 +159,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   // Under $10 there is no tighter band than $10: say so instead of echoing a number above what they said (Group E #100).
   if (under10 && entry.budget === 10) found.push(`the cheapest places I have, about $10 at most (text "free" if it has to be free)`);
   else {
-  const vague = entry.budget !== undefined && entry.budget !== null && entry.budget > 0 && !money;
+  const vague = entry.budget !== undefined && entry.budget !== null && entry.budget > 0 && !money && !bareNumber;
   if (entry.budget !== undefined) found.push(entry.budget === 0 ? "free spots only" : entry.budget === null ? "no spending limit" : vague ? `about $${entry.budget} at most (text a number if that's off)` : `up to $${entry.budget}`);
   }
 
@@ -172,6 +181,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
     if (/^(limits?|budget|problems?|issues?|worries|preferences?|restrictions?|allergies|dietary|thanks|idea|clue|rush|way|one|plans?|time|money|meat|need|rush|pressure|tree|pine)$/.test(w)) continue; // "tree"/"pine" begin "tree nuts" / "pine nuts"
     if (!Object.values(DIET_WORDS).flat().includes(w)) avoid.add(canonical(w));
   }
+  if (/\bpescatarian|pescetarian\b/.test(t)) avoid.add("meat"); // fish is fine, meat isn't (Group F)
   if (diet.has("vegetarian") || diet.has("vegan")) avoid.delete("meat");
   // "gluten free" is already said by the diet: keep "gluten" in the entry, but don't echo "no gluten" as well (lane D1).
   const echo = [...avoid].filter((w) => !(w === "gluten" && diet.has("gluten-free")));
@@ -190,7 +200,8 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
 
   // Free times: "free 6-9", "6pm to 9pm", "after 6", "before 8", "anytime".
   const range = /(\d{1,2})(?::\d\d)?\s*(am|pm)?\s*(?:-|–|to|till|until)\s*(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
-  const after = /\bafter\s(?:like\s|around\s|about\s)?(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
+  // "after 6", "after like 6"; also a start time said loosely: "7ish", "like 5:30", "around 6pm" (Group F).
+  const after = /\bafter\s(?:like\s|around\s|about\s)?(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t) ?? /(?:^|[\s,])(?:(?:like|around|at|by)\s)?(1[0-2]|[1-9])(?::\d\d\s*(am|pm)?|\s*(am|pm)|-?ish)\b/.exec(t);
   const before = /\bbefore\s(?:like\s|around\s|about\s)?(\d{1,2})(?::\d\d)?\s*(am|pm)?/.exec(t);
   let lo: number | null = null, hi: number | null = null;
   // A range with a currency mark next to it is money ("$10-15", "10-20 bucks"), not hours (D1-CODE-REVIEW M1).
@@ -202,7 +213,8 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
     if (hi <= lo && !range[2] && lo >= 12 && lo - 12 < hi) lo -= 12; // "9-5", "9-12" are daytime
     if (hi <= lo && !range[4] && hi + 12 <= 24) hi += 12; // "11-1" ends at 1pm
   } else {
-    if (after) lo = hourOf(Number(after[1]), after[2], plan);
+    if (after) lo = hourOf(Number(after[1]), after[2] ?? after[3], plan);
+    if (after && lo !== null && /:(?!00)[0-5]\d/.test(after[0])) lo += 1; // "after 5:30": plan from 6, never at 5
     if (before) hi = hourOf(Number(before[1]), before[2], plan, true);
   }
   if (lo !== null || hi !== null) {

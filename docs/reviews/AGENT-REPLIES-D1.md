@@ -469,3 +469,79 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 ### 116. Mo → Defuse privately: "STOP"
 - **to Mo:** Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.
 
+## Group F: five people on iMessage (Uma organises), held out
+
+### 117. Uma → group: "defuse plan dinner wednesday"
+- **group:** Hi, I'm Defuse, a bot. Uma asked me to help plan the dinner. In a minute I'll text each of you separately to ask what to plan around.
+- **group:** What you tell me stays out of this chat; it only sees places that work for everyone. Skip it if you like and I'll plan with what I have. Say stop and I'll leave you out.
+
+### 118. Vic → group: "who added this bot lol"
+- (no text reply)
+
+### 119. Wren → group: "@defuse are you going to read all our messages"
+- **group:** I see this chat so I can catch votes and commands, and I only answer what's meant for me. The service that carries my texts can see this chat too.
+
+### 120. (clock) → two minutes later: ""
+- **to Uma:** Hi Uma, it's Defuse. You added me to plan the dinner, so I'm asking you privately too.
+- **to Uma:** Quick one: what time works for you Wednesday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Vic:** Hi Vic, it's Defuse, the bot Uma added to your group chat to plan the dinner. That's how I have your number.
+- **to Vic:** Quick one: what time works for you Wednesday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Wren:** Hi Wren, it's Defuse, the bot Uma added to your group chat to plan the dinner. That's how I have your number.
+- **to Wren:** Quick one: what time works for you Wednesday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Xan:** Hi Xan, it's Defuse, the bot Uma added to your group chat to plan the dinner. That's how I have your number.
+- **to Xan:** Quick one: what time works for you Wednesday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Yuki:** Hi Yuki, it's Defuse, the bot Uma added to your group chat to plan the dinner. That's how I have your number.
+- **to Yuki:** Quick one: what time works for you Wednesday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+
+### 121. Vic → Defuse privately: "7ish, nothing over 20, i'm pescatarian"
+- (tapback ✅ in private)
+- **to Vic:** Got it: up to $20, no meat, after 7pm.
+
+### 122. Wren → Defuse privately: "after class so like 5:30"
+- (tapback ✅ in private)
+- **to Wren:** Got it: after 6pm.
+- **to Wren:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 123. Wren → Defuse privately: "no seafood, budget is tight this month"
+- (tapback ✅ in private)
+- **to Wren:** Got it: about $10 at most (text a number if that's off), no fish.
+
+### 124. Xan → Defuse privately: "I'm allergic to sesame and soy"
+- (tapback ✅ in private)
+- **to Xan:** Got it: no soy or sesame.
+- **to Xan:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 125. Xan → Defuse privately: "is my allergy going to be posted"
+- **to Xan:** Not the group, and not the person who started the plan: they see places that fit everyone, never anyone's answers. Whoever runs Defuse can read what you send me, and so can the services that carry my texts and help me read them.
+
+### 126. Yuki → Defuse privately: "k"
+- (no text reply)
+
+### 127. Yuki → Defuse privately: "6-9, 15, nothing"
+- (tapback ✅ in private)
+- **to Yuki:** Got it: up to $15, 6pm–9pm.
+
+### 128. Uma → Defuse privately: "anything after 6 works, $25"
+- (tapback ✅ in private)
+- **to Uma:** Got it: up to $25, after 6pm.
+- **to Uma:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
+
+### 129. Vic → group: "@defuse whats taking so long"
+- **group:** I post the places once enough people have answered, or when Uma says "go".
+
+### 130. Uma → group: "go"
+- **group:** Wed, Dec 16 · 7:00 PM–9:00 PM. 1) Sweetheart Café, $
+- **group:** 2) Sliver Pizzeria, $
+- **group:** 3) Northside Cafe, $ ⏎ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍 to the place you want. Closes Tue at 12:00 PM.
+
+### 131. Xan → group: "lol why is everything so cheap"
+- **to Xan:** Hey Xan, I saw your note in the group. I haven't planned around it. Tell me here what you'd like me to use; the group won't see it.
+
+### 132. Wren → group: "3"
+- (no text reply)
+
+### 133. Vic → Defuse privately: "nvm i can do 30"
+- (tapback ✅ in private)
+- **to Vic:** Got it: up to $30.
+- **to Vic:** The places already posted don't include this yet. The list updates on the hour once two or more people have changed answers, unless the plan locks first. The group won't see this.
+
