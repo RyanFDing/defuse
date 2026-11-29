@@ -43,7 +43,7 @@ export const DIETS = ["vegetarian", "vegan", "halal", "kosher", "gluten-free"] a
 export type Diet = (typeof DIETS)[number];
 
 export const DIET_WORDS: Record<Diet, string[]> = {
-  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "plants only", "nothing with a face", "burger", "burgers", "🍔", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
+  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "plants only", "nothing with a face", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
   vegan: ["vegan", "plant-based", "plant based", "🌱"],
   halal: ["halal"],
   kosher: ["kosher"],
