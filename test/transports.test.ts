@@ -263,8 +263,9 @@ describe("relay transport: confirmed SDK fields", () => {
     const fake = (async () => { const r = replies[i++]; if (!r) throw new TypeError("fetch failed"); return { ok: r.ok, status: r.status, json: async () => r.body }; }) as unknown as typeof fetch;
     const fails: SendFailure[] = [];
     const a = (t: string): Action => ({ type: "text", thread: { kind: "private", id: "+15105550002" }, text: t });
-    expect(await sendAll([a("secret $12 one"), a("two"), a("three"), a("four")], { apiKeyId: "i", apiSecret: "s", fromNumber: LINE }, fake, (f) => fails.push(f))).toBe(3);
+    expect(await sendAll([a("secret $12 one"), a("two"), a("three"), a("four")], { apiKeyId: "i", apiSecret: "s", fromNumber: LINE }, fake, (f) => fails.push(f), { delays: [0, 0] })).toBe(3);
     expect(fails.map((f) => [f.http, f.key])).toEqual([[200, "10001"], [400, "LINE_HOURLY_LIMIT_REACHED"], [0, "network"]]);
+    expect(i).toBe(6); // the network failure was tried three times; the relay's own "no" answers were not retried
     expect(JSON.stringify(fails)).not.toMatch(/\$12|5550002/);
   });
 });
@@ -366,5 +367,22 @@ describe("one person is one member (lane D2 second review)", () => {
     const out = checkSetup(d, { groups: ["iMessage;-;+15105550009"], names: {} }).lines.join("\n");
     expect(out).not.toContain("5105550009");
     expect(out).toContain("…0009");
+  });
+});
+
+describe("relay retries", () => {
+  it("retries a 5xx or a dropped connection with the same Idempotency-Key, and stops once it goes through", async () => {
+    const seen: string[] = [];
+    const replies: (number | "drop")[] = [503, "drop", 200];
+    const fake = (async (_u: string, init: RequestInit) => {
+      seen.push((init.headers as Record<string, string>)["Idempotency-Key"]);
+      const r = replies.shift();
+      if (r === "drop") throw new TypeError("fetch failed");
+      return { ok: r === 200, status: r, json: async () => ({ status: r === 200 ? "QUEUED" : "ERROR" }) };
+    }) as unknown as typeof fetch;
+    const t: Action = { type: "text", thread: { kind: "group", id: "sendblue-group:g" }, text: "Plan: X" };
+    expect(await sendAll([t, t], { apiKeyId: "i", apiSecret: "s", fromNumber: "+15100000000" }, fake, () => {}, { delays: [0, 0] })).toBe(1);
+    expect(seen.slice(0, 3).every((k) => k === seen[0])).toBe(true);
+    expect(seen[3]).not.toBe(seen[0]); // a new send gets a new key
   });
 });

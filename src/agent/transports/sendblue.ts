@@ -109,30 +109,48 @@ export interface SendFailure { kind: Action["type"]; thread: "group" | "private"
 const TIMEOUT_MS = 15_000;
 
 /**
- * Sends actions in order. Returns how many failed; a failed send is reported to `onFail`, never retried (a retry after a
- * timeout could text someone twice). SDK: a send over the line's new-contact cap is HTTP 400 with status ERROR and
- * error_key LINE_HOURLY_LIMIT_REACHED / LINE_DAILY_LIMIT_REACHED; a 200 whose status is ERROR or DECLINED is also a failure.
+ * Sends actions in order. Returns how many failed; each failure is reported to `onFail`.
+ * SDK: a send over the line's new-contact cap is HTTP 400 with status ERROR and error_key LINE_HOURLY_LIMIT_REACHED /
+ * LINE_DAILY_LIMIT_REACHED; a 200 whose status is ERROR or DECLINED is also a failure. Neither is retried.
+ * A network error, a timeout, a 5xx or a 429 (request rate) is retried up to twice with the same `Idempotency-Key`
+ * header (SDK: accepted on send-message and send-group-message), so a retry after a send that did go through
+ * doesn't text anyone twice. UNCONFIRMED: how long the relay remembers a key, and whether send-reaction honours it
+ * (a repeated tapback is harmless either way).
  */
-export async function sendAll(actions: Action[], cfg: SendblueConfig, fetchFn: typeof fetch = fetch, onFail: (f: SendFailure) => void = () => {}): Promise<number> {
+export async function sendAll(actions: Action[], cfg: SendblueConfig, fetchFn: typeof fetch = fetch, onFail: (f: SendFailure) => void = () => {}, opts: { delays?: number[] } = {}): Promise<number> {
+  const delays = opts.delays ?? [1000, 4000];
   let failed = 0;
   for (const a of actions) {
     const r = requestFor(a, cfg);
-    const fail = (http: number, key: string) => { failed++; onFail({ kind: a.type, thread: a.thread.kind, http, key: key.slice(0, 60) }); };
-    try {
-      const ctl = typeof AbortController === "function" ? new AbortController() : null;
-      const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
-      let res: Response;
-      try { res = await fetchFn(r.url, { method: r.method, headers: r.headers, body: r.body, ...(ctl ? { signal: ctl.signal } : {}) }); }
-      finally { if (timer) clearTimeout(timer); }
-      let j: Record<string, unknown> = {};
-      try { j = typeof res.json === "function" ? ((await res.json()) as Record<string, unknown>) ?? {} : {}; } catch { /* not JSON */ }
-      const status = str(j.status).toUpperCase();
-      if (!res.ok || status === "ERROR" || status === "DECLINED") fail(res.status ?? 0, str(j.error_key) || str(j.error_code) || status || "http");
-    } catch (e) {
-      fail(0, (e as Error)?.name === "AbortError" ? "timeout" : "network");
+    const headers = { ...r.headers, "Idempotency-Key": newIdempotencyKey() };
+    let last: { http: number; key: string } = { http: 0, key: "network" };
+    let done = false;
+    for (let attempt = 0; attempt <= delays.length && !done; attempt++) {
+      if (attempt) await new Promise((res) => setTimeout(res, delays[attempt - 1]));
+      try {
+        const ctl = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
+        let res: Response;
+        try { res = await fetchFn(r.url, { method: r.method, headers, body: r.body, ...(ctl ? { signal: ctl.signal } : {}) }); }
+        finally { if (timer) clearTimeout(timer); }
+        let j: Record<string, unknown> = {};
+        try { j = typeof res.json === "function" ? ((await res.json()) as Record<string, unknown>) ?? {} : {}; } catch { /* not JSON */ }
+        const status = str(j.status).toUpperCase();
+        if (res.ok && status !== "ERROR" && status !== "DECLINED") { done = true; break; }
+        last = { http: res.status ?? 0, key: str(j.error_key) || str(j.error_code) || status || "http" };
+        if (!(res.status >= 500 || res.status === 429)) break; // the relay said no: retrying won't change that
+      } catch (e) {
+        last = { http: 0, key: (e as Error)?.name === "AbortError" ? "timeout" : "network" };
+      }
     }
+    if (!done) { failed++; onFail({ kind: a.type, thread: a.thread.kind, http: last.http, key: last.key.slice(0, 60) }); }
   }
   return failed;
+}
+
+function newIdempotencyKey(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  return c?.randomUUID ? c.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 }
 
 /** Records the option bubbles about to be sent, so a quoted tapback on one can be matched back (see parseWebhook). */
