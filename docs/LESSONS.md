@@ -34,6 +34,14 @@ No model in the core means $0 per plan (GitHub Pages + a free backend tier). A m
 What's real tonight: the web flow, a deployed backend, an agent in a simulator. The multi-phone flow is tested on a mock backend and in sample mode, not yet end to end on the live site. What's not: a real user, a verified live flow, a real iMessage. Saying so (README status block, deck slide 7) made every other claim more believable.
 **Reuse:** a status line at the top of the README, in plain words, before the screenshots.
 
+## 9. Reviewers will disagree; decide the tie-break before they do
+Today the psychologist asked to hide price tiers when every place was "$" (an all-cheap list points at someone); the security review then showed that hiding them made the absence itself a signal, and the place names gave prices away anyway (`docs/reviews/PSYCH-PROBAR-1.md` #3, `SECURITY-REVIEW-3.md` m1). The same happened with a "votes were reset" notice. The rule that settled both: when a privacy fact and a feeling conflict, the fact wins, and the wording is reworked until it carries no signal.
+**Reuse:** write the tie-break order (safety, privacy facts, honesty, then feel) into the brief, and log every conflict and its outcome in the decisions file.
+
+## 10. A convenience that guesses is a leak in waiting
+The group-chat agent put a private answer into "the newest plan" when someone was in two. It was a guess, and the wrong guess could put an allergy into a group of two (`docs/reviews/SECURITY-REVIEW-5.md` M1). Asking cost one extra message.
+**Reuse:** wherever the product routes private data, make it ask instead of guess, and test the two-of-everything case (two plans, two groups, two people with one name).
+
 ## Process notes for the next project
 - Psychologist research before the spec, an audit of the spec, a review of every screen's words; an adversarial security review by a fresh agent; a tired-judge critic on the deck; a docs-vs-code consistency pass. Each found something the others didn't.
 - Held-out test sets written by an agent that can't see the code give the only honest accuracy number; the tuned number is not a forecast.
