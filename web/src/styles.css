@@ -94,7 +94,7 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
 .row .btn.big { flex: 1 1 100%; }
 .row:has(> .btn.quiet + .btn.quiet) { column-gap: 24px; } /* "Back  Cancel" read as two buttons, not one phrase */
-.option .row .btn.quiet { margin-left: auto; } /* the organiser's lock sits at the row's end */
+.option > .row > .btn.quiet { margin-left: auto; } /* the organiser's lock sits at the row's end */
 .nowrap { white-space: nowrap; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
