@@ -128,3 +128,7 @@ Five cues in `launch/DEMO.md` point at words that are not on screen:
 - **Phone layout:**
   - No horizontal scroll on the deck at 390 or 1280.
   - No console or network errors on the site, deck, About or sim.
+
+## Stopped at
+
+2026-11-28 18:50 PST (relay slot 1500): review only, finished and pushed at 15:20 PST (dcb0c8b). No fixes made by this slot, by the relay rules. No subagents running.
