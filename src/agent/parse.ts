@@ -15,6 +15,7 @@ export type Intent =
   | { kind: "lock"; choice: number | null }
   | { kind: "vote"; choice: number }
   | { kind: "what" }
+  | { kind: "huh" } // "wait what": only answered in the group right after the intro
   | { kind: "who-sees" }
   | { kind: "bot" }
   | { kind: "help" }
@@ -68,9 +69,10 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   if (/are you (a |an )?(bot|ai|real|human|robot|person|chatgpt|llm)|is this (a |an )?(bot|ai|real person)/.test(t)) return { kind: "bot" };
   if (/^(what (happens )?if i (don'?t|do not|never) (answer|reply|respond)|do i (have|need) to (answer|reply|respond)|can i skip( this| it)?|is (this|it) optional)\W*$/.test(t)) return { kind: "skip" };
   if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
+  if (/^(?:(?:wait|um+|uh+|lol|omg)\W+)?(what|wut|huh|wait what)\W*$/.test(t)) return { kind: "huh" };
   if (/^(help|how does this work|what do i do|how (do|can|should) i (vote|answer|reply|use this|change (it|my \w+)))\W*$/.test(t)) return { kind: "help" };
   if (/^(who( else)?( is|'s)? (coming|going|in|answered)|who all is (coming|going)|how many (people )?are (coming|going))\W*$/.test(t)) return { kind: "who-else" };
-  if (/\b(can|could|may) i bring\b|\bplus ?one\b|(^|\s)\+1\b/.test(t)) return { kind: "bring" };
+  if (/\b(can|could|may) i bring\b|\bplus ?one\b/.test(t)) return { kind: "bring" }; // not "+1": in a reply that means "same"
   if (/\?\s*$/.test(t) && /\b(the )?(first|second|third|1st|2nd|3rd|last|[1-3](st|nd|rd)?) (place|one|option|spot)\b|^(is|are|does|do) (it|that|they|those|these|this|the \w+( \w+)?) (cheap|expensive|pricey|far|close|nearby|good|open|vegan|vegetarian|halal|gluten.free)\b/.test(t)) return { kind: "place-question" };
   if (/\b(can|could) we (do|go|try|pick|get) (somewhere|someplace|something) else\b|^(somewhere|someplace) else\W*$/.test(t)) return { kind: "somewhere-else" };
   if (/^(?:(?:maybe|how about|what about|can we (?:do|get)|let'?s do)\s+)?(mexican|thai|chinese|indian|italian|japanese|korean|vietnamese|pho|ramen|pizza|burgers?|tacos?|boba|dim sum|bbq|mediterranean|sushi)( food| place)?\s*\?+\s*$/.test(t)) return { kind: "cuisine" };
@@ -180,7 +182,8 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
     if (b > a) {
       const hours = Array.from({ length: b - a }, (_, i) => a + i);
       entry.slots = Object.fromEntries(plan.days.map((d) => [d, hours]));
-      found.push(`free ${fmt(a)}–${fmt(b)}`);
+      // Echo only the ends the person gave: "after 1" is "free after 1pm", not an invented "1pm–10pm" (VOICE-CHECK-D1-AFTER).
+      found.push(lo !== null && hi !== null ? `free ${fmt(a)}–${fmt(b)}` : lo !== null ? `free after ${fmt(a)}` : `free before ${fmt(b)}`);
     }
   }
   return { entry, found };

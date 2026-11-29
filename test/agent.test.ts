@@ -74,7 +74,7 @@ describe("the full flow", () => {
     expect(texts(firsts, "private", ALEX)[0]).toMatch(/^Hi Alex, it's Defuse\. You added me/);
     expect(texts(firsts, "private", BLAKE)[1]).not.toMatch(/budget/i); // the easy question first
 
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Got it: up to \$10, no peanuts or tree nuts, free 6pm–10pm\./);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^Got it: up to \$10, no peanuts or tree nuts, free after 6pm\./);
     expect(texts(h.sent, "private", CASEY).some((t) => t.startsWith("Roughly how much would you like to spend each?"))).toBe(true); // one question at a time
     const options = texts(h.sent, "group").filter((t) => /\d\) /.test(t));
     expect(options.length).toBeGreaterThanOrEqual(2);
@@ -254,7 +254,7 @@ describe("questions and can't-dos", () => {
     const h = harness();
     await h.group(ALEX, "defuse plan dinner friday");
     await h.dm(BLAKE, "can you book us a table?");
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^No, I can't do that\. I can plan this meetup/);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^No, I can.t do that\. I plan around times, spending and food/);
     await h.group(ALEX, "defuse plan karaoke saturday");
     expect(texts(h.sent, "group").at(-1)).toMatch(/^The dinner is still going, so I can't start another yet/);
   });

@@ -77,6 +77,8 @@ export const newAgentState = (): AgentState => ({ plans: [], stopped: {}, lastIn
 export const FIRST_TEXTS_PER_HOUR = 40;
 export const PLANS_PER_GROUP_PER_DAY = 4;
 
+/** Questions that may arrive in the same message as a limit. */
+const QUESTION_KINDS = new Set(["bring", "who-else", "place-question", "somewhere-else", "cuisine"]);
 const WORD_NAMES = new Set(["will", "mark", "may", "june", "april", "bill", "pat", "rob", "sue", "grace", "hope", "joy", "faith", "art", "jack", "dawn", "rose", "summer", "max", "chase", "drew", "sky", "rich", "frank", "gene", "guy", "sandy", "penny", "ray", "reed", "skip", "sunny", "ivy", "jade", "holly", "lane"]);
 const UPDATE_DELAY_MS = 10 * 60 * 1000; // a private change reaches the group at the first full hour at least 10 minutes later (PRO-BAR B2)
 const POST_DELAY_MS = 4 * 60 * 1000;
@@ -188,11 +190,17 @@ export class Agent {
       case "ack": return;
       case "bot": return reply(W.bot);
       case "what": return p ? reply(W.whatGroup(this.nameOf(p, p.organiser))) : addressed ? reply(W.what) : undefined;
+      case "huh": {
+        // "wait what" / "huh?" in the first minutes after the intro is about the bot; later it is friends talking (VOICE-CHECK-D1-AFTER #2).
+        const fresh = p && p.status === "collecting" && this.deps.now() - (p.createdAt ?? 0) < 15 * 60_000;
+        return fresh ? reply(W.whatGroup(this.nameOf(p!, p!.organiser))) : undefined;
+      }
       case "who-sees": return reply(W.whoSeesGroup);
       // Friends ask each other "what did Sam say?" all the time: only answer when it is aimed at the agent (lane D1).
       case "others": return addressed || (p && /\b(bot|defuse|you|it)\b/i.test(msg.text)) ? reply(W.noShare) : undefined;
       case "skip": return p ? reply(W.skip) : undefined;
       case "somewhere-else": return p?.status === "voting" ? reply(W.somewhereElse(this.nameOf(p, p.organiser))) : undefined;
+      case "who-else": return p && addressed ? reply(W.whoElse) : undefined; // "@defuse who's coming" (PSYCH-D1-NEW-LINES sidenote)
       case "when": {
         if (p) return;
         const done = this.state.plans.filter((x) => x.group === g && x.status === "final" && x.finalLine && !this.daysOver(x, this.deps.now())).at(-1);
@@ -317,7 +325,18 @@ export class Agent {
     const who = msg.from;
     const reply = (t: string) => this.deliver(out, [text("private", who, t)]);
     let p = this.plansOf(who)[0];
-    const intent = intentOf(msg.text, { voting: false });
+    let intent = intentOf(msg.text, { voting: false });
+    // "after 7, can i bring my roommate": answer the question AND read the limit, never drop it (PSYCH-D1-NEW-LINES sidenote).
+    let alsoSay: string | null = null;
+    if (p && QUESTION_KINDS.has(intent.kind)) {
+      const clauses = msg.text.split(/(?<=[?.!])\s+|[,;]\s*/).map((c) => c.trim()).filter(Boolean);
+      const limitText = clauses.filter((c) => !QUESTION_KINDS.has(intentOf(c, { voting: false }).kind)).join(", ");
+      if (limitText && parseLimits(limitText, p.settings).found.length) {
+        alsoSay = this.questionReply(p, intent.kind);
+        msg = { ...msg, text: limitText };
+        intent = { kind: "other" };
+      }
+    }
     // Texting again after stop is consent to a reply, including to a question (lane D1: "are you a bot?" got silence).
     if (intent.kind !== "stop" && intent.kind !== "ack" && this.state.stopped[who]) delete this.state.stopped[who];
     switch (intent.kind) {
@@ -338,7 +357,7 @@ export class Agent {
       case "bring": if (p) return reply(W.bring(this.nameOf(p, p.organiser))); break;
       // Never read as a limit ("is the second place cheap?"); before any list is up there is nothing to ask about.
       case "place-question": if (p) return reply(p.status === "collecting" ? W.privateUnclear : W.placeQuestion); break;
-      case "somewhere-else": if (p) return reply(W.somewhereElse(this.nameOf(p, p.organiser))); break;
+      case "somewhere-else": if (p) return reply(this.questionReply(p, "somewhere-else")); break;
     }
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
     const live = this.plansOf(who).filter((x) => x.status === "collecting" || x.status === "voting");
@@ -381,7 +400,7 @@ export class Agent {
     // Without names (a relay may not know them), a statement about someone else is still not used (SECURITY-REVIEW-2 m1).
     if (/^\s*(he|she|they|my (friend|roommate|partner|gf|bf))\b|\b(he|she|they)('s| is| are| can't| cant| doesn't| don't| hates?| is allergic)\b|^\s*[A-Z][a-z]+ (is|can't|doesn't|hates|is allergic|needs)\b/i.test(msg.text) && !/^\s*i\b/i.test(msg.text)) return reply(W.onlyYou);
     // "anytime, no budget, nothing": drop the parts that mean "nothing", read the rest (VOICE-CHECK-D1 held-out #85).
-    const NOTHING = /^(nothing( really)?|none|no|nope|nah|nah,? (i'?m|im) (good|fine)|(i'?m|im) (good|fine)|all good|either|any ?time|whenever|n\/a|skip|not really|no (restrictions?|allergies|preferences?|dietary restrictions|limits?)|i eat (everything|anything))\W*$/i;
+    const NOTHING = /^(nothing( really)?|none|no|nope|nah|nah,? (i'?m|im) (good|fine)|(i'?m|im) (good|fine)|all good|either|any ?time|whenever|n\/a|skip|not really|no (restrictions?|allergies|preferences?|dietary restrictions)|i eat (everything|anything))\W*$/i; // not "no limit": that is a budget
     const parts = msg.text.split(/\s*(?:[,;]|\band\b)\s*/).map((x) => x.trim()).filter(Boolean);
     const rest = parts.filter((x) => !NOTHING.test(x));
     const nothing = rest.length === 0;
@@ -414,14 +433,26 @@ export class Agent {
     else if (!lines.length) lines.push(W.privateAck([]));
     p.followedUp[who] = true;
     for (const l of lines.slice(0, 2)) reply(l);
+    if (alsoSay) reply(alsoSay); // at most 3 bubbles: ack, next question or late notice, this answer
     if (p.status === "voting") {
       p.updateDueAt ??= nextFullHour(this.deps.now() + UPDATE_DELAY_MS);
       p.changers = [...new Set([...(p.changers ?? []), who])];
-      reply(parsed.entry.avoid?.length || parsed.entry.diet?.length ? W.lateFood : W.lateOther);
+      if (!alsoSay || lines.length < 2) reply(parsed.entry.avoid?.length || parsed.entry.diet?.length ? W.lateFood : W.lateOther);
     } else if (this.activeMembers(p).every((m) => p.answered[m.handle])) {
       // Everyone has answered: post a few minutes later, so the post doesn't point at whoever answered last.
       p.postDueAt ??= this.deps.now() + POST_DELAY_MS;
     }
+  }
+
+  /** The answer to a question that came with a limit in the same message (or alone, for "somewhere-else"). */
+  private questionReply(p: AgentPlan, kind: string): string {
+    const org = this.nameOf(p, p.organiser);
+    if (kind === "bring") return W.bring(org);
+    if (kind === "who-else") return W.whoElse;
+    if (kind === "cuisine") return W.noCuisine;
+    if (kind === "place-question") return p.status === "collecting" ? W.privateUnclear : W.placeQuestion;
+    // Outside the vote there is no list to change yet, or it is locked (PSYCH-D1-NEW-LINES M1).
+    return p.status === "voting" ? W.somewhereElse(org) : W.privateUnclear;
   }
 
   private async read(p: AgentPlan, t: string) {

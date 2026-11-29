@@ -83,7 +83,7 @@ describe("a late joiner", () => {
 
     const answer = await h.dm(RILEY.handle, "after 8 and vegan");
     expect(tapbacks(answer)).toHaveLength(1);
-    expect(textsOf(answer, "private", RILEY.handle)).toEqual(["Got it: vegan, free 8pm–10pm.", W.lateFood]);
+    expect(textsOf(answer, "private", RILEY.handle)).toEqual(["Got it: vegan, free after 8pm.", W.lateFood]);
     expect(groupTexts(answer)).toEqual([]); // never the moment they text
 
     await h.dm(JORDAN, "actually make mine $15 max"); // a second change, so the update isn't one person's
@@ -349,5 +349,29 @@ describe("held-out replies (lane D1, Group D)", () => {
     const out = await h.dm(JORDAN, "is the second place cheap?");
     expect(textsOf(out)).toEqual([W.placeQuestion]);
     expect(await h.agent.privateEntryOf(JORDAN)).toMatchObject({ budget: 20 });
+  });
+});
+
+describe("PSYCH-D1-NEW-LINES: a limit in the same message as a question", () => {
+  it("reads the limit and answers the question, in at most 3 bubbles", async () => {
+    const h = harness();
+    await startFive(h);
+    const a = await h.dm(SAM, "after 7, can i bring my roommate");
+    expect(textsOf(a, "private", SAM)[0]).toBe("Got it: free after 7pm.");
+    expect(textsOf(a, "private", SAM).at(-1)).toBe(W.bring("Maya"));
+    expect(textsOf(a).length).toBeLessThanOrEqual(3);
+    expect(await h.agent.privateEntryOf(SAM)).toMatchObject({ slots: expect.any(Object) });
+
+    for (const [w, t] of [[MAYA, "anytime"], [JORDAN, "$20"], [PRIYA, "$20"], [THEO, "$20"]]) await h.dm(w, t);
+    await h.advance(5 * 60_000);
+    const b = await h.dm(JORDAN, "up to 15, is the second one cheap?");
+    expect(textsOf(b, "private", JORDAN)).toEqual(["Got it: up to $15.", W.placeQuestion, W.lateOther]);
+    expect(await h.agent.privateEntryOf(JORDAN)).toMatchObject({ budget: 15 });
+  });
+
+  it("'@defuse who's coming' in the group gets the who-else line, not 'I can't do that'", async () => {
+    const h = harness();
+    await startFive(h);
+    expect(groupTexts(await h.group(THEO, "@defuse who's coming"))).toEqual([W.whoElse]);
   });
 });
