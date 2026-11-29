@@ -429,3 +429,16 @@ describe("a ceiling on new plans per hour (SECURITY-REVIEW-2 m7)", () => {
     await mk();
   });
 });
+
+describe("convex store: plansExpiringAfter", () => {
+  it("counts only plans that expire after the given time, up to the limit", async () => {
+    const { convexStore } = await import("../convex/store");
+    const t = convexTest(schema, modules);
+    for (let i = 0; i < 3; i++) await t.mutation(api.createPlan, { groupKey: newKey(), organiserKey: newKey(), settings });
+    const n = await t.run(async (ctx) => {
+      const st = convexStore(ctx.db as never);
+      return [await st.plansExpiringAfter(Date.now() + PLAN_TTL_MS - 3600_000, 10), await st.plansExpiringAfter(Date.now() + PLAN_TTL_MS + 1, 10), await st.plansExpiringAfter(0, 2)];
+    });
+    expect(n).toEqual([3, 0, 2]);
+  });
+});
