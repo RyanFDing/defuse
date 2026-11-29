@@ -109,7 +109,7 @@ export function MemberForm(p: {
   return (
     <form class="form steps" onSubmit={submit}>
       {last && step === 0 && (
-        <button type="button" class="btn quiet" onClick={() => { useLast(); setFilled(true); setStep(1); }}>Use my budget, food and distance from last time</button>
+        <button type="button" class="btn quiet" onClick={() => { useLast(); setFilled(true); }}>Use my budget, food and distance from last time</button>
       )}
       <div class="progress" aria-hidden="true">{steps.map((_, i) => <span key={i} class={i === step ? "on" : i < step ? "done" : ""} />)}</div>
       <fieldset>
@@ -135,6 +135,7 @@ export function MemberForm(p: {
             ))}
           </div>
         )}
+        {filled && step === 0 && <p class="hint">Your budget, food and distance are filled in from last time. Times are new for each plan.</p>}
         {step === 1 && filled && <p class="hint">Filled in from last time. Change anything you like.</p>}
         {step === 1 && budget === 0 && <p class="hint strong">With Free, every place shown is free, so the group may guess someone picked it.</p>}
         {step === 2 && (

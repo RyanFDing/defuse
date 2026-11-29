@@ -27,8 +27,11 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   const toggleDay = (d: string) =>
     setDays(days.includes(d) ? days.filter((x) => x !== d) : [...(days.length >= 3 ? days.slice(1) : days), d].sort());
 
+  // No block of this length left today: Today isn't offered, and a stale pick is refused (QA-PASS-4 m1).
+  const todayOver = pacific(Date.now()).hour + 1 + len > to;
   const submit = async (e: Event) => {
     e.preventDefault();
+    if (todayOver && days.includes(nextDays[0])) { setError("There isn't a block that long left today. Pick another day."); return; }
     setBusy(true);
     setError("");
     const groupKey = newKey(), organiserKey = newKey(), memberKey = newKey();
@@ -69,7 +72,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
         <div class="field">
           <span id="days-l">Which days? Up to three.</span>
           <div class="chips" role="group" aria-labelledby="days-l">
-            {nextDays.map((d, i) => <Chip key={d} on={days.includes(d)} onClick={() => toggleDay(d)} label={dayLabel(d)}>{chipDay(d, i)}</Chip>)}
+            {nextDays.map((d, i) => (todayOver && i === 0 ? null : <Chip key={d} on={days.includes(d)} onClick={() => toggleDay(d)} label={dayLabel(d)}>{chipDay(d, i)}</Chip>))}
           </div>
           <span class="hint">Three days is the most; tapping a fourth swaps out the earliest. The next six days only: plans delete themselves 7 days after they're made.</span>
         </div>

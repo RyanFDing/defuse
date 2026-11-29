@@ -520,6 +520,14 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
   const [ov, setOv] = useState<OrganiserView | null>(null);
   const loadOv = useCallback(() => { if (p.organiserKey) p.be.organiserView(p.organiserKey).then(setOv, () => setOv(null)); }, [p.be, p.organiserKey]);
   useEffect(loadOv, [loadOv, view]);
+  // A vote doesn't change the group's view, so on a live backend the organiser's counts are re-read every 20 seconds while voting (QA-PASS-4 M1).
+  useEffect(() => {
+    if (!p.organiserKey || view.status !== "voting") return;
+    const t = setInterval(loadOv, 20000);
+    return () => clearInterval(t);
+  }, [loadOv, p.organiserKey, view.status]);
+  // Keyboard focus moves into the lock check when it opens (QA-PASS-4 m2).
+  useEffect(() => { if (confirmLock) requestAnimationFrame(() => (document.querySelector(".option .confirm .btn") as HTMLElement | null)?.focus()); }, [confirmLock]);
   const myVoteKey = `defuse.vote.${p.groupKey}.${view.round}`;
   const [myVote, setMyVote] = useState<string | null>(() => { try { return localStorage.getItem(myVoteKey); } catch { return null; } });
   useEffect(() => { try { setMyVote(localStorage.getItem(myVoteKey)); } catch { setMyVote(null); } }, [myVoteKey]);
@@ -613,7 +621,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
                   {myVote === o.id ? "Your vote" : "Vote"}
                 </button>
                 {ov && <span class="votes">{ov.votes[o.id] ?? 0} {ov.votes[o.id] === 1 ? "vote" : "votes"}</span>}
-                {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} aria-label={`Lock ${o.name} as the plan`} onClick={() => setConfirmLock(o.id)}>Lock this place…</button>}
+                {p.organiserKey && confirmLock !== o.id && <button class="btn quiet" disabled={!!busy} aria-label={`Lock ${o.name} as the plan`} onClick={() => { loadOv(); setConfirmLock(o.id); }}>Lock this place…</button>}
               </div>
               {confirmLock === o.id && (
                 <div class="confirm">
