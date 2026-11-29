@@ -483,3 +483,16 @@ describe("VOICE-CHECK-D1-FINAL follow-ups", () => {
     expect(textsOf(await h.dm(JORDAN, "is the second place cheap?"))).toEqual([W.placeQuestion]);
   });
 });
+
+describe("PSYCH-D1-FINAL-LINES", () => {
+  it("a small group's organiser gets no answered count when asked to confirm", async () => {
+    const h = harness(FIVE.slice(0, 3));
+    await h.group(MAYA, "defuse plan dinner friday");
+    await h.advance(2 * 60_000);
+    await h.dm(MAYA, "$20");
+    await h.dm(JORDAN, "$20");
+    const go = textsOf(await h.group(MAYA, "go"), "private", MAYA);
+    expect(go).toEqual([W.confirmFew(2, 3)]);
+    expect(go[0]).not.toMatch(/\d/);
+  });
+});

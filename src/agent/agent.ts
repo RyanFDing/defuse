@@ -597,7 +597,7 @@ export class Agent {
     const answered = Object.values(p.answered).filter(Boolean).length;
     const everyone = p.membersComplete && this.activeMembers(p).every((m) => p.answered[m.handle]);
     const r = await svc.showOptions(this.deps.store, { organiserKey: await this.ok(p), confirmFew: confirmed || !!everyone });
-    if (!r.ok && "needsConfirm" in r) return this.deliver(out, [text("private", p.organiser, W.confirmFew(answered))]);
+    if (!r.ok && "needsConfirm" in r) return this.deliver(out, [text("private", p.organiser, W.confirmFew(answered, p.settings.size))]);
     p.voteClosesAt = await this.closeTime(p);
     if (!r.ok && "needMore" in r) {
       if (auto) { p.voteClosesAt = null; this.log("auto-post-waiting"); return; } // nobody asked: no unrequested "Not yet" (QA-PASS-3 m2)

@@ -184,7 +184,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Lee:** No, not yet. With this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say "go" again later.
 
 ### 47. Lee → group: "go anyway"
-- **to Lee:** Still not yet, even with "go anyway": with this few answers, the places could hint at what someone said. I'll post them once everyone has answered.
+- **to Lee:** Not yet, even with "go anyway": with this few answers, the places could hint at what someone said. I'll post them once everyone has answered, or you can say "go anyway" again later.
 
 ### 48. Omar → group: "i'm allergic to eggs btw"
 - **to Omar:** Hey Omar, I saw your note in the group. I haven't planned around it. Tell me here what you'd like me to use; the group won't see it.
