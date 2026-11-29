@@ -133,6 +133,7 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 48px; } /* te
 details.more { margin: 12px 0 0; }
 details.more summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 details.more > * + * { margin-top: 8px; }
+.btn.quiet + details.more, details.more + details.more { margin-top: 0; } /* a stack of text actions sits on a 44px rhythm (each is already a 44px target) */
 .linktext { word-break: break-all; user-select: all; }
 
 /* Places swap in place: no exit animation, so nobody watches a place disappear (PRO-BAR B2). */
