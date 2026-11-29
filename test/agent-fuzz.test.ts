@@ -46,6 +46,9 @@ describe("group-chat agent: random chats of 2 to 6 people (properties)", () => {
       const org = people[0];
       await group(org.handle, `defuse plan ${r.pick(WHAT)} ${r.pick(DAYS)}`);
       await advance(2 * 60_000);
+      // Bubbles sent before anyone answered can't carry an answer; they are checked against no answers (below), so a
+      // look-alike word in them (e.g. "floor" vs "flour") isn't held against answers that came later.
+      const beforeAnswers = sent.length;
       for (const p of people) {
         if (p !== org && r.bool(0.2)) continue; // a silent member
         await dm(p.handle, answerText(r));
@@ -62,9 +65,10 @@ describe("group-chat agent: random chats of 2 to 6 people (properties)", () => {
       const entries = (await Promise.all(people.map((p) => agent.privateEntryOf(p.handle)))).filter((e): e is Entry => !!e);
       const ctx = contextFromEntries(entries, [], []);
       ctx.names = people.slice(1).map((p) => p.name);
+      const early = new Set(groupTexts(sent.slice(0, beforeAnswers)));
       const bubbles = groupTexts(sent).filter((t) => !t.startsWith("https://"));
       for (const t of bubbles) {
-        expect(leakCheck(t, ctx), t).toEqual({ pass: true, hits: [] });
+        expect(leakCheck(t, early.has(t) ? { ...ctx, terms: [], budgets: [] } : ctx), t).toEqual({ pass: true, hits: [] });
         const body = t.replace(OPTIONS_FOOTER, "").replace(OPTIONS_FOOTER_SMALL, "");
         expect(body, t).not.toMatch(/\$\s?\d|budget|allerg|vegetarian|vegan|halal|kosher|gluten/i);
         for (const p of people.slice(1)) expect(wordRe(p.name).test(t), `"${p.name}" named in: ${t}`).toBe(false);
