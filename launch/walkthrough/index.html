@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defuse demo walkthrough</title>
+<meta name="description" content="The 90-second Defuse demo, playing by itself: sample screens with fictional people, captions are the spoken lines.">
+<style>
+:root{--bg:#f6f4ef;--fg:#1d1a17;--mute:#625b53;--card:#fff;--line:#e2dbcf;--acc:#2f6f5e;--accfg:#fff;--ring:#c2410c;--warm:#fbecd9;--warmline:#a35a12;--bubble:#ece7de;--me:#2f6f5e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14130f;--fg:#f3eee5;--mute:#aaa196;--card:#1f1d18;--line:#3a342b;--acc:#6cc2a8;--accfg:#10201b;--ring:#fb923c;--warm:#3a2a17;--warmline:#e6a35c;--bubble:#2b2822;--me:#3d8a74}}
+:root[data-theme="dark"]{--bg:#14130f;--fg:#f3eee5;--mute:#aaa196;--card:#1f1d18;--line:#3a342b;--acc:#6cc2a8;--accfg:#10201b;--ring:#fb923c;--warm:#3a2a17;--warmline:#e6a35c;--bubble:#2b2822;--me:#3d8a74}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--acc)}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+header h1{font-size:20px;margin:0;letter-spacing:-.01em}
+header h1 b{color:var(--acc)}
+.label{font-size:14px;color:var(--mute);margin:0}
+.stage{display:grid;gap:16px;grid-template-columns:1fr;align-items:start}
+@media (min-width:760px){.stage{grid-template-columns:minmax(0,340px) 1fr;gap:32px;align-items:center}}
+.phone{position:relative;width:min(100%,340px);margin:0 auto;aspect-ratio:390/844;max-height:68vh;border-radius:34px;border:8px solid #1d1a17;background:var(--card);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+@media (max-width:759px){.phone{max-height:46vh;width:auto;height:46vh}.side .track{order:-2}.side .controls{order:-1}.side .label{display:none}.controls button{padding:8px 11px}.controls button.primary{min-width:76px}.phone .card{padding:16px}.phone .card p{font-size:15px}.phone .end p.small{font-size:12px}header .label{font-size:13px}}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}
+.scene.on{opacity:1}
+.shot{position:relative;width:100%}
+.shot img{display:block;width:100%;height:auto}
+.ring{position:absolute;border:3px solid var(--ring);border-radius:14px;box-shadow:0 0 0 4px color-mix(in srgb,var(--ring) 25%,transparent);opacity:0;transition:opacity .4s ease .5s}
+.scene.on .ring{opacity:1}
+.illus{position:absolute;top:62px;right:10px;font-size:11px;background:var(--warm);color:var(--fg);border:1px solid var(--warmline);border-radius:8px;padding:2px 6px}
+/* group chat illustration */
+.chat{display:flex;flex-direction:column;height:100%;background:var(--card)}
+.chat .hd{text-align:center;padding:14px 8px 8px;border-bottom:1px solid var(--line);font-weight:600}
+.chat .hd small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.chat .body{flex:1;padding:12px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end}
+.msg{max-width:78%;padding:7px 11px;border-radius:16px;background:var(--bubble);font-size:15px;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
+.msg.me{align-self:flex-end;background:var(--me);color:#fff}
+.who{font-size:11px;color:var(--mute);margin:4px 0 -4px 6px;opacity:0;transition:opacity .3s}
+.scene.on .msg,.scene.on .who{opacity:1;transform:none}
+.scene.on .d1{transition-delay:.3s}.scene.on .d2{transition-delay:1.6s}.scene.on .d3{transition-delay:3s}.scene.on .d4{transition-delay:4.6s}
+.compose{border-top:1px solid var(--line);padding:10px 12px;color:var(--mute);font-size:15px;display:flex;align-items:center;gap:2px}
+.compose .typed{color:var(--fg)}
+.caret{display:inline-block;width:2px;height:18px;background:var(--fg);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* title and end cards */
+.card{height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px;gap:10px;background:var(--bg)}
+.card .logo{font-size:44px;font-weight:800;letter-spacing:-.03em;margin:0}
+.card .logo span{color:var(--acc)}
+.card p{margin:0;font-size:19px;line-height:1.3}
+.qrs{display:flex;gap:10px;justify-content:center}
+.qrs figure{margin:0;text-align:center;font-size:12px;color:var(--mute);flex:1}
+.qrs img{width:100%;max-width:120px;background:#fff;padding:5px;border-radius:8px}
+.end p.small{font-size:13px;color:var(--mute)}
+/* captions */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.beat{font-size:13px;color:var(--mute);margin:0;text-transform:uppercase;letter-spacing:.06em}
+.say{font-size:clamp(20px,3.2vw,30px);line-height:1.25;margin:0;min-height:3.8em;font-weight:600;letter-spacing:-.01em}
+.say.quiet{color:var(--mute);font-style:italic;font-weight:500}
+.cue{margin:0;color:var(--mute);font-size:15px;border-left:3px solid var(--line);padding-left:10px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.primary{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600;min-width:96px}
+button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;margin-left:auto}
+.track{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--acc)}
+.ticks{position:absolute;inset:0}
+.ticks i{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+footer{margin-top:20px;font-size:14px;color:var(--mute)}
+footer p{margin:.3em 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.scene,.ring,.msg,.who{transition:none!important}.caret{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><b>defuse.</b> The 90-second demo</h1>
+  <p class="label">Plays by itself, no sound. Sample run: the people are fictional and the screens come from the sample page and the simulator.</p>
+</header>
+
+<main class="stage">
+  <div class="phone" id="phone" aria-hidden="true">
+    <div class="scene" data-id="chat">
+      <div class="chat">
+        <div class="hd">Study group<small>Alex, Blake, Casey, Drew</small></div>
+        <div class="body">
+          <div class="who d1">Alex</div><div class="msg d1">dinner after the midterm? thinking Sliver 🍕</div>
+          <div class="who d2">Casey</div><div class="msg d2">down</div>
+          <div class="who d3">Drew</div><div class="msg d3">sure 👍</div>
+        </div>
+        <div class="compose"><span class="typed" id="typed"></span><span class="caret"></span></div>
+      </div>
+      <span class="illus">Illustration</span>
+    </div>
+    <div class="scene" data-id="title"><div class="card"><p class="logo">defuse<span>.</span></p><p>Plan the meetup. Keep the awkward part out of the group chat.</p></div></div>
+    <div class="scene" data-id="sample"><div class="shot"><img src="img/01-sample.jpg" alt=""><span class="ring" style="left:3%;top:7%;width:94%;height:11%"></span></div></div>
+    <div class="scene" data-id="blake"><div class="shot"><img src="img/02-blake.jpg" alt=""><span class="ring" style="left:3%;top:33%;width:94%;height:21%"></span></div></div>
+    <div class="scene" data-id="group"><div class="shot"><img src="img/03-group.jpg" alt=""><span class="ring" style="left:6%;top:8.5%;width:88%;height:8%"></span></div></div>
+    <div class="scene" data-id="before"><div class="shot"><img src="img/04-before.jpg" alt=""><span class="ring" style="left:7%;top:23%;width:58%;height:6.8%"></span></div></div>
+    <div class="scene" data-id="after"><div class="shot"><img src="img/05-after.jpg" alt=""></div></div>
+    <div class="scene" data-id="note"><div class="shot"><img src="img/05b-note.jpg" alt=""><span class="ring" style="left:3%;top:2.4%;width:94%;height:14%"></span></div></div>
+    <div class="scene" data-id="organiser"><div class="shot"><img src="img/06-organiser.jpg" alt=""><span class="ring" style="left:3%;top:45.5%;width:94%;height:16%"></span></div></div>
+    <div class="scene" data-id="simtop"><div class="shot"><img src="img/07-sim-top.jpg" alt=""><span class="ring" style="left:3%;top:7%;width:94%;height:14%"></span></div></div>
+    <div class="scene" data-id="simgroup"><div class="shot"><img src="img/08-sim-group.jpg" alt=""><span class="ring" style="left:2%;top:47.5%;width:80%;height:15.5%"></span></div></div>
+    <div class="scene" data-id="simprivate"><div class="shot"><img src="img/09-sim-private.jpg" alt=""><span class="ring" style="left:31%;top:41%;width:67%;height:9%"></span></div></div>
+    <div class="scene" data-id="end"><div class="card end">
+      <p><b>Try it on your phone.</b> The sample is fictional.</p>
+      <div class="qrs">
+        <figure><img src="img/qr-live.svg" alt="QR code for rding.dev/defuse"><figcaption>The site</figcaption></figure>
+        <figure><img src="img/qr-sim.svg" alt="QR code for the group-chat simulator"><figcaption>Group-chat simulator</figcaption></figure>
+      </div>
+      <p class="small">The backend is deployed and a reviewer has run the flow end to end on it. No real group has used it yet.</p>
+    </div></div>
+  </div>
+
+  <section class="side" aria-label="Demo captions and controls">
+    <p class="beat" id="beat">Beat 1 of 14</p>
+    <p class="say" id="say" aria-live="polite"></p>
+    <p class="cue" id="cue"></p>
+    <div class="track" aria-hidden="true"><div class="fill" id="fill"></div><div class="ticks" id="ticks"></div></div>
+    <div class="controls">
+      <button class="primary" id="play" type="button">Pause</button>
+      <button id="prev" type="button" aria-label="Previous beat">Back</button>
+      <button id="next" type="button" aria-label="Next beat">Next</button>
+      <button id="restart" type="button">Start over</button>
+      <span class="time" id="time">0:00 / 1:30</span>
+    </div>
+    <p class="label">Keys: space plays or pauses, arrows step through the beats.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Try it yourself: the <a href="../../#/sample">sample page</a> and the <a href="../../#/sim">group-chat simulator</a>. Both run in your browser with a fictional group.</p>
+  <p>Prices, hours and walk times are estimates. The group-chat agent runs in the simulator; connecting it to iMessage needs a line. Places are near UC Berkeley campus only, for now.</p>
+</footer>
+</div>
+
+<script>
+// Each beat: scene shown, seconds, spoken line (empty = silence), what is on screen. Total 90 s. Mirrors launch/DEMO.md part A.
+const BEATS = [
+  ["chat", 9, "Somebody in your group chat can't afford the place everyone picked. Somebody else can't eat there. Neither wants to type it.", "A group chat. Someone starts to reply and deletes it. (For a serious allergy, still tell the group or the restaurant: Defuse can only filter what you tell it.)"],
+  ["title", 4, "Defuse. Plan the meetup. Keep the awkward part out of the group chat.", "Title card."],
+  ["sample", 5, "One link goes in the group chat. No account, no app.", "The sample page opens. Its banner: “Sample run with a fictional group.”"],
+  ["blake", 9, "Each person opens it on their own phone and answers privately: free times, how much they want to spend, foods they can't or won't eat, how far they'll walk.", "A private view, Blake. “Nobody else in the group sees this.”"],
+  ["group", 7, "The group only ever sees places that fit everyone. No names. No budgets. No reasons.", "What the group sees: the places and a vote. “Walk times and hours are estimates.”"],
+  ["before", 8, "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update.", "Later that day: “Skip ahead to the hour.”"],
+  ["after", 4, "", "Three seconds, no words. One place has been swapped for another."],
+  ["note", 8, "A place changed. Nothing on the page says why, or whose answer did it.", "“The page doesn't say why a place came or went. In a group this small, people can sometimes still guess.”"],
+  ["organiser", 4, "Places only change after two people's answers have changed, and then on the hour, so one answer can't be singled out, except in very small groups.", "A private view, Alex as organiser: the organiser's side, for a moment."],
+  ["simtop", 12, "The same planner also runs as an agent in a group chat. Here it is in the simulator: it texts each person privately, and posts only places that fit everyone. Connecting it to iMessage needs a line.", "The simulator. Its banner: “it is not connected to iMessage.”"],
+  ["simgroup", 5, "", "No words. The group thread just says “Options updated.” and shows the new list. Nothing says why."],
+  ["simprivate", 4, "", "Drew's private thread: “no dairy” stayed here."],
+  ["simtop", 3, "That's a simulator. It hasn't sent a real iMessage.", "The simulator banner again."],
+  ["end", 8, "The sample is fictional people, in your browser. The backend is deployed, but no real group has used it yet. Try it: scan the code.", "Two QR codes: the site and the group-chat simulator."],
+];
+const total = BEATS.reduce((s, b) => s + b[1], 0);
+const starts = []; BEATS.reduce((s, b, i) => (starts[i] = s, s + b[1]), 0);
+const $ = (id) => document.getElementById(id);
+const scenes = [...document.querySelectorAll(".scene")];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let t = 0, playing = true, last = null, shown = -1, typer = null;
+
+$("ticks").innerHTML = starts.slice(1).map((s) => `<i style="left:${(s / total) * 100}%"></i>`).join("");
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const beatAt = (time) => { let i = 0; while (i < BEATS.length - 1 && time >= starts[i + 1]) i++; return i; };
+
+function typeAndDelete() { // the reply nobody sends
+  const el = $("typed"), word = "i can't really afford"; let i = 0, back = false;
+  clearInterval(typer); el.textContent = "";
+  if (reduce) { el.textContent = ""; return; }
+  typer = setInterval(() => {
+    if (!playing) return;
+    if (!back) { el.textContent = word.slice(0, ++i); if (i >= word.length) back = "wait"; }
+    else if (back === "wait") { back = true; }
+    else { el.textContent = word.slice(0, --i); if (i <= 0) clearInterval(typer); }
+  }, 120);
+}
+
+function show(i) {
+  if (i === shown) return;
+  shown = i;
+  const [id, , say, cue] = BEATS[i];
+  scenes.forEach((s) => s.classList.toggle("on", s.dataset.id === id));
+  $("beat").textContent = `Beat ${i + 1} of ${BEATS.length}`;
+  $("say").textContent = say ? `“${say}”` : "(no words)";
+  $("say").classList.toggle("quiet", !say);
+  $("cue").textContent = cue;
+  if (id === "chat") typeAndDelete(); else { clearInterval(typer); $("typed").textContent = ""; }
+}
+function render() {
+  $("fill").style.width = `${(t / total) * 100}%`;
+  $("time").textContent = `${fmt(t)} / ${fmt(total)}`;
+  show(beatAt(t));
+}
+function frame(now) {
+  if (playing) {
+    if (last != null) t = Math.min(total, t + (now - last) / 1000);
+    if (t >= total) setPlaying(false);
+  }
+  last = now; render(); requestAnimationFrame(frame);
+}
+function setPlaying(p) { playing = p; $("play").textContent = p ? "Pause" : (t >= total ? "Play again" : "Play"); }
+function seek(i) { i = Math.max(0, Math.min(BEATS.length - 1, i)); t = starts[i]; shown = -1; render(); }
+$("play").onclick = () => { if (t >= total) seek(0); setPlaying(!playing); };
+$("prev").onclick = () => seek(beatAt(t) - 1);
+$("next").onclick = () => seek(beatAt(t) + 1);
+$("restart").onclick = () => { seek(0); setPlaying(true); };
+addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("button,a")) { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; }
+  if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.key === "ArrowRight") $("next").click();
+  else if (e.key === "ArrowLeft") $("prev").click();
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && playing) setPlaying(false); });
+render(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
