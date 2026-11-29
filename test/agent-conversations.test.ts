@@ -29,6 +29,7 @@ function harness(people: Person[] = FIVE, start = THU_11AM) {
   const rec = (a: Action[]) => { sent.push(...a); return a; };
   return {
     agent, tables, sent,
+    get now() { return now; },
     join: (p: Person) => { members = [...members, p]; },
     group: async (from: string, text: string) => rec(await agent.handle({ id: `m${++n}`, thread: { kind: "group", id: "G" }, from, text, at: now, members, membersComplete: true })),
     dm: async (from: string, text: string) => rec(await agent.handle({ id: `m${++n}`, thread: { kind: "private", id: from }, from, text, at: now })),
