@@ -9,7 +9,7 @@ The group page shows places that fit everyone, a vote and the final plan, with n
 Often, yes, and that is not protected. In a group of two or three, people are warned before any field that the places on the page can hint at what someone said.
 
 **3. If the options change right after I answer, won't everyone know it was me?**
-Saving never changes what the group sees. Places update only when the organiser taps Update, publish at the next full hour, and only once at least two people's answers have changed, so a change can't be pinned on one person (small groups can still guess).
+Saving never changes what the group sees. Places update only when the organiser taps Update, publish on the first full hour at least 10 minutes later, and only once at least two people's answers have changed, so a change can't be pinned on one person (small groups can still guess).
 
 **4. What if someone lies about their budget or diet?**
 We can't check and we don't try; a person who understates a limit just narrows the places for everyone, and nothing on the page says whose answer did it. Prices, hours and walk times are estimates, and we label them as estimates.

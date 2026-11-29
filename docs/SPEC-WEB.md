@@ -25,11 +25,10 @@ Three records. Everything else is derived.
 **Private entry** (one per person; readable only with that person's private key)
 ```
 { slots: { [day]: hour[] } | null,   // hours free on each candidate day; null = skipped = free any time
-  budget: 0 | 10 | 15 | 20 | 30 | null, // 0 = free spots only; null = skipped = no limit
+  budget: 0 | 10 | 15 | 20 | 25 | 30 | null, // the site offers 0/10/15/25; null = skipped = no limit
   avoid: string[],                    // allergies and foods to avoid (one merged question with diet); [] = nothing filtered
   diet: ("vegetarian"|"vegan"|"halal"|"kosher"|"gluten-free")[],
-  walk_min: 5 | 10 | 15 | 25 | null,  // null = no limit
-  note?: string }                     // never shown to anyone, never sent to a model
+  walk_min: 5 | 10 | 15 | 25 | null } // null = no limit
 ```
 Skipping any part means "no constraint", never "never free" (AUDIT M3). A person who skips everything changes nothing.
 ```
@@ -51,29 +50,29 @@ Skipping any part means "no constraint", never "never free" (AUDIT M3). A person
   votes: { [option_id]: count }, status: "collecting" | "voting" | "final",
   final?: { option_id, window_label } }
 ```
-The group link does **not** see `answered` while collecting (AUDIT M4). Only the organiser page shows "3 of 5 answered", read on page load, not pushed live. On update the option set is replaced whole: no diff, no "removed" list, votes cleared, banner "{organiser} updated the places. Please vote again." (AUDIT B3)
+The group link does **not** see `answered` while collecting (AUDIT M4). Only the organiser page shows "3 of 5 answered", read on page load, not pushed live. On update the option set is replaced whole: no diff, no "removed" list, votes cleared, banner "The places changed. Please vote on the new list." (AUDIT B3)
 ```
 ```
 
 ## 4. Walkthroughs
 
 **Organiser (Sam).**
-1. Opens `rding.dev/defuse`. The first screen says "Near UC Berkeley campus only, for now." Taps **Start a plan**. Three fields: what it is ("CS 61B study session"), their first name, how many people including them. Days and times have defaults (the three days from today, between 10 AM and 10 PM, 2 hours) behind **Change days and times** (AUDIT M5).
-2. Gets one big button: **Copy link for the group chat**. Their organiser page is saved on this phone. Its private link sits under **More** as **Copy my private link**, with "Keep this to yourself. Anyone with it can change or delete your plan." (AUDIT M2). Also **Copy a nudge for the chat**: "Still need a few answers for {title}. Takes about a minute: {link}" (no names, no count).
+1. Opens `rding.dev/defuse`. The first screen says "Near UC Berkeley campus only, for now." Taps **Start a plan**. Three fields: what it is ("CS 61B study session"), their first name, how many people including them. Days (up to three of the next six, three from today pre-picked) and length are on the form; the hour range (10 AM to 10 PM) is behind **Time of day** (AUDIT M5). Taps **Make the link**.
+2. Gets **Copy message for the group chat** (and **Copy just the link**). Their organiser page is saved on this phone. Its private link sits under **More** as **Copy my private link**, with "Keep this to yourself. Anyone with it can change or delete your plan." (AUDIT M2). Also **Copy a nudge for the chat**: "Still need a few answers for {title}. Takes about a minute: {link}" (no names, no count).
 3. Answers privately like everyone else (same form).
 4. Sees "3 of 5 answered" without names (read on page load). When ready, taps **Show places to the group** (it needs 2 answers, and 3 when the group is bigger than 3). If 3 or fewer have answered, first: "Only {n} answered. With this few, the places on the page can hint at what people said. Wait for more, or show anyway." (AUDIT M1). The group page now shows up to four places and a vote. Later answers are folded in only when Sam taps **Update places**.
 5. May add up to five places by hand, ever (name, address, price if known, what they serve). The response is the same whether or not the place fits: "Added. Places are checked when you show options." A place that doesn't fit is dropped at publish with no per-place result (AUDIT B1). Hand-added places are not listed back to Sam outside the published options.
-6. Taps **Lock this place…** on the winning option and confirms. Everyone gets the final plan and an **Add to calendar** file. A locked plan offers **Plan again** (same title and size, new link).
+6. Taps **Lock this place…** on the winning option and confirms. Everyone gets the final plan and an **Add to calendar** file. A locked plan offers **Plan the next one** (same title and size, new link).
 7. **Nothing fits** (AUDIT B2): the group sees "No places match yet. {organiser} is sorting it out." with no reason. Sam sees "Nothing on our list fits everyone. You can add a place you know, or pick a place in the chat." If places fit but there is no shared time: the group sees the places and "Pick a time in the chat." Never name the cause. (v1 does not offer "vote without the filter": it would show excluded places, which breaks `SPEC.md` rule 3.)
 8. **Leak check fails or cannot run:** nothing new is published. Sam sees "Couldn't show the options right now. Nothing was shared. Try again in a minute." A single option that fails the check is dropped like an excluded place.
 9. May **Delete this plan** at any time. It deletes itself 7 days after it was made.
 
 **Member (Maya).**
-1. Taps the link in the chat. First screen: "Sam started a plan: CS 61B study session." / "Answer privately. Nobody in the group sees what you type, not even Sam." / "The group only sees places that work for everyone. No names, no numbers." / **Start (about a minute)** · **Not now**. Small print: "No account. This plan deletes itself after 7 days. You can delete your answers any time."
+1. Taps the link in the chat. First screen: "Sam started a plan" over the title "CS 61B study session", then the heading "Add your times and anything to plan around", then "The group only sees places that fit everyone. Your answers stay private from the group, including Sam." and the buttons **Add mine (about a minute)** · **Not now**. Small print: "No account. This plan deletes itself after 7 days. You can delete your answers any time."
 2. If the plan is for two people, line 2 is replaced (no "not even Sam" above a warning that contradicts it, AUDIT M1): "With just two of you, Sam may be able to guess your answers from which places show up. You can answer anyway, skip anything, or just tell each other." For three: line 3 gains "With only three of you, someone could sometimes guess an answer from which places show up." Small print adds: "The site's operator can read answers. See About." (AUDIT M6)
-3. Form, one screen, every part skippable, in this order: when you're free (hour chips per day; "Skip = free any time") · how much you'd like to spend each (Up to $10 / $15 / $20 / $30 / Free spots only / No limit; "Skip = no limit") · anything you can't or won't eat (one question: diet and allergy chips plus a box; "Skip = we can't filter for anything") · how far you'll walk · an optional note to yourself.
-4. Under the food question: "We can only filter what you tell us. For a serious allergy, also tell the group or the place." In groups of three or fewer: "An allergy is worth telling them directly." Never "allergy-safe".
-5. **Save**. Confirmation depends on the plan's state (AUDIT B3): while collecting, "Saved. The group can't see your answers. They only see places that work for everyone." After options are shown: "Saved. The places on the page may not include your answers yet. If it matters, tell the group directly." After lock there is no form: "{organiser} has locked the plan. If something doesn't work for you, tell the group." Buttons: **Edit**, **Delete my answers**, and under it "Your private link. Anyone with it can read and change your answers. Don't send it to the group." The key is stripped from the address bar after it is stored on this phone.
+3. Form, one question per screen, every question skippable, in this order: "I'm free" (tap the hours) · "Per person, I'd rather keep it to" (Free / $10 or less / $15 or less / $25 or less / Any price) · "I can't or won't eat" (diet and allergy chips plus a box) · "From campus, I'll walk up to" (5, 10, 15, 25 min or Any distance). There is no note step. Skip means no constraint.
+4. Under the food question: "Defuse can only filter what you tell it. For a serious allergy, also tell the group or the place." In groups of three or fewer: "An allergy is worth telling them directly." Never "allergy-safe".
+5. **Save**. Confirmation depends on the plan's state (AUDIT B3): while collecting, "Saved. The group can't see your answers. They only see places that work for everyone." After options are shown: "Saved. The list below may still show places that don't fit your answers. They count the next time the organiser updates the places." After lock there is no form: "{organiser} has locked the plan. If something doesn't work for you, tell the group." Buttons: **Edit**, **Delete my answers**, and under it "Your private link. Anyone with it can read and change your answers. Don't send it to the group." The key is stripped from the address bar after it is stored on this phone.
 6. Later: the group page shows options, a one-tap vote, and finally the plan with **Add to calendar**.
 
 ## 5. Slices
@@ -97,20 +96,20 @@ Second risk: **a hidden allergy produces an option the group trusts.** Mitigated
 
 Only these, and only where the code does it (`docs/PRIVACY.md` maps each to code):
 
-1. "Nobody in the group sees what you type, not even {organiser}." (members, groups of 3+). Organiser's own form: "Nobody in the group sees what you type."
+1. "Your answers stay private from the group, including {organiser}." (members, groups of 3+). Organiser's own form: "Your answers stay private from the group."
 2. "The group only sees places that work for everyone. No names, no numbers."
 3. "No account."
 4. "This plan deletes itself after 7 days. You can delete your answers any time."
 5. "Before anything goes to the group, we check it doesn't include anyone's private answers." (foot of the group page)
 6. "With just two of you, {organiser} may be able to guess your answers from which places show up."
 7. "With only three of you, someone could sometimes guess an answer from which places show up."
-8. "We can only filter what you tell us."
+8. "Defuse can only filter what you tell it."
 9. "The site's operator can read answers." (first-screen small print, About)
 
 Variants of the same claims, as they appear on other screens (no stronger):
-- 1 → "The group can't see them." (saved card), "Nobody in the group sees this." (form), "Nobody else in the group sees your answers." (landing), "The rest of the group can't open these answers." (sample), "Private: the group doesn't see this thread" (simulator).
-- 2 → "Nothing on the page says why, or whose answer did it." (sample, after an update).
-- Updates → "The places changed. Please vote on the new list." (group, published at the next full hour, no names). "Places update once at least two people's answers have changed, so no one person's answers stand out." (organiser), "These places are already shown. Your answers only count after {organiser} updates them…" (late member).
+- 1 → "The group can't see them." (saved card), "The group doesn't see this." (form), "Your answers stay private from the group." (landing), "The rest of the group can't open these answers." (sample), "Private: the group doesn't see this thread" (simulator).
+- 2 → "The page doesn't say why a place came or went." (sample, after an update).
+- Updates → "The places changed. Please vote on the new list." (group, published at the first full hour at least 10 minutes after the organiser taps Update places, no names). "Places update once at least two people's answers have changed, so no one person's answers stand out." (organiser), "These places are already up. Yours count the next time {organiser} updates them." (late member).
 - Group-chat agent → "The group won't see your answer." / "Not the group. … Your texts also pass through the service that carries my messages." (`src/agent/words.ts`); status line "Runs in the simulator; iMessage hookup needs a line."
 
 Vote counts are shown to the organiser only. The group sees no counts and no leader (a leader marker let throwaway votes read the counts; SECURITY-REVIEW-3 M2). On the final card it sees "Most votes in the group." only with a majority, otherwise "Locked by {organiser}." The shared link is the backend's `/p/<groupKey>` preview page, so the group key passes through the backend's request logs; member and organiser keys do not.
@@ -121,7 +120,7 @@ Not allowed: "secure", "encrypted", "anonymous", "safe", "allergy-safe", "guaran
 
 - **OPEN:** budget bands vs a typed number (PSYCH finding 2). v1 uses bands; test with five students.
 - **OPEN:** 7 days as the delete window (PSYCH open question 5).
-- **OPEN:** remembering answers on this phone for next time. Not in v1.
+- **Built (after v1):** remembering spending, food and walk on this phone only, opt-in, 30 days (docs/PRIVACY.md row 13c).
 - **OPEN:** venue data beyond the curated Berkeley list.
 - **OPEN:** whether the organiser should be able to see "answered" before showing options at all (it is a count, not a limit; kept).
 

@@ -19,10 +19,10 @@ The cloud sessions could not reach the live site or backend (their network block
 - [ ] Reload: the answers are still yours (Edit shows them).
 
 ## 3. Show, vote, update, lock (phone A)
-- [ ] "2 of 3 answered". Tap **Show places to the group**, confirm **Show anyway**. Places appear. No prices (a 3-person group never sees prices).
+- [ ] "2 of 3 answered". Tap **Show places to the group**, confirm **Show anyway**. Places appear. No $ tiers (a 3-person group never sees them; a free spot may still say Free).
 - [ ] Vote on phone B. Phone A shows "1 of 3 voted · the group doesn't see this count". Phone B shows no counts.
 - [ ] On phone B, change the money answer to "Free". Phone A: "There's a new answer…" and no Update button yet (it needs two changed answers).
-- [ ] On phone A, change your own answer too. **Update places** appears; tap it: "Update set for {next full hour}". At that hour, both phones show "The places changed. Please vote on the new list." (phone B only if it saw the old list).
+- [ ] On phone A, change your own answer too. **Update places** appears; tap it: "Update set for {the first full hour at least 10 minutes away}". At that hour, both phones show "The places changed. Please vote on the new list." (phone B only if it saw the old list).
 - [ ] Lock a place on phone A. Both phones show the plan card, **Add to calendar** downloads a file that opens in your calendar at the right time.
 
 ## 4. Delete (phone A)
