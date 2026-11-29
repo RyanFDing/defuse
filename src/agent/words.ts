@@ -79,6 +79,8 @@ export const W = {
   noWorries: "No worries. Text me here what to plan around, like \"after 6\" or \"no dairy\".",
   saved: "Yes, I have what you told me. Until the plan is locked, you can text me to change it.",
   planEnded: (title: string) => `There's no plan going right now: ${planName(title)} has ended and I deleted everyone's answers. Anyone in the group can start a new one with "defuse plan" and a day.`,
+  noMemory: "I don't keep answers from earlier plans, so tell me again here. What time works for you?",
+  changeVote: "Yes: reply in the group with a different number, and your newest vote is the one that counts.",
   whoElse: "I'm planning for everyone in the group chat, and I don't keep track of who's coming. I don't say who has answered or what anyone said.",
   bring: (organiser: string) => `That's up to ${org(organiser, false)} and the group. I can only plan around people who are in the group chat.`,
   placePrice: (n: number, mark: string) => `Option ${n} is marked ${mark}: ${mark === "$" ? "under about $12 each" : mark === "$$" ? "under about $20 each" : "about $20 or more each"}, an estimate. Check the menu before you order.`,

@@ -496,3 +496,27 @@ describe("PSYCH-D1-FINAL-LINES", () => {
     expect(go[0]).not.toMatch(/\d/);
   });
 });
+
+describe("held-out Group E (lane D1)", () => {
+  const plan = { title: "Coffee", organiser_name: "Kai", size: 4, days: ["2026-12-12"], from_hour: 10, to_hour: 22, session_hours: 2 };
+  const read = async (t: string) => (await import("../src/agent/parse")).parseLimits(t, plan as never);
+  it("reads what people said", async () => {
+    expect((await read("morning works, like 10 to 12")).entry.budget).toBeUndefined();
+    expect((await read("morning works, like 10 to 12")).found).toEqual(["10am–12pm"]);
+    expect((await read("under 8 bucks honestly")).found[0]).toMatch(/^the cheapest places I have, about \$10 at most/);
+    expect((await read("lactose intolerant")).entry.avoid).toEqual(["dairy"]);
+    expect((await read("i dont drink coffee lol")).entry.avoid).toEqual(["coffee"]);
+    expect((await read("free all day, any budget")).entry.budget).toBeNull();
+    expect((await read("actually make it 20")).entry.budget).toBe(20);
+    expect((await read("make it 7")).entry.budget).toBeUndefined();
+  });
+  it("classifies the questions", async () => {
+    const { intentOf } = await import("../src/agent/parse");
+    expect(intentOf("whats the point of this", { voting: false }).kind).toBe("what");
+    expect(intentOf("same as last time", { voting: false }).kind).toBe("same-as-before");
+    expect(intentOf("can i change my vote", { voting: false }).kind).toBe("change-vote");
+    expect(intentOf("wait did you tell them im lactose intolerant", { voting: false }).kind).toBe("who-sees");
+    expect(intentOf("1 for sure", { voting: true })).toEqual({ kind: "vote", choice: 1 });
+    expect(intentOf("i vote 2", { voting: true })).toEqual({ kind: "vote", choice: 2 });
+  });
+});

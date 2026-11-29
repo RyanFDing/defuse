@@ -381,3 +381,91 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 ### 96. Dev → Defuse privately: "thank you!!"
 - (no text reply)
 
+## Group E: four people on iMessage (Kai organises), held out
+
+### 97. Kai → group: "defuse plan coffee saturday"
+- **group:** Hi, I'm Defuse, a bot. Kai asked me to help plan the coffee. In a minute I'll text each of you separately to ask what to plan around.
+- **group:** What you tell me stays out of this chat; it only sees places that work for everyone. Skip it if you like and I'll plan with what I have. Say stop and I'll leave you out.
+
+### 98. (clock) → two minutes later: ""
+- **to Kai:** Hi Kai, it's Defuse. You added me to plan the coffee, so I'm asking you privately too.
+- **to Kai:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Luz:** Hi Luz, it's Defuse, the bot Kai added to your group chat to plan the coffee. That's how I have your number.
+- **to Luz:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Mo:** Hi Mo, it's Defuse, the bot Kai added to your group chat to plan the coffee. That's how I have your number.
+- **to Mo:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Nia:** Hi Nia, it's Defuse, the bot Kai added to your group chat to plan the coffee. That's how I have your number.
+- **to Nia:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+
+### 99. Luz → Defuse privately: "morning works, like 10 to 12"
+- (tapback ✅ in private)
+- **to Luz:** Got it: 10am–12pm.
+- **to Luz:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 100. Luz → Defuse privately: "under 8 bucks honestly"
+- (tapback ✅ in private)
+- **to Luz:** Got it: the cheapest places I have, about $10 at most (text "free" if it has to be free).
+- **to Luz:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
+
+### 101. Luz → Defuse privately: "lactose intolerant"
+- (tapback ✅ in private)
+- **to Luz:** Got it: no dairy.
+
+### 102. Mo → Defuse privately: "whats the point of this"
+- **to Mo:** I'm Defuse, a bot that plans this meetup. Each person tells me privately what to plan around; the group only sees places that work for everyone.
+
+### 103. Mo → Defuse privately: "fine. after 2. $15. no nuts pls"
+- (tapback ✅ in private)
+- **to Mo:** Got it: up to $15, no tree nuts, after 2pm.
+
+### 104. Nia → Defuse privately: "can you make it closer to unit 3"
+- **to Nia:** No, I can't do that. I plan around times, spending and food; text me those privately.
+
+### 105. Nia → Defuse privately: "i dont drink coffee lol"
+- (tapback ✅ in private)
+- **to Nia:** Got it: no coffee.
+- **to Nia:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 106. Nia → Defuse privately: "free all day, any budget"
+- (tapback ✅ in private)
+- **to Nia:** Got it: no spending limit.
+
+### 107. Kai → Defuse privately: "same as last time"
+- **to Kai:** I don't keep answers from earlier plans, so tell me again here. What time works for you?
+
+### 108. Kai → Defuse privately: "whatever works for everyone"
+- (tapback ✅ in private)
+- **to Kai:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 109. Kai → group: "go"
+- **group:** 1) Top Dog, $
+- **group:** 2) Sliver Pizzeria, $
+- **group:** 3) Steve's Korean BBQ, $ ⏎ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. No time fits everyone's answers yet, so agree on one here. Reply with a number to vote, or react 👍 to the place you want. Closes Fri at 11:00 AM.
+- **to Kai:** I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.
+- **to Luz:** I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.
+- **to Mo:** I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.
+- **to Nia:** I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.
+
+### 110. Mo → group: "1 for sure"
+- (no text reply)
+
+### 111. Luz → Defuse privately: "wait did you tell them im lactose intolerant"
+- **to Luz:** Not the group, and not the person who started the plan: they see places that fit everyone, never anyone's answers. Whoever runs Defuse can read what you send me, and so can the services that carry my texts and help me read them.
+
+### 112. Nia → Defuse privately: "can i change my vote"
+- **to Nia:** Yes: reply in the group with a different number, and your newest vote is the one that counts.
+
+### 113. Nia → group: "2"
+- (no text reply)
+
+### 114. Mo → Defuse privately: "actually make it 20"
+- (tapback ✅ in private)
+- **to Mo:** Got it: up to $20.
+- **to Mo:** The places already posted don't include this yet. The list updates on the hour once two or more people have changed answers, unless the plan locks first. The group won't see this.
+
+### 115. Luz → Defuse privately: "👍"
+- (no text reply)
+
+### 116. Mo → Defuse privately: "STOP"
+- **to Mo:** Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.
+

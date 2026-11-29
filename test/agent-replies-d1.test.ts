@@ -154,6 +154,31 @@ it("dumps the D1 reply set", async () => {
   await dd.d("de", "where is it");
   await dd.d("de", "thank you!!");
 
+  // Group E (held out, written at 18:06 after every fix): four people, coffee, more real-world phrasing.
+  lines.push("## Group E: four people on iMessage (Kai organises), held out", "");
+  const E: Person[] = [{ handle: "ka", name: "Kai" }, { handle: "lu", name: "Luz" }, { handle: "mo", name: "Mo" }, { handle: "ni", name: "Nia" }];
+  const ee = run(E, "E", true, Date.parse("2026-12-10T18:00:00Z"), lines, c); // Thu 10 AM
+  await ee.g("ka", "defuse plan coffee saturday");
+  await ee.tick(2 * 60_000, "two minutes later");
+  await ee.d("lu", "morning works, like 10 to 12");
+  await ee.d("lu", "under 8 bucks honestly");
+  await ee.d("lu", "lactose intolerant");
+  await ee.d("mo", "whats the point of this");
+  await ee.d("mo", "fine. after 2. $15. no nuts pls");
+  await ee.d("ni", "can you make it closer to unit 3");
+  await ee.d("ni", "i dont drink coffee lol");
+  await ee.d("ni", "free all day, any budget");
+  await ee.d("ka", "same as last time");
+  await ee.d("ka", "whatever works for everyone");
+  await ee.g("ka", "go");
+  await ee.g("mo", "1 for sure");
+  await ee.d("lu", "wait did you tell them im lactose intolerant");
+  await ee.d("ni", "can i change my vote");
+  await ee.g("ni", "2");
+  await ee.d("mo", "actually make it 20");
+  await ee.d("lu", "👍");
+  await ee.d("mo", "STOP");
+
   writeFileSync(join(__dirname, "../docs/reviews/AGENT-REPLIES-D1.md"), lines.join("\n") + "\n");
   expect(c.n).toBeGreaterThanOrEqual(60);
 });

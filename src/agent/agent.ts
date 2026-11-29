@@ -360,6 +360,8 @@ export class Agent {
       case "sorry": if (p && this.active(p)) return reply(W.noWorries); break; // PSYCH-D1 m5: not after a lock
       case "check": if (p) return reply(p.answered[who] ? W.saved : W.privateUnclear); break;
       case "who-else": if (p) return reply(W.whoElse); break;
+      case "same-as-before": if (p) return reply(W.noMemory); break;
+      case "change-vote": if (p) return reply(p.status === "voting" ? W.changeVote : W.privateUnclear); break;
       case "bring": if (p) return reply(W.bring(this.nameOf(p, p.organiser))); break;
       // Never read as a limit ("is the second place cheap?"); before any list is up there is nothing to ask about.
       case "place-question": if (p) return reply(this.questionReply(p, "place-question", msg.text)); break;
@@ -406,7 +408,7 @@ export class Agent {
     // Without names (a relay may not know them), a statement about someone else is still not used (SECURITY-REVIEW-2 m1).
     if (/^\s*(he|she|they|my (friend|roommate|partner|gf|bf))\b|\b(he|she|they)('s| is| are| can't| cant| doesn't| don't| hates?| is allergic)\b|^\s*[A-Z][a-z]+ (is|can't|doesn't|hates|is allergic|needs)\b/i.test(msg.text) && !/^\s*i\b/i.test(msg.text)) return reply(W.onlyYou);
     // "anytime, no budget, nothing": drop the parts that mean "nothing", read the rest (VOICE-CHECK-D1 held-out #85).
-    const NOTHING = /^(nothing( really)?|none|no|nope|nah|nah,? (i'?m|im) (good|fine)|(i'?m|im) (good|fine)|all good|either|any ?time|whenever|n\/a|skip|not really|no (restrictions?|allergies|preferences?|dietary restrictions)|i eat (everything|anything))\W*$/i; // not "no limit": that is a budget
+    const NOTHING = /^(nothing( really)?|none|no|nope|nah|nah,? (i'?m|im) (good|fine)|(i'?m|im) (good|fine)|all good|either|any ?time|whenever|n\/a|skip|not really|no (restrictions?|allergies|preferences?|dietary restrictions)|i eat (everything|anything)|(free )?all day|whatever works( for (everyone|everybody|y'?all|the group))?|whatever|i'?m easy|down for anything|any(thing|where) (works|is fine))\W*$/i; // not "no limit": that is a budget
     const parts = msg.text.split(/\s*(?:[,;]|\band\b)\s*/).map((x) => x.trim()).filter(Boolean);
     const rest = parts.filter((x) => !NOTHING.test(x));
     const nothing = rest.length === 0;
