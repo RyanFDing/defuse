@@ -77,7 +77,7 @@ function App() {
         {route.name === "sample" && <SamplePage />}
         {route.name === "sim" && <SimPage />}
         {route.name === "bad" && (
-          <section class="card">
+          <section class="card empty-state">
             <h1>That link doesn't look complete</h1>
             <p>Ask whoever sent it to copy it again, or start your own plan.</p>
             <a class="btn primary" href="#/new">Start a plan</a>

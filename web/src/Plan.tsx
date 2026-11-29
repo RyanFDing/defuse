@@ -36,7 +36,7 @@ export function PlanPage({ be, groupKey, as, onAfterDelete }: PlanProps) {
   if (view === undefined) return <Spinner label="Opening the plan…" />;
   if (view === null)
     return (
-      <section class="card">
+      <section class="card empty-state">
         <h1>{be.mode === "sample" && !as ? "We can't find this plan from here" : "This plan has ended"}</h1>
         {be.mode === "sample" && !as ? (
           <p>This copy of Defuse has no server, so plans made on someone else's phone can't be opened here. If a friend sent you this, ask them for a link from a copy with a server.</p>

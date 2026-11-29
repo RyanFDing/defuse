@@ -5,6 +5,7 @@
   --radius: 16px; --r-sm: 8px; --r-md: 12px;
   --shadow: 0 1px 2px rgb(29 31 35 / 0.06), 0 2px 8px rgb(29 31 35 / 0.04); --shadow-raised: 0 8px 24px rgb(29 31 35 / 0.10);
   --chat-mine: #2f6f5e; --chat-mine-ink: #ffffff;
+  --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8579' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E");
   --t-display: 2.125rem; --t-title: 1.5rem; --t-heading: 1.1875rem; --t-body: 1.0625rem; --t-label: 0.9375rem; --t-caption: 0.8125rem;
   --lh-body: 1.412; --lh-label: 1.333; --lh-caption: 1.385; /* 17/24, 15/20, 13/18 (PRO-BAR Part 2 type) */
   --ease-layout: cubic-bezier(.23, 1, .32, 1); --ease-confirm: cubic-bezier(.34, 1.56, .64, 1);
@@ -15,7 +16,7 @@
     --bg: #15161a; --card: #1f2126; --ink: #ecebe7; --muted: #a9adb5; --line: #353840;
     --accent: #6cc3a8; --accent-ink: #0f1a16; --accent-soft: #20332d; --warn: #f2b765; --warn-soft: #3a2d1a;
     --ok: #86d6a0; --ok-soft: #1c3324; --danger: #ff8a7d; --danger-ink: #2a0d0a; --focus: #8ab4ff; --surface-2: #2a2d33; --line-strong: #757a84;
-    --chat-mine: #6cc3a8; --chat-mine-ink: #0f1a16; --shadow: none; --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.4);
+    --chat-mine: #6cc3a8; --chat-mine-ink: #0f1a16; --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E"); --shadow: none; --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }
 }
@@ -23,7 +24,7 @@
   --bg: #15161a; --card: #1f2126; --ink: #ecebe7; --muted: #a9adb5; --line: #353840;
   --accent: #6cc3a8; --accent-ink: #0f1a16; --accent-soft: #20332d; --warn: #f2b765; --warn-soft: #3a2d1a;
   --ok: #86d6a0; --ok-soft: #1c3324; --danger: #ff8a7d; --danger-ink: #2a0d0a; --focus: #8ab4ff; --surface-2: #2a2d33; --line-strong: #757a84;
-  --chat-mine: #6cc3a8; --chat-mine-ink: #0f1a16; --shadow: none; --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.4);
+  --chat-mine: #6cc3a8; --chat-mine-ink: #0f1a16; --empty-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E"); --shadow: none; --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -61,6 +62,9 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .card > :first-child, .card > .sr-only:first-child + * { margin-top: 0; }
 .card > :last-child { margin-bottom: 0; } /* the card's padding is the only space at its edges */
 .card.muted { background: transparent; box-shadow: none; }
+/* Error and empty states: one muted 64px illustration slot above the heading (PRO-BAR Part 2 screen 9). Decorative only. */
+.card.empty-state::before { content: ""; display: block; width: 64px; height: 64px; margin-bottom: 16px; border-radius: 999px;
+  background: var(--empty-glyph) center / 32px no-repeat, var(--surface-2); }
 .card.organiser { border-color: var(--accent); }
 .card.private { background: var(--accent-soft); border-color: transparent; }
 .card.final { border: 2px solid var(--accent); }
