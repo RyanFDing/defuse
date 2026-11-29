@@ -13,6 +13,16 @@ export const planName = (title: string) => (/^[A-Z][a-z]+(\s|$)/.test(title) && 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 // The legend and caution under the places. Kept word for word in the leak check's allowed phrases (src/core/leakcheck.ts).
+/** The shortest run of words from the first title that matches no other title, for the "which plan" example. */
+function uniquePrefix(titles: string[]): string {
+  const words = titles[0].toLowerCase().split(/\s+/).filter(Boolean);
+  for (let k = 1; k <= words.length; k++) {
+    const pre = words.slice(0, k).join(" ");
+    if (!titles.slice(1).some((t) => t.toLowerCase().includes(pre))) return pre;
+  }
+  return words.join(" ") || "dinner";
+}
+
 export const OPTIONS_FOOTER = "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies.";
 /** Groups of 3 or fewer: no prices at all (PRO-BAR M2). */
 export const OPTIONS_FOOTER_SMALL = "These fit the answers I have. Check menus for allergies.";
@@ -55,7 +65,7 @@ export const W = {
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
   needMore: (answered: number, size: number, need: number) => size <= 3 ? "Not enough answers yet. Say \"go\" again in a while." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
-  whichPlan: (titles: string[]) => `You're in ${titles.length} plans with me: ${titles.map((t) => planName(t)).join(" and ")}. Which one is this for? Start with its name and a colon, like "${(titles[0].split(/\s+/)[0] || "dinner").toLowerCase()}: after 6", and I'll save it there. Nothing is saved until then.`,
+  whichPlan: (titles: string[]) => `You're in ${titles.length} plans with me: ${titles.map((t) => planName(t)).join(" and ")}. Which one is this for? Send it again with the plan's name and a colon first, like "${uniquePrefix(titles)}: your answer". I haven't saved that message, and nobody in either group can see it.`,
   busy: "I can't start a new plan right now. Say \"defuse plan\" again in about an hour and I'll start it.",
   planCap: "No, that's enough new plans for this chat today. Try again tomorrow.",
   confirmFew: (n: number) => `Only ${n} ${n === 1 ? "person has" : "people have"} answered. With this few, the places can hint at what people said. Say "go anyway" in the group to post them.`,

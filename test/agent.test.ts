@@ -469,3 +469,18 @@ describe("SECURITY-REVIEW-5", () => {
     expect(texts(await h.dm(ALEX, "i drew a blank, after 6 works"), "private", ALEX).join(" ")).toMatch(/Got it/);
   });
 });
+
+describe("PSYCH-WHICH-PLAN", () => {
+  it("a prefix that matches two plans asks again, and the example names one plan only", async () => {
+    const h = harness();
+    await h.group(ALEX, "defuse plan dinner fri thursday");
+    await h.advance(60_000);
+    const two = PEOPLE.filter((p) => p.handle === BLAKE || p.handle === DREW);
+    await h.agent.handle({ id: "g2-1", thread: { kind: "group", id: "group-2" }, from: DREW, text: "defuse plan dinner sat friday", at: h.now, members: two, membersComplete: true });
+    await h.advance(2 * 60_000);
+    const titles = h.agent.state.plans.map((p) => p.title);
+    const ask = texts(await h.dm(BLAKE, "dinner: no peanuts"), "private", BLAKE).join(" ");
+    expect(ask, titles.join("|")).toMatch(/Which one is this for\?/);
+    expect(h.agent.state.plans.every((p) => !p.answered[BLAKE])).toBe(true);
+  });
+});

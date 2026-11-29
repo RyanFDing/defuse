@@ -80,6 +80,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **SECURITY-REVIEW-5 applied** (opus, 0 BLOCKER, 1 MAJOR, 6 MINOR). M1: someone in two live plans is asked which one ("dinner: …") and nothing is saved until they say, so an answer can't silently land in a group of two. m1: lower-case word-names next to a cue ("no nuts for drew") still count as someone else. m2: a failed lock no longer marks the plan final; past-day plans close with one line, others retry in an hour. m3: the organiser is told when a plan can take no more answers (no count). m4: `404.html` always stays on the site's own origin. m5: PRIVACY row 13d (other pages on www.rding.dev share browser storage; a subdomain fixes it, Needs Ryan). m6: "Delete my answers" also clears a half-done form in that tab.
 
+- **"Which plan?" message reviewed** (`docs/reviews/PSYCH-WHICH-PLAN.md`, applied): it says to send the answer again with the plan's name first, that the message wasn't saved and nobody in either group can see it; a prefix that matches two plans asks again; the example is a prefix that matches one plan only.
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.

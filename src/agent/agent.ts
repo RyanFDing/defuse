@@ -314,7 +314,8 @@ export class Agent {
     if (live.length > 1) {
       const m = /^\s*([^:\n]{2,40}):\s*([\s\S]*)$/.exec(msg.text);
       const key = m?.[1].trim().toLowerCase() ?? "";
-      const pick = key ? live.find((x) => x.title.toLowerCase().includes(key)) : undefined;
+      const hits = key ? live.filter((x) => x.title.toLowerCase().includes(key)) : [];
+      const pick = hits.length === 1 ? hits[0] : undefined; // two matches ("dinner" for Dinner Fri and Dinner Sat) ask again (PSYCH-WHICH-PLAN 2)
       if (!pick) return reply(W.whichPlan(live.map((x) => x.title)));
       p = pick;
       msg = { ...msg, text: m![2] };
