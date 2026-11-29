@@ -14,7 +14,7 @@ Before you record or present: open both pages once, tap "Reset the sample" on th
 |---|---|
 | "Somebody in your group chat can't afford the place everyone picked. Somebody else can't eat there. Neither wants to type it." | Slide 2 of the deck, or a plain group-chat mock with the cursor blinking. No Defuse yet. |
 | "(For a serious allergy, still tell the group or the restaurant: Defuse can only filter what you tell it.)" | Same slide; the small line under the headline. |
-| "Defuse. Plan the meetup. Keep the awkward part private." | Title card: Defuse, with the verb line. |
+| "Defuse. Plan the meetup. Keep the awkward part out of the group chat." | Title card: Defuse, with the verb line. |
 | "One link goes in the group chat. No account, no app." | https://www.rding.dev/defuse/#/sample opens. The banner reads "Sample run with a fictional group." Hold on it for a beat. |
 | "Each person opens it on their own phone and answers privately: free times, how much they want to spend, foods they can't or won't eat, how far they'll walk." | Tap "A private view", then "Blake". Show Blake's answers and the line "Nobody else in the group sees this". |
 | "The group only ever sees places that fit everyone. No names. No budgets. No reasons." | Tap "What the group sees". Scroll the places and the vote. Point at the line above the places: "Walk times and hours are estimates. Check before you go." |
@@ -32,8 +32,8 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 
 | Spoken line | What is on screen |
 |---|---|
-| "Think of the last time a group picked a place and you went along. Say nothing. That quiet is what Defuse is for." | Deck slide 2. No hands, no show of who. |
-| "Plan the meetup. Keep the awkward part private." | Deck slide 1. |
+| "Think of the last time a group picked a place and you went along. You don't have to say anything. That quiet is what Defuse is for." | Deck slide 2. No hands, no show of who. |
+| "Plan the meetup. Keep the awkward part out of the group chat." | Deck slide 1. |
 | "This is the sample. It runs in your browser with a fictional group, so nothing here is a real person." | The sample page. Point at the banner: "Sample run with a fictional group." |
 | "One link for the group chat. Each person answers on their own phone: free times, a spending band from free to any price, foods they can't or won't eat, diet, how far they'll walk. No account, no app." | Tap "A private view", then "Blake". Scroll Blake's answers. Point at "Nobody else in the group sees this". |
 | "Nobody in the group sees anyone's answers. No names, no budgets, no reasons. Vote counts go to the organiser only." | Tap "What the group sees". Show the places and the vote. Point at the line above the places: "Walk times and hours are estimates. Check before you go." (spoken: "Walk times and hours are our estimates.") |
@@ -55,3 +55,4 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 - That real groups use it, or that it was tested with real friends. One independent reviewer ran the live flow; no real group has used it. The sample page itself is fictional.
 - Any promise about what nobody can work out. Say "nothing on the page says why".
 - The name of any competing app or company.
+- Don't scroll the simulator's updated list on stage: it still shows a pizza place after Drew's private "no dairy" (a venue-data gap, logged in `docs/lanes/D6.md`). Point at "Options updated." and Drew's thread only.

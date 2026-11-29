@@ -109,7 +109,7 @@ a{color:var(--acc2)}
 <div class="card"><p class="small">After Update</p><ol><li class="new">Café Milano</li><li>Sharetea</li><li>Gardner Stacks study rooms</li></ol></div>
 </div>
 <div>
-<h2 style="font-size:clamp(28px,4.4vw,52px)">Two private answers change. <span class="k">One place swaps.</span><br>Nothing says why.</h2>
+<h2 style="font-size:clamp(28px,4.4vw,52px)">Two private answers change. <span class="k">One place swaps.</span><br>The page doesn't say why.</h2>
 <p>Two people changed their answers privately. The organiser tapped Update. Nobody had to type “no pizza” in the chat.</p>
 <p class="small">Sample run with fictional people. In small groups, people can sometimes still guess.</p>
 </div>
@@ -122,7 +122,7 @@ a{color:var(--acc2)}
 <div>
 <h2>How it works</h2>
 <ul>
-<li>Each person's answers stay private from the group.</li>
+<li>Your answers stay private from the group, including the organiser (groups of 3 or more).</li>
 <li>The group sees only places that fit everyone.</li>
 <li>Places change only after two people's answers change, on the hour.</li>
 <li><span class="k">7 days</span>, then the plan deletes itself.</li>
@@ -152,31 +152,31 @@ a{color:var(--acc2)}
 <!-- NOTES 7: Be exact. The backend is deployed, so a plan made on the site opens on other phones. One independent reviewer has run the flow end to end on the live backend (and the fixes from that run are in); no real group has used it yet. Never say it has users. The sample page (its banner says so) is a fictional group, in the browser, nothing sent anywhere. Invite people to scan now. Left QR: the site (its landing page links the sample). Right QR: the group-chat simulator. -->
 <section class="slide" aria-label="Slide 7">
 <div class="in">
-<h2>Try it now. <span class="k">Start a plan, or open the sample.</span></h2>
+<h2>Try it now. <span class="k">See the sample, then start one for your group.</span></h2>
 <div class="qrs">
 <div class="qr"><img src="img/qr-live.svg" alt="QR code for the site" width="200" height="200">The site<br><a href="https://www.rding.dev/defuse/">rding.dev/defuse</a></div>
 <div class="qr"><img src="img/qr-sim.svg" alt="QR code for the group-chat simulator" width="200" height="200">Group-chat simulator<br><a href="https://www.rding.dev/defuse/#/sim">rding.dev/defuse/#/sim</a></div>
 </div>
-<p class="small">The live site is up. One independent reviewer ran the web flow on it end to end and tried to break it; we fixed what they found. No real group has used it yet.</p>
+<p class="small">On the site, “See how it works” opens the sample: a fictional group, in your browser. The live site is up. One independent reviewer ran the web flow on it end to end and tried to break it; we fixed what they found. No real group has used it yet.</p>
 </div>
 </section>
 
-<!-- NOTES 8: These are our own tests, not user results. Be straight about the red team: the leak check was tested on text written to slip past it, 669 leaky and 352 clean messages in all (a dev set plus eight blind sets). First-pass catch rates, before any tuning on that set: 86%, 65%, 67% on the first three blind sets, then 70%, 71%, 79%, 80%, 84% on five more. It has stopped moving at about 4 leaks in 5. False alarms were 0 on the first three sets and 0 to 5 per set on the newer ones; zero on clean text can also mean not strict enough. After tuning each set is 100%, but that is tuning on the same sets, not a forecast. Tests: 233 pass (plus one expected failure that documents a known gap). 54 checks is the phone-size browser walk (scripts/e2e.mjs, count from the last run). The TypeScript core also matches the original Python on 300 random cases. On the web page the group text is built only from place names and fixed labels, so the leak check is a second line of defence. -->
+<!-- NOTES 8: These are our own tests, not user results. Be straight about the red team: the leak check was tested on text written to slip past it, 669 leaky and 352 clean messages in all (a dev set plus eight blind sets). First-pass catch rates, before any tuning on that set: 86%, 65%, 67% on the first three blind sets, then 70%, 71%, 79%, 80%, 84% on five more. It has stopped moving at about 4 leaks in 5. False alarms were 0 on the first three sets and 0 to 5 per set on the newer ones; zero on clean text can also mean not strict enough. After tuning each set is 100%, but that is tuning on the same sets, not a forecast. Tests: 246 pass (plus one expected failure that documents a known gap). 54 checks is the phone-size browser walk (scripts/e2e.mjs, count from the last run). The TypeScript core also matches the original Python on 300 random cases. On the web page the group text is built only from place names and fixed labels, so the leak check is a second line of defence. -->
 <section class="slide" aria-label="Slide 8">
 <div class="in two">
 <div>
 <h2>Numbers from <span class="k">our own tests</span></h2>
 <p class="small">Not user results.</p>
 <div class="stats two">
-<div class="card stat"><b>233</b><span>automated tests pass</span></div>
+<div class="card stat"><b>246</b><span>automated tests pass</span></div>
 <div class="card stat"><b>54</b><span>checks in a phone-size browser walk</span></div>
 </div>
 </div>
 <div>
 <div class="card redteam">
-<p><b>Leak-check red team</b>: 669 leaky and 352 clean messages, written to slip past it.</p>
+<p><b>Leak-check red team</b>: 669 leaky messages written to slip past it, and 352 clean ones.</p>
 <p>First pass on unseen sets, before tuning: <span class="k">65% to 86%</span>. Newest five: 70, 71, 79, 80, 84%.</p>
-<p class="small">False alarms: 0 to 5 per set on the newer sets. On the web page, group text comes only from place names and fixed labels, so this is a second line of defence.</p>
+<p class="small">False alarms: 0 to 5 per blind set of 40 to 63 clean messages on the newer sets. On the web page, group text comes only from place names and fixed labels, so this is a second line of defence.</p>
 </div>
 </div>
 </div>
@@ -189,7 +189,7 @@ a{color:var(--acc2)}
 <ul>
 <li><b>Plan the next one</b>: one tap reuses the title and the group size.</li>
 <li><b>Remember my budget, food and distance</b>: on this phone only, for 30 days, never your times. Off unless you tick it.</li>
-<li>Nobody has to be the awkward one again.</li>
+<li>Nobody has to type a budget in the chat, the first time or the next.</li>
 </ul>
 <p class="status">Whether groups come back is untested.</p>
 </div>
@@ -214,13 +214,13 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. The backend is already deployed; one reviewer has run it end to end; the real test is the first time real friends use it. The group-chat agent and other campuses come later; keep that for questions, it is not part of the ask. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
+<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, on the web link. The backend is already deployed; one independent reviewer has tested it end to end; the real test is the first time real friends use it. The group-chat agent and other campuses come later; keep that for questions, it is not part of the ask. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
 <section class="slide" aria-label="Slide 11">
 <div class="in two">
 <div>
 <h2>What's next.<br><span class="k">The ask.</span></h2>
 <ul>
-<li><b>3 to 5 groups:</b> plan one real meetup with us this month.</li>
+<li><b>3 to 5 groups:</b> use it for your next real meetup, then tell us how it went.</li>
 <li>Scan, or find us after. We'll set it up with you.</li>
 </ul>
 <p class="small">Started at the Berkeley x Stanford Grok Bot Hackathon, Nov 19, 2026, as five Grok Bot templates. Finished as a web product and a group-chat agent.</p>
