@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DIET_WORDS } from "../src/core/lexicon";
 import { emptyTables, memoryStore } from "../src/core/memoryStore";
 import { previewHtml, previewTags } from "../src/core/preview";
-import { pool, validateEntry, type Entry, type PlanShape } from "../src/core/pool";
+import { canonical, pool, validateEntry, type Entry, type PlanShape } from "../src/core/pool";
 import * as svc from "../src/core/service";
 import { pacificToUtc } from "../src/core/time";
 import { familyOf, fits, wordRe } from "../src/core/venues";
@@ -26,6 +26,8 @@ interface Run {
   /** For each published round, the answers that were in when it was computed (the latest from each person). */
   pooled: Record<number, Entry[]>;
   pooledAt: Record<number, number>;
+  /** [from, to) ranges of views that must all be identical: nobody can count or time answers from the group link. */
+  quiet: [number, number][];
   settings: PlanShape & { size: number };
 }
 
@@ -33,7 +35,7 @@ interface Run {
  * One plan, played out. `assign` maps answer slots to member keys, so the same answers can be given by different people.
  * Returns everything group-visible along the way.
  */
-async function play(seed: Rng, size: number, assign?: number[]): Promise<Run> {
+async function play(seed: Rng, size: number, assign?: number[], saveOrder?: number[]): Promise<Run> {
   const r = seed;
   let now = START;
   const tables = emptyTables();
@@ -44,9 +46,10 @@ async function play(seed: Rng, size: number, assign?: number[]): Promise<Run> {
   await svc.createPlan(s, { groupKey, organiserKey, settings });
   const members = Array.from({ length: size }, () => key(r)); // members[0] is the organiser's own answer link
   const order = assign ?? members.map((_, i) => i);
+  const saving = saveOrder ?? members.map((_, i) => i); // the order answers arrive in
   const answers = members.map(() => (r.bool(0.85) ? genEntry(r, shape) : null)); // null = never answers (a silent member)
   const late = members.map(() => (r.bool(0.4) ? genEntry(r, shape) : null)); // a changed answer after the places are shown
-  const run: Run = { views: [], previews: [], entries: [], pooled: {}, pooledAt: {}, settings };
+  const run: Run = { views: [], previews: [], entries: [], pooled: {}, pooledAt: {}, quiet: [], settings };
   const current = new Map<string, Entry>();
   const snap = () => { const p = tables.plans[0]; if (p.published && !(p.round in run.pooled)) { run.pooled[p.round] = [...current.values()]; run.pooledAt[p.round] = now; } };
   const look = async () => {
@@ -59,13 +62,18 @@ async function play(seed: Rng, size: number, assign?: number[]): Promise<Run> {
   const save = async (slot: number, e: Entry | null) => {
     if (!e) return;
     await svc.saveEntry(s, { groupKey, memberKey: members[order[slot]], entry: e });
-    const v = validateEntry(e, shape);
+    // The oracle is the generated answer itself (canonical words), not validateEntry's output, so a validator that drops
+    // part of an answer can't also drop it from what the test looks for.
+    validateEntry(e, shape);
+    const v: Entry = { ...e, avoid: [...new Set(e.avoid.map(canonical))], diet: [...new Set(e.diet)] };
     run.entries.push(v);
     current.set(members[order[slot]], v);
   };
 
   await look();
-  for (let i = 0; i < size; i++) { await save(i, answers[i]); await look(); }
+  let from = run.views.length - 1;
+  for (const i of saving) { await save(i, answers[i]); await look(); }
+  run.quiet.push([from, run.views.length]); // answers arriving before the places are shown change nothing the group sees
   await svc.showOptions(s, { organiserKey, confirmFew: true });
   snap();
   await look();
@@ -75,9 +83,11 @@ async function play(seed: Rng, size: number, assign?: number[]): Promise<Run> {
       if (answers[i] && pub.options.length && r.bool(0.7)) await svc.vote(s, { groupKey, memberKey: members[order[i]], optionId: r.pick(pub.options).id });
     }
     await look();
-    for (let i = 0; i < size; i++) { await save(i, late[i]); await look(); }
+    from = run.views.length - 1;
+    for (const i of saving) { await save(i, late[i]); await look(); }
     const res = await svc.showOptions(s, { organiserKey });
     await look();
+    run.quiet.push([from, run.views.length]); // late answers, and asking for an update, change nothing until the hour
     if (res.ok && res.updateAt) {
       now = res.updateAt + r.int(0, 50) * 60000;
       await svc.publishScheduled(s, { planId: tables.plans[0]._id });
@@ -103,6 +113,7 @@ describe("group-visible output never carries a private value (sizes 2 to 6)", ()
     it(`size ${size}: no limit word, money amount, pooled value or count reaches the group link`, async () => {
       await forAll(`group privacy, size ${size}`, async (r) => {
         const run = await play(r, size);
+        for (const [a, b] of run.quiet) for (let i = a + 1; i < b; i++) expect(run.views[i], `view ${i} changed while answers came in`).toEqual(run.views[a]);
         for (const v of run.views) {
           // Shape: only the fields the group link may read (SPEC-WEB section 3). No counts, entries or pooled values.
           expect(Object.keys(v).sort()).toEqual(GROUP_KEYS);
@@ -141,9 +152,10 @@ describe("group-visible output never carries a private value (sizes 2 to 6)", ()
       const seed = r.int(1, 2 ** 31);
       const { rng } = await import("./prop");
       const perm = Array.from({ length: size }, (_, i) => i).sort(() => r.next() - 0.5);
+      const arrival = Array.from({ length: size }, (_, i) => i).sort(() => r.next() - 0.5);
       const a = await play(rng(seed), size);
-      const b = await play(rng(seed), size, perm);
-      // Same answers, same plan and keys, handed to different people: the group's pages must be identical.
+      const b = await play(rng(seed), size, perm, arrival);
+      // Same answers, same plan and keys, handed to different people and arriving in another order: identical group pages.
       const strip = (run: Run) => run.views.map((v) => ({ ...v, expiresAt: 0 }));
       expect(strip(b)).toEqual(strip(a));
     }, Math.ceil(RUNS / 3));
@@ -169,6 +181,18 @@ describe("group-visible output never carries a private value (sizes 2 to 6)", ()
       if (!res.ok) return;
       expect(res.updateAt! % 3600000).toBe(0);
       expect(res.updateAt! - now).toBeGreaterThanOrEqual(10 * 60000);
+      // A twin plan whose answers all came in at the start, asked at the same moment, gets the same hour.
+      const showAt = now;
+      now = START;
+      const t2 = emptyTables(), s2 = memoryStore(t2, () => {}, () => now);
+      const g2 = key(r), o2 = key(r);
+      await svc.createPlan(s2, { groupKey: g2, organiserKey: o2, settings: { title: "Floor dinner", organiser_name: "Sam", size: 4, ...shape } });
+      for (const m of ms.slice(0, 3)) await svc.saveEntry(s2, { groupKey: g2, memberKey: m, entry: answer() });
+      await svc.showOptions(s2, { organiserKey: o2, confirmFew: true });
+      for (const m of ms.slice(2)) await svc.saveEntry(s2, { groupKey: g2, memberKey: m, entry: answer() });
+      now = showAt;
+      const res2 = await svc.showOptions(s2, { organiserKey: o2 });
+      if (t2.plans[0].published && res2.ok) expect(res2.updateAt).toBe(res.updateAt);
       const round = tables.plans[0].round;
       now = res.updateAt! - 1;
       expect(await svc.publishScheduled(s, { planId: tables.plans[0]._id })).toBe(false); // not before the hour

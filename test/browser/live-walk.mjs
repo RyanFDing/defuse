@@ -24,6 +24,7 @@ import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { serveSite } from "./serve.mjs";
 import { startMockConvex } from "./convex-mock.mjs";
@@ -109,6 +110,39 @@ async function editAnswers(page, picks = {}) {
 }
 const noHScroll = async (page, where) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no horizontal scroll: ${where}`);
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+
+
+const privateRe = /\$10|10 or less|vegetarian|peanut|dairy|budget|skipp?ed/i;
+// ---- extra checks ----
+const GROUPVIEW_KEYS = ["title", "organiser_name", "size", "days", "from_hour", "to_hour", "status", "round", "options", "window", "window_label", "empty", "change_notice", "final", "expiresAt"].sort(); // GroupView in src/core/service.ts
+const OPTION_KEYS = ["id", "name", "address", "kind", "price_label", "walk_label", "hours_label", "map_url"].sort(); // PublicOption in src/core/venues.ts
+const venuesData = JSON.parse(readFileSync(join(repo, "data", "venues.json"), "utf8"));
+const sameKeys = (o, want) => JSON.stringify(Object.keys(o).sort()) === JSON.stringify(want);
+/** Checks every groupView/preview result the mock has sent so far: exact keys, no money figures, no private words. */
+function checkRecordedViews(when) {
+  const views = mock.stats.views;
+  ok(views.length > 0, `${when}: the mock recorded group-view results (${views.length})`);
+  const bad = [];
+  for (const { name, json } of views) {
+    const v = JSON.parse(json);
+    const opts = [...v.options, ...(v.final?.option ? [v.final.option] : [])];
+    if (!sameKeys(v, GROUPVIEW_KEYS)) bad.push(`${name} top-level keys: ${Object.keys(v).sort()}`);
+    for (const o of opts) if (!sameKeys(o, OPTION_KEYS)) bad.push(`${name} option keys: ${Object.keys(o).sort()}`);
+    if (v.final && !sameKeys(v.final, ["option", "window", "window_label", "by_majority"].sort())) bad.push(`${name} final keys: ${Object.keys(v.final).sort()}`);
+    const m = json.match(/\$\s?\d/) ?? json.match(privateRe);
+    if (m) bad.push(`${name} contains "${m[0]}"`);
+  }
+  ok(bad.length === 0, `${when}: all ${views.length} recorded group-view results have exact keys and no money figure or private word${bad.length ? ` (${bad[0]})` : ""}`);
+}
+/** Waits until the mock has pushed no Transition for `quietMs`, so a wrong live push would already have landed. */
+async function mockQuiet(quietMs = 500) {
+  let last = -1, since = Date.now();
+  for (;;) {
+    if (mock.stats.transitions !== last) { last = mock.stats.transitions; since = Date.now(); }
+    else if (Date.now() - since >= quietMs) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
 
 let failure = null;
 try {
@@ -205,7 +239,9 @@ try {
   await noHScroll(stranger, "group page");
   const body = await stranger.locator("main").innerText();
   if (verbose) console.log(body);
-  const privateRe = /\$10|10 or less|vegetarian|peanut|dairy|budget|skipp?ed/i;
+  const strangerHtml = await stranger.evaluate(() => document.documentElement.outerHTML);
+  const hitHtml = strangerHtml.replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "").match(/\$\s?\d|\$10|10 or less|vegetarian|peanut|dairy|budget|skipp?ed/i);
+  ok(!hitHtml, `stranger's whole group-page HTML shows no money figure or private value${hitHtml ? ` (found "${hitHtml[0]}")` : ""}`);
   const hit = body.replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "").match(privateRe);
   ok(!hit, `group page shows no private value${hit ? ` (found "${hit[0]}")` : ""}`);
 
@@ -231,6 +267,7 @@ try {
   await noHScroll(fourth.page, "fourth: saved late");
   for (const m of [...members.slice(0, 2), fourth]) ok(await m.page.getByText("may still show places that don't fit your answers").isVisible(), `${m.name}: late change is saved with the may-still-show notice`);
   ok(mock.tables.entries.find((e) => e.entry.budget === 0) && mock.tables.entries.find((e) => e.entry.avoid.includes("dairy")) && mock.tables.entries.length === 4, "the backend holds the new Free limit, the added Dairy and a fourth answer");
+  await mockQuiet();
   ok(JSON.stringify(await stranger.locator(".oname").allTextContents()) === JSON.stringify(places), "late answers don't change the group's list by themselves");
 
   await org.getByRole("button", { name: "Refresh" }).click();
@@ -292,6 +329,23 @@ try {
   pinnedBug(openWithNotice.length === 0, `pages open through the update (${[...members.map((m) => m.name), "fourth", "stranger"].join(", ")}) get the new list and lose their votes, but no "The places changed" notice (web/src/Plan.tsx Results, seenRound)`);
   const after = (await stranger.locator("main").innerText()).replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "");
   if (verbose) console.log(after);
+  const afterHtml = (await stranger.evaluate(() => document.documentElement.outerHTML)).replace(/\$ is under \$12 a person, \$\$ under \$20\./g, "");
+  const hitHtml2 = afterHtml.match(/\$\s?\d|\$10|10 or less|vegetarian|peanut|dairy|budget|skipp?ed/i);
+  ok(!hitHtml2, `stranger's group-page HTML after the update shows no money figure or private value${hitHtml2 ? ` (found "${hitHtml2[0]}")` : ""}`);
+  // Round 2 must honour the budgets: someone answered Free and someone added Dairy.
+  {
+    const cards = await stranger.locator("ol.options > li").evaluateAll((els) => els.map((e) => ({ name: e.querySelector(".oname")?.textContent ?? "", meta: e.querySelector(".meta")?.textContent ?? "", text: e.textContent ?? "" })));
+    ok(cards.length >= 1 && cards.every((c) => c.meta.startsWith("Free spot on campus")), `after the update every place card is a free spot (${cards.map((c) => `${c.name}: ${c.meta.split(" · ")[0]}`).join("; ")})`);
+    const dairyWords = mock.core.FAMILIES.dairy;
+    const wordHit = cards.flatMap((c) => dairyWords.filter((w) => c.text.toLowerCase().includes(w)).map((w) => `${c.name}: ${w}`));
+    ok(wordHit.length === 0, `no shown place card mentions a dairy word${wordHit.length ? ` (${wordHit[0]})` : ""}`);
+    const shown = JSON.parse(mock.stats.views.at(-1).json).options.map((o) => o.id);
+    const venues = shown.map((id) => venuesData.find((v) => v.id === id));
+    ok(venues.length >= 1 && venues.every((v) => v && v.kind === "free"), `backend round-2 options are all free venues (${shown.join(", ")})`);
+    const dairyVenue = venues.filter((v) => v && [...v.serves, ...v.prominent].some((w) => dairyWords.includes(String(w).toLowerCase())));
+    ok(dairyVenue.length === 0, `no round-2 option serves or prominently features dairy${dairyVenue.length ? ` (${dairyVenue[0].id})` : ""}`);
+  }
+  checkRecordedViews("after the update");
   const hit2 = after.match(privateRe);
   ok(!hit2, `group page after the update shows no private value${hit2 ? ` (found "${hit2[0]}")` : ""}`);
   ok(!/Sam updated|updated the places|because|changed (his|her|their)/i.test(after), "the update names nobody and gives no reason");
@@ -330,6 +384,7 @@ try {
   const finalBody = (await late.locator("main").innerText()).match(privateRe);
   ok(!finalBody, "final group page shows no private value");
   await noHScroll(late, "final group page");
+  checkRecordedViews("at the end");
 } catch (e) {
   failure = e;
 } finally {

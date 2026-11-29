@@ -35,7 +35,7 @@ export async function loadCore() {
   const out = join(dir, "core.mjs");
   await esbuild.build({
     stdin: {
-      contents: `export * as svc from "./src/core/service"; export { memoryStore, emptyTables } from "./src/core/memoryStore"; export { UserError } from "./src/core/errors"; export { hashKey } from "./src/core/keys";`,
+      contents: `export * as svc from "./src/core/service"; export { memoryStore, emptyTables } from "./src/core/memoryStore"; export { UserError } from "./src/core/errors"; export { hashKey } from "./src/core/keys"; export { FAMILIES } from "./src/core/lexicon";`,
       resolveDir: repo, loader: "ts",
     },
     bundle: true, format: "esm", platform: "node", target: "node20", outfile: out, logLevel: "error",
@@ -82,7 +82,8 @@ export async function startMockConvex({ log = () => {} } = {}) {
   const now = () => Date.now() + clock.offset;
   const store = memoryStore(tables, () => {}, now);
   const problems = [];
-  const stats = { connections: 0, mutations: 0, queries: 0, transitions: 0, failedMutations: 0, httpRequests: [], scheduled: [], scheduledRuns: [] };
+  const stats = { connections: 0, mutations: 0, queries: 0, transitions: 0, failedMutations: 0, httpRequests: [], scheduled: [], scheduledRuns: [], views: [] };
+  // views: every result sent for plans:groupView / plans:preview, as { name, args, json, at }.
   const jobs = new Set(); // scheduled publishScheduled runs: { at, planId, timer }
   const conns = new Set();
   let ts = 1n; // the deployment's commit timestamp; each successful mutation moves it on by one
@@ -138,7 +139,9 @@ export async function startMockConvex({ log = () => {} } = {}) {
     stats.queries++;
     const name = fnName(q.udfPath);
     if (!name || !QUERIES.has(name)) return { ok: false, message: `Could not find public function for '${q.udfPath}'` };
-    return call(name, q.args);
+    const r = await call(name, q.args);
+    if (r.ok && (name === "groupView" || name === "preview")) stats.views.push({ name, json: JSON.stringify(convexToJson(r.value)), at: Date.now() });
+    return r;
   }
 
   function connection(ws) {
@@ -226,7 +229,7 @@ export async function startMockConvex({ log = () => {} } = {}) {
   }
 
   return {
-    tables, problems, stats, now,
+    tables, problems, stats, now, core,
     /** Moves the deployment's clock forward by `ms`, then runs every scheduled job now due (and refreshes subscribers). */
     advanceClock(ms) {
       clock.offset += ms;
