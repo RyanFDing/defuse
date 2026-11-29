@@ -1,5 +1,5 @@
 // Defuse's group-chat agent on a Mac: reads Messages' chat.db, runs the agent, sends with AppleScript.
-// Build: npm run build:mac   Run: node imessage/mac/dist/run.js [--dry-run] [--config imessage/mac/config.json]
+// Build: npm run build:mac   Run: node imessage/mac/dist/run.js [--check | --dry-run] [--once] [--config imessage/mac/config.json]
 // Needs: macOS signed in to Messages, Full Disk Access for the terminal app (to read chat.db). See docs/IMESSAGE-SETUP.md.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -8,14 +8,15 @@ import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Agent, newAgentState, type AgentState } from "../../src/agent/agent";
 import { modelFromEnv } from "../../src/agent/model";
-import { appleScriptFor, macCycle, type MacConfig, type MacCursor } from "../../src/agent/transports/mac";
+import { appleScriptFor, checkSetup, macCycle, type MacConfig, type MacCursor } from "../../src/agent/transports/mac";
 import type { Action } from "../../src/agent/types";
 import { newKey } from "../../src/core/keys";
 import { emptyTables, memoryStore, type Tables } from "../../src/core/memoryStore";
 import { purgeExpired } from "../../src/core/service";
 
 const args = process.argv.slice(2);
-const dry = args.includes("--dry-run");
+const check = args.includes("--check");
+const dry = args.includes("--dry-run") || check;
 const once = args.includes("--once");
 const configPath = resolve(args.includes("--config") && args[args.indexOf("--config") + 1] ? args[args.indexOf("--config") + 1] : "imessage/mac/config.json");
 if (!existsSync(configPath)) { console.error(`No config at ${configPath}. Copy imessage/mac/config.example.json to imessage/mac/config.json first (docs/IMESSAGE-SETUP.md).`); process.exit(1); }
@@ -49,7 +50,19 @@ const agent = new Agent({
   model: modelFromEnv(process.env), modelCaps: { perPlan: 40, perDay: 300 },
 }, agentState);
 
-const db = new DatabaseSync(cfg.chatDb ?? join(homedir(), "Library/Messages/chat.db"), { readOnly: true });
+let db: DatabaseSync;
+try { db = new DatabaseSync(cfg.chatDb ?? join(homedir(), "Library/Messages/chat.db"), { readOnly: true }); db.prepare("SELECT 1 FROM message LIMIT 1").get(); }
+catch (e) {
+  console.error(`Can't read Messages on this Mac (${e instanceof Error ? e.message.split("\n")[0] : e}).`);
+  console.error("Turn on Full Disk Access for Terminal (step 4 of docs/IMESSAGE-SETUP.md), then quit and reopen Terminal.");
+  process.exit(1);
+}
+if (check) {
+  const r = checkSetup(db, cfg);
+  console.log(r.lines.join("\n"));
+  console.log(r.ok ? "Setup looks right. Next: the dry run (step 9)." : "Fix the lines marked ✗, then run --check again.");
+  process.exit(r.ok ? 0 : 1);
+}
 if (cursor.lastRowid < 0) cursor.lastRowid = (db.prepare("SELECT COALESCE(MAX(ROWID), 0) AS m FROM message").get() as { m: number }).m; // start from now, never replay history
 
 const SEND_TIMEOUT_MS = 20_000; // Messages can hang on a send; give up and log rather than stall every other reply

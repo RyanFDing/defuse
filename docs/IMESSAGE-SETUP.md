@@ -150,7 +150,15 @@ Check the commas and quotes. A missing comma is the most common mistake. If the 
 
 ### Step 9: try it without sending anything
 
-Paste this and press Return:
+First, check the setup. Paste this and press Return:
+
+```
+node imessage/mac/dist/run.js --check
+```
+
+**You should see** a line like `✓ "Friday dinner": 3 people besides Defuse.` and then `Setup looks right.` It reads Messages and sends nothing. A line starting with `✗` says what to fix. If it says it can't read Messages, go back to step 4.
+
+Then the dry run. Paste this and press Return:
 
 ```
 node imessage/mac/dist/run.js --dry-run
@@ -217,6 +225,7 @@ Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" wo
    - `SENDBLUE_WEBHOOK_SECRET`: a random string of at least 24 characters. To make one, open Terminal (Cmd+Space, type Terminal, Return), paste `openssl rand -hex 24`, press Return, and copy the line it prints. Shorter than 24 and the webhook stays off.
    - `AGENT_KEY_SECRET`: a random string of at least 32 characters (`openssl rand -hex 32`, same way). The agent derives each plan's keys from it instead of storing them; without it the relay stays off. Keep it: changing it orphans plans already running.
    - `SITE_URL`: `https://www.rding.dev/defuse/`
+   - `SENDBLUE_LOG_SHAPE` (optional, first run only): `1` logs each incoming webhook's field names and types, never its values. Remove it after the first run.
    - `SENDBLUE_SIGNING_SECRET` (optional, recommended): if you set a webhook secret in the relay's dashboard, put the same value here. Every incoming webhook must then carry it, on top of the secret in the URL.
    - `AGENT_NAMES` (optional): `{"+15105551234":"Alex", ...}` so the agent can greet people by name; without it, it says "Hi". Numbers are written like +15105551234.
 3. **Point the relay's inbound webhook** at

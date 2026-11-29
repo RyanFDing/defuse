@@ -244,3 +244,28 @@ export async function macCycle(d: CycleDeps): Promise<number> {
   await run(later);
   return sent + later.length;
 }
+
+/**
+ * `run.js --check`: what a non-engineer needs to know before a dry run, read from chat.db without sending anything.
+ * Returns lines to print and whether the setup can work. Phone numbers are shown only as their last 4 digits.
+ */
+export function checkSetup(db: Db, cfg: MacConfig): { ok: boolean; lines: string[] } {
+  const lines: string[] = [];
+  let ok = true;
+  const tail = (h: string) => (h.includes("@") ? h.replace(/^(.).*@/, "$1…@") : "…" + h.replace(/\D/g, "").slice(-4));
+  const cc = columns(db, "chat");
+  for (const g of cfg.groups) {
+    const chat = db.prepare(`SELECT ROWID, style${cc.has("display_name") ? ", display_name" : ""} FROM chat WHERE guid = ?`).get(g) as { ROWID: number; style: number; display_name?: string | null } | undefined;
+    if (!chat) { ok = false; lines.push(`✗ ${g}: not found in Messages on this Mac. Send a message in the group from your phone, then copy the id again (step 7).`); continue; }
+    if (chat.style !== 43) { ok = false; lines.push(`✗ ${g}: this is a one-to-one chat, not a group.`); continue; }
+    const members = (db.prepare(`SELECT h.id FROM chat_handle_join chj JOIN handle h ON h.ROWID = chj.handle_id WHERE chj.chat_id = ?`).all(chat.ROWID) as { id: string }[]).map((r) => r.id);
+    const unique = [...new Set(members)];
+    lines.push(`✓ ${chat.display_name ? `"${chat.display_name}"` : "Unnamed group"}: ${unique.length} people besides Defuse.`);
+    const unnamed = unique.filter((h) => !cfg.names[h]);
+    if (unnamed.length) lines.push(`  No first name in "names" for ${unnamed.map(tail).join(", ")}; the agent will say "Hi" to them. Optional.`);
+    if (unique.length > 12) { ok = false; lines.push(`  ✗ More than 12 people: the agent plans for at most 12.`); }
+    if (unique.length < 2) lines.push(`  Only ${unique.length} other person: the plan would be for two, where answers are easy to guess.`);
+  }
+  if (!cfg.groups.length) { ok = false; lines.push(`✗ No groups in config.json.`); }
+  return { ok, lines };
+}

@@ -296,3 +296,32 @@ describe("relay transport: the line is never a member (lane D2 review finding 1)
     expect(parseWebhook({ is_outbound: false, content: `Disliked “${OPTION}”`, from_number: P[1], message_handle: "x", group_id: "g", is_reaction: true }, {}, {}, sent, LINE)).toBeNull();
   });
 });
+
+describe("relay webhook shape log", () => {
+  it("names fields and types but never a value, a number or anyone's words", async () => {
+    const { shapeOf } = await import("../src/agent/transports/sendblue");
+    const body = { content: "up to $12, no peanuts", from_number: "+15105550002", sendblue_number: "+15100000000", group_id: "grp-secret", is_reaction: true, participants: ["+15105550001", "+15100000000"], accountEmail: "me@example.com", reply_to: { message_handle: "abc" } };
+    const s = shapeOf(body, "+15100000000");
+    expect(s).toContain("content:string(21)");
+    expect(s).toContain("from_number:phone");
+    expect(s).toContain("sendblue_number:line");
+    expect(s).toContain("participants:array(2)<phone>");
+    expect(s).toContain("is_reaction:true");
+    expect(s).not.toMatch(/12|peanut|5550002|secret|example|abc/);
+  });
+});
+
+describe("Mac --check", () => {
+  it("says which configured group is missing or not a group, counts members, and shows numbers only by their last digits", async () => {
+    const { checkSetup } = await import("../src/agent/transports/mac");
+    const { d } = db();
+    const ok = checkSetup(d, { groups: [GROUP], names: { "+15105550001": "Alex" } });
+    expect(ok.ok).toBe(true);
+    expect(ok.lines[0]).toBe('✓ "Study group": 3 people besides Defuse.');
+    expect(ok.lines.join("\n")).toContain("…0002, …0003");
+    expect(ok.lines.join("\n")).not.toContain("+15105550002");
+    const bad = checkSetup(d, { groups: ["iMessage;+;chatNOPE", "+15105550002"], names: {} });
+    expect(bad.ok).toBe(false);
+    expect(bad.lines.map((l) => l.slice(0, 1))).toEqual(["✗", "✗"]);
+  });
+});

@@ -136,3 +136,19 @@ export function rememberSent(actions: Action[], sent: SentRef[]): SentRef[] {
   for (const a of actions) if (a.type === "text" && a.ref) remember(sent, a.thread.id, a.text, a.ref);
   return sent;
 }
+
+/**
+ * The shape of a webhook body with every value removed: field names, types, string lengths, list sizes, and whether
+ * a number field looks like the line. Logged when SENDBLUE_LOG_SHAPE=1, so the first live send can settle the UNCONFIRMED
+ * fields (docs/IMESSAGE-FIRST-SEND.md R2, R3, R5) without anyone's words or numbers in the logs.
+ */
+export function shapeOf(body: unknown, ownLine = ""): string {
+  const one = (v: unknown, depth: number): string => {
+    if (v === null) return "null";
+    if (Array.isArray(v)) return `array(${v.length})${v.length && depth < 2 ? `<${one(v[0], depth + 1)}>` : ""}`;
+    if (typeof v === "object") return depth >= 2 ? "object" : `{${Object.keys(v as object).sort().map((k) => `${k}:${one((v as Record<string, unknown>)[k], depth + 1)}`).join(",")}}`;
+    if (typeof v === "string") return ownLine && sameHandle(v, ownLine) ? "line" : v.includes("@") && !/\s/.test(v) ? "email" : /^\+?\d[\d\s()-]{6,}$/.test(v) ? "phone" : `string(${v.length})`;
+    return typeof v === "boolean" ? String(v) : typeof v;
+  };
+  return one(body, 0);
+}

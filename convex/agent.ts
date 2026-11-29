@@ -5,7 +5,7 @@ import { internalActionGeneric as internalAction, internalMutationGeneric as int
 import { v } from "convex/values";
 import { Agent, newAgentState, type AgentState } from "../src/agent/agent";
 import type { SentRef } from "../src/agent/transports/reactions";
-import { parseWebhook, rememberSent, sendAll, type SeenMembers, type SendFailure } from "../src/agent/transports/sendblue";
+import { parseWebhook, rememberSent, sendAll, shapeOf, type SeenMembers, type SendFailure } from "../src/agent/transports/sendblue";
 import type { Action } from "../src/agent/types";
 import { newKey } from "../src/core/keys";
 import { convexStore } from "./store";
@@ -42,6 +42,8 @@ export const handleWebhook = internalMutation({
   args: { body: v.any(), keys: v.array(v.string()) },
   handler: async (ctx, a): Promise<Action[]> => {
     const { row, state, seen, handled, sent } = await load(ctx);
+    // Field names and types only, never values: for checking the relay's unconfirmed fields on the first live send.
+    if (process.env.SENDBLUE_LOG_SHAPE === "1") console.log("[webhook shape]", shapeOf(a.body, process.env.SENDBLUE_FROM_NUMBER ?? ""));
     const msg = parseWebhook(a.body, seen, names(), sent, process.env.SENDBLUE_FROM_NUMBER ?? "");
     if (!msg || handled.includes(msg.id)) return []; // the relay retries; each message is handled once
     const agent = agentWith(ctx, state, [...a.keys]);

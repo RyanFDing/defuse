@@ -22,6 +22,8 @@ Do the first run with two or three friends who agreed to it, in a new group chat
 
 ## Way 1: a Mac (only a real Mac can confirm these)
 
+Run `node imessage/mac/dist/run.js --check` first: it confirms the group is found and counts its members without sending anything.
+
 | # | Must | Why it is unconfirmed |
 |---|---|---|
 | M1 | `send … to chat id "<guid>"` reaches the group | AppleScript was never run; the guid form from `chat.db` is assumed to be what Messages accepts |
@@ -37,13 +39,15 @@ Do the first run with two or three friends who agreed to it, in a new group chat
 
 Field names are from the relay's official library (npm `sendblue` 3.24.2); see `docs/IMESSAGE-RELAY-API.md`. These are still unconfirmed and live in `src/agent/transports/sendblue.ts`:
 
+For the first run, set `SENDBLUE_LOG_SHAPE=1` in the Convex environment. Each webhook then logs `[webhook shape] {…}`: its field names and types, with every value removed (numbers show as `phone`, the line as `line`, text as `string(<length>)`). That settles R2, R3 and R5 without anyone's words in the logs. Remove the variable afterwards.
+
 | # | Must | What to look at |
 |---|---|---|
 | R1 | Group messages are on the plan (the group API is "beta, limited to select plans") | B1 works at all |
 | R2 | In a group message, `from_number` is the person who wrote it, not the line | Convex logs, or the agent greeting the right person |
-| R3 | Group webhooks carry `participants`, and whether the line's own number is in it | First group webhook body (log it once, then remove the log) |
+| R3 | Group webhooks carry `participants`, and whether the line's own number is in it | `[webhook shape]`: is `participants` there, and does it contain `line`? |
 | R4 | The `group_id` in the webhook is the one `send-group-message` accepts | B1 reply lands in the same group |
-| R5 | What a received tapback looks like: `is_reaction: true`, and what `content` holds (quoted text or empty). Only a quoted-text tapback can count as a vote today | Like an option bubble, read the webhook body |
+| R5 | What a received tapback looks like: `is_reaction: true`, and what `content` holds (quoted text or empty). Only a quoted-text tapback can count as a vote today | Like an option bubble, read its `[webhook shape]` (`is_reaction`, `content:string(n)`) |
 | R6 | A person whose sender is an Apple ID email can be texted back with `number` = that email | One friend texting from an email address |
 | R7 | A failed send comes back as HTTP 400 or as 200 with `status: "ERROR"`, and the log line shows `error_key` | Convex logs show `[send failed] … <key>` |
 | R8 | The webhook carries `sb-signing-secret` when a secret is set in the dashboard | Set `SENDBLUE_SIGNING_SECRET`; a webhook still gets through |
