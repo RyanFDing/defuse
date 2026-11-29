@@ -53,7 +53,7 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .brand { font-weight: 800; font-size: 1.3rem; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
 .brand span { color: var(--accent); }
 .top a:not(.brand) { font-size: var(--t-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
-.banner { background: var(--warn-soft); color: var(--ink); border-radius: var(--r-md); padding: 12px; font-size: var(--t-label); margin-bottom: 12px; }
+.banner { background: var(--warn-soft); color: var(--ink); border-radius: var(--r-md); padding: 12px 16px; font-size: var(--t-label); line-height: var(--lh-label); margin-bottom: 12px; }
 .banner.strong { border: 1px solid var(--warn); }
 .foot { margin-top: 32px; font-size: var(--t-caption); line-height: var(--lh-caption); color: var(--muted); }
 
@@ -123,7 +123,7 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 48px; } /* te
 .stepper .btn { width: 48px; font-size: var(--t-title); line-height: 1; }
 .actions { display: flex; flex-direction: column; gap: 8px; }
 
-.notice { border-radius: var(--r-md); padding: 12px; margin: 12px 0; font-size: var(--t-label); animation: fade 150ms ease both; }
+.notice { border-radius: var(--r-md); padding: 12px 16px; margin: 12px 0; font-size: var(--t-label); animation: fade 150ms ease both; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .notice.info { background: var(--surface-2); }
 .notice.warn { background: var(--warn-soft); }
@@ -238,13 +238,13 @@ details.more > * + * { margin-top: 8px; }
 .check input { margin-top: 1px; width: 18px; height: 18px; flex: none; }
 .final .next { margin-top: 16px; width: 100%; justify-content: center; }
 .row.cal .btn { flex: 1 1 0; padding-inline: 12px; white-space: nowrap; } /* equal-width calendar buttons (PRO-BAR Part 2 screen 6) */
-.tablewrap { overflow-x: auto; margin: 0 -8px; } /* cell text lines up with the card's text */
+.tablewrap { overflow-x: auto; margin: 0 -8px 12px; } /* cell text lines up with the card's text */
 table.who { border-collapse: collapse; width: 100%; font-size: var(--t-label); line-height: var(--lh-label); }
 table.who th, table.who td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
 table.who thead th { font-size: var(--t-caption); color: var(--muted); font-weight: 600; }
 table.who tbody th { font-weight: 600; white-space: nowrap; }
 @media (max-width: 600px) {
-  .tablewrap { margin: 0; }
+  .tablewrap { margin: 0 0 12px; }
   table.who thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.who, table.who tbody, table.who tr, table.who th, table.who td { display: block; width: auto; }
   table.who tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
