@@ -329,9 +329,10 @@ export class Agent {
       case "others": return reply(W.noShare); // before any reading, so "who's the broke one" never saves a limit (lane D1)
       case "skip": return reply(W.skip);
       case "when": if (p?.status === "final" && p.finalLine) return reply(p.finalLine); break;
-      case "cuisine": return reply(W.noCuisine);
-      case "sorry": return reply(W.noWorries);
-      case "check": return reply(p && p.answered[who] ? W.saved : W.privateUnclear);
+      // Without a plan these fall through to the "no plan" reply below.
+      case "cuisine": if (p) return reply(W.noCuisine); break;
+      case "sorry": if (p) return reply(W.noWorries); break;
+      case "check": if (p) return reply(p.answered[who] ? W.saved : W.privateUnclear); break;
     }
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
     const live = this.plansOf(who).filter((x) => x.status === "collecting" || x.status === "voting");
