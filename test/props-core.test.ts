@@ -216,3 +216,38 @@ describe("venue filtering (properties)", () => {
     });
   });
 });
+
+describe("Berkeley clock (properties)", () => {
+  const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  it("local date and hour round-trip through UTC for every day of two years, except the hour skipped in spring", async () => {
+    await forAll("pacific round trip", (r) => {
+      const day = ymd(Date.UTC(2026, 0, 1) + r.int(0, 730) * 86400000);
+      const hour = r.int(0, 23);
+      const p = pacific(pacificToUtc(day, hour));
+      const springGap = hour === 2 && p.hour === 3; // 2:00 AM doesn't exist on the second Sunday of March
+      if (!springGap) expect({ date: p.date, hour: p.hour, minute: p.minute }).toEqual({ date: day, hour, minute: 0 });
+    });
+  });
+
+  it("nextFullHour is the first whole hour strictly after now", async () => {
+    const { nextFullHour } = await import("../src/core/time");
+    await forAll("next full hour", (r) => {
+      const now = Date.UTC(2026, 0, 1) + r.int(0, 730 * 24 * 60) * 60000 + r.int(0, 59999);
+      const h = nextFullHour(now);
+      expect(h % 3600000).toBe(0);
+      expect(h).toBeGreaterThan(now);
+      expect(h - now).toBeLessThanOrEqual(3600000);
+    });
+  });
+
+  it("a plan is over only once every one of its days is before today, Berkeley time", async () => {
+    const { planIsOver } = await import("../src/core/time");
+    await forAll("plan is over", (r) => {
+      const plan = genPlan(r);
+      const now = pacificToUtc(r.pick(DAYS), r.int(0, 23)) + r.int(-3, 3) * 86400000;
+      expect(planIsOver(plan.days, now)).toBe(plan.days.every((d) => d < pacific(now).date));
+      expect(planIsOver(plan.days, pacificToUtc(plan.days.at(-1)!, 23))).toBe(false);
+      expect(planIsOver(plan.days, pacificToUtc(plan.days.at(-1)!, 0) + 86400000 + 3600000)).toBe(true);
+    });
+  });
+});
