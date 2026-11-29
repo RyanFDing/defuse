@@ -212,6 +212,7 @@ details.more > * + * { margin-top: 8px; }
   border-top: 1px solid var(--line); box-shadow: var(--shadow-raised); }
 .actionbar .summary { font-size: var(--t-label); line-height: var(--lh-label); color: var(--muted); min-width: 0; }
 .actionbar .btn { flex: none; }
+@media (min-width: 720px) { .actionbar { bottom: 16px; margin: 16px 0 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 12px 12px 24px; } } /* wide screens: a floating bar on the column, not a strip past its edges */
 @media (max-height: 600px) { .actionbar { position: static; } } /* short screens or big text: don't cover the form (QA-PASS-2 m6) */
 .center { text-align: center; }
 /* Landing (PRO-BAR gaps 3-4) */
