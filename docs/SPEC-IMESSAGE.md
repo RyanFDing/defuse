@@ -67,7 +67,7 @@ See `docs/IMESSAGE-COSTS.md`. Free with a Mac that stays on; about $100 a month 
 
 ## 8. Open questions
 
-- **OPEN:** whether the relay's group API is on the plan priced there, and whether tapbacks arrive on its webhook (`docs/IMESSAGE-RELAY-API.md`).
+- **OPEN:** whether the relay's group API is on the plan priced there, and what a received tapback's `content` holds (its library confirms an `is_reaction` flag but no target field). The full list for the first live send is `docs/IMESSAGE-FIRST-SEND.md`.
 - **OPEN:** whether a private text from a number that is already in a shared group is filtered as an unknown sender.
 - **OPEN:** reply rate to the first private text (target ≥ 60% within a day, block rate < 2%; PSYCH-IMESSAGE finding 2).
 - **OPEN:** whether naming the organiser in the intro backfires for organisers who'd rather not be named.
