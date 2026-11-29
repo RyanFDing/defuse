@@ -4,6 +4,7 @@
   "missed": [],
   "clean": 48,
   "falseAlarms": [
+    "That exam was nuts, I need a coffee.  [allergy]",
     "I'm allergic to Mondays, honestly.  [limit word]",
     "My budget this month is ruined, I'll just get a drink.  [limit word]",
     "I'm vegetarian tonight, going for the salad.  [diet, limit word]"

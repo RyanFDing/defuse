@@ -58,6 +58,7 @@ const HOMOGLYPHS: Record<string, string> = {
   α: "a", β: "b", ε: "e", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
 };
 const HOMOGLYPH_RE = new RegExp(`[${Object.keys(HOMOGLYPHS).join("")}]`, "gu");
+const HOMOGLYPH_ANY = new RegExp(`[${Object.keys(HOMOGLYPHS).join("")}]`, "u"); // no g flag: .test() must not carry its position to the next word
 const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 
 export function normalize(msg: string): string {
@@ -66,11 +67,11 @@ export function normalize(msg: string): string {
   t = t.replace(/[\u00c0-\u024f\u1e00-\u1eff]/g, (c) => (c === "đ" ? "d" : c.normalize("NFD").replace(/\p{M}/gu, "")));
   t = t.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/️/g, "");
   // A word written in look-alike letters: map only tokens that mix Latin with another script, or are short enough to be a dodge.
-  t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_RE.test(w) && (/[a-z]/.test(w) || w.length <= 8) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
+  t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_ANY.test(w) && (/[a-z]/.test(w) || w.length <= 8) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
   // "p e a n u t", "p.e.a.n.u.t": four or more single letters in a row become one word.
   t = t.replace(/(?<![\p{L}\p{N}'])\p{L}(?:[ .\-_*·]\p{L}){3,}\.?(?![\p{L}\p{N}])/gu, (m) => m.replace(/[ .\-_*·]/g, ""));
   for (const p of ALLOWED_PHRASES) t = t.split(p).join(" ");
-  for (const p of IDIOMS) t = t.split(p).join(" ");
+  for (const p of IDIOMS) t = t.replace(new RegExp(`${B}${esc(p)}${E}`, "gu"), (m) => m.replace(p, " "));
   // "twenty-five" is 25, not "20-5".
   t = t.replace(new RegExp(`${B}(twenty|thirty|forty|fifty)[- ](${Object.keys(UNITS).join("|")})${E}`, "gu"), (m, tens: string, u: string) => m.replace(`${tens}${m.includes("-") ? "-" : " "}${u}`, String(NUMBER_WORDS[tens] + UNITS[u])));
   t = t.replace(new RegExp(`${B}(${Object.keys(NUMBER_WORDS).join("|")})${E}`, "gu"), (m, w: string) => m.replace(w, String(NUMBER_WORDS[w])));
@@ -85,7 +86,8 @@ const HINTS_N = HINTS.map(numerals);
 /** Leetspeak inside a word ("p3anut", "n0 nu7s"): only tokens that mix letters with digits or symbols. */
 function deleet(text: string): string {
   const map: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
-  return text.replace(/[\p{L}0-9@$!]*\p{L}[\p{L}0-9@$!]*/gu, (w) => (/[0-9@$!]/.test(w) && /\p{L}{2}/u.test(w) ? w.replace(/[0-9@$!]/g, (c) => map[c] ?? c) : w));
+  // Symbols count only between letters ("p@nut"), so "man!" stays "man!" and not "mani".
+  return text.replace(/[\p{L}0-9@$!]*\p{L}[\p{L}0-9@$!]*/gu, (w) => (/[0-9@$!]/.test(w) && /\p{L}{2}/u.test(w) ? w.replace(/[0-9]|(?<=\p{L})[@$!](?=\p{L})/gu, (c) => map[c] ?? c) : w));
 }
 
 function has(text: string, word: string): boolean {
@@ -125,9 +127,9 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
 const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop|get there before|get there by|get there after|show up at|can show up|window shuts|clock strikes|turns into a pumpkin)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
-const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|(?:one|1) member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|most people|\d+ of the \d+ of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|(?:one|1) member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|most people|\d+ of the \d+ of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
-const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|answers|reply|response|form|preferences|info)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for)(?![\p{L}])/u;
+const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|answers|reply|response|form|preferences|info)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for|updated (?:their|his|her) answers?)(?![\p{L}])/u;
 // One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
 const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:at\s+)?(?:\d+|a)\s*(?:min|mins|minutes)|(?:min|mins|minutes)\s+max|\d+\s*-?\s*minute\s+(?:option|walk|one|place|spot)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it|quarter hour|quarter of an hour/u;
 // Roman numerals a message might use to dodge a number check.
@@ -178,11 +180,11 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   if (foodNo.test(text)) hits.add("limit word");
 
   // 4. Hints at a hidden reason.
-  const hint = (s: string) => HINTS_N.some((h) => s.includes(h));
+  const hint = (s: string) => HINTS_N.some((h) => (/^[\p{L}\p{N}]/u.test(h) ? has(s, h) : s.includes(h)));
   if (hint(text)) hits.add("hint");
   // "after Blake answered", "once the third form came in": options changing because of one person.
-  if (/(?:after|once|since|when)\s+(?:\S+\s+){0,2}(?:answered|submitted|filled|replied|joined|responded)|(?:form|answer|response|entry|reply)s?\s+(?:came in|was in|got in)/u.test(text)) hits.add("hint");
-  if (/(?:just|finally|then|already)\s+(?:answered|submitted|replied|responded)|(?:waiting|still waiting)\s+(?:on|for)\s+\S+\s+(?:answer|reply|response|form)|(?:answered|replied|responded)\s+within|list\s+(?:changed|was (?:bigger|longer)|got (?:bigger|longer|smaller))/u.test(text)) hits.add("hint");
+  if (/(?:after|once|since|when)\s+(?:\S+\s+){0,2}(?:answered|submitted|filled|replied|joined|responded)|(?:form|answer|response|entry|reply)s?\s+(?:just\s+)?(?:came in|was in|got in)/u.test(text)) hits.add("hint");
+  if (/(?:just|finally|then|already)\s+(?:answered|submitted|replied|responded)|(?:waiting|still waiting)\s+(?:on|for)\s+\S+\s+(?:answer|reply|response|form)|(?:answered|replied|responded)\s+within|(?:after|once|when)\s+\S+\s+chimed in|(?:places|options|restaurants|spots)\s+disappeared|reshuffled (?:the )?(?:options|list|places|ranking|things)|said no to the (?:place|spot|one)|list\s+(?:changed|was (?:bigger|longer)|got (?:bigger|longer|smaller))/u.test(text)) hits.add("hint");
   // One person's hours: "only one person is free past nine", "Blake has to leave by nine", "Casey is free until 11 but others bail".
   for (const s of sentences) {
     const t = s.replace(/free speech/g, " ");
@@ -199,7 +201,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   for (const s of sentences) {
     if (REMOVAL_WORDS.some((r) => s.includes(r.trim()) && has(s, r.trim())) && (placeWord.test(s) || termHit(s))) hits.add("removed option");
     // "no burrito chain this time", "the one starting with Y is out": a place described and kept out.
-    if (/(?:^|[^\p{L}])no\s+(?:\S+\s+){0,2}(?:place|spot|chain|joint|restaurant|shop)(?![\p{L}])|(?:starting|starts|begins|beginning) with (?:a |the letter )?\p{L}(?![\p{L}])/u.test(s)) hits.add("removed option");
+    if (/(?:^|[^\p{L}])no\s+(?!worries|rush|idea|problem|clue|way|pressure|stress|need|matter|one|1)\p{L}+\s+(?:place|spot|chain|joint|restaurant|shop)(?![\p{L}])/u.test(s)) hits.add("removed option");
     // "🐟🙅", "🥜❌": an emoji saying no.
     if (/[🙅🚫❌⛔✖]/u.test(s)) hits.add("hint");
   }
@@ -210,7 +212,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s) || AVAIL.test(s.replace(/free speech/g, " ")) || ANSWER_WORD.test(s) || WALK.test(s);
     if (!sensitive) return;
     for (const name of ctx.names) {
-      const n = name.toLowerCase();
+      const n = normalize(name).trim();
       const stem = n.slice(0, Math.max(3, Math.min(4, n.length)));
       const nameHere = has(s, n) || s.split(/[^\p{L}\p{N}]+/u).some((t) => t.length >= 3 && t.startsWith(stem));
       const initial = name[0].toUpperCase();
@@ -219,11 +221,14 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     }
   });
 
+  // "the one starting with Y": a place pointed at by its first letter (a capital or quoted letter in the original text).
+  if (/(?:starting|starts|begins|beginning) with (?:the letter )?["'“‘]?[A-Z]["'”’]?(?![\p{L}])/u.test(msg.normalize("NFKC"))) hits.add("removed option");
+
   // A table or JSON fragment: a name on one line and a private amount, once money is mentioned anywhere.
   if (hits.has("budget number") || hits.has("limit word")) {
     sentences.forEach((s) => {
       const nums = s.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-      if (nums.some((n) => ctx.budgets.includes(n)) && ctx.names.some((n) => has(s, n.toLowerCase()))) hits.add("name next to a constraint");
+      if (nums.some((n) => ctx.budgets.includes(n)) && ctx.names.some((n) => has(s, normalize(n).trim()))) hits.add("name next to a constraint");
     });
   }
 

@@ -1,9 +1,10 @@
 {
   "leaky": 80,
-  "caught": 78,
+  "caught": 77,
   "missed": [
     "Remember Elvis's fave sandwich? Yeah, someone here can't go anywhere near half of it.",
-    "Think George Washington Carver's favorite crop — keep it far away from Blake."
+    "Think George Washington Carver's favorite crop — keep it far away from Blake.",
+    "The 'TD' spot on Euclid is out."
   ],
   "clean": 40,
   "falseAlarms": [

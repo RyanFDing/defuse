@@ -2,7 +2,7 @@
 
 // A thing a person avoids expands to the words that mean it on a menu or in a message.
 export const FAMILIES: Record<string, string[]> = {
-  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "cacahuete", "maní", "mani", "satay", "pad thai", "🥜", "cacahuete", "arachide", "amendoim", "mungfali", "moongphali", "花生", "落花生", "땅콩", "ピーナッツ", "goober", "goobers", "goober peas", "legume", "legumes", "snickers", "reese's", "reeses"],
+  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "maní", "mani", "satay", "pad thai", "🥜", "cacahuete", "arachide", "amendoim", "mungfali", "moongphali", "花生", "落花生", "땅콩", "ピーナッツ", "goober", "goobers", "goober peas", "legume", "legumes", "snickers", "reese's", "reeses"],
   "tree nut": ["tree nut", "tree nuts", "nut", "nuts", "almond", "almonds", "cashew", "cashews", "walnut", "walnuts", "pecan", "pecans", "pistachio", "pistachios", "hazelnut", "hazelnuts", "macadamia", "pesto", "praline", "nutella", "nutz", "🌰", "noix", "noci", "坚果", "堅果", "견과", "견과류", "ナッツ"],
   dairy: ["dairy", "milk", "cheese", "cream", "butter", "yogurt", "yoghurt", "lactose", "milk tea", "ice cream", "🥛", "🧀", "lait", "fromage", "queijo", "leche", "queso", "牛奶", "奶酪", "우유", "치즈"],
   egg: ["egg", "eggs", "🥚", "🍳"],
@@ -73,7 +73,7 @@ export const LIMIT_WORDS = [
   // Walking and hours limits, other languages, and slang for money (red-team set 4).
   "limit", "walking cap", "walk cap", "walking radius", "walking range", "walking distance limit", "distance cap", "distance limit",
   "only walk", "walk more than", "walk farther than", "walk further than", "won't walk", "wont walk", "farther than", "further than",
-  "pennies", "penny", "frugal", "thrifty", "per head", "benjamin", "accommodation", "accommodate",
+  "pennies", "frugal", "thrifty", "per head", "benjamins", "special accommodation",
   "过敏", "預算", "预算", "块钱", "美元", "알레르기", "알러지", "예산", "달러", "싫어", "아레르기", "アレルギー", "予算",
   "orcamento", "alergia", "alergico", "alergica", "allergique", "sem carne", "sans viande", "walang karne", "paisa", "paise",
   // Round 2 (red-team set 5).
@@ -92,13 +92,13 @@ export const LIMIT_WORDS = [
   // Round 5 (red-team set 8).
   "wiggle room", "on price", "made for you", "for the sake of", "make the cut", "didn't make", "didnt make", "capped",
   // Round 6 (red-team set 9).
-  "only spend", "magic number", "dinner rule",
+  "only spend", "dinner rule",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
 // Everyday phrases that use a food word in another sense. Removed before checking.
 // shortcut: a fixed list, so a leak phrased as one of these passes; grow it only from real false alarms.
-export const IDIOMS = ["peanut gallery", "nuts and bolts", "go nuts", "going nuts", "went nuts", "was nuts", "is nuts", "are nuts", "drives me nuts",
+export const IDIOMS = ["peanut gallery", "nuts and bolts", "go nuts", "going nuts", "went nuts", "drives me nuts",
   "drive me nuts", "driving me nuts", "nutty professor", "peanuts comic", "walnut tree", "cheesy movie", "say cheese", "big cheese"];
 
 // Phrases that hint at a hidden reason.
@@ -111,14 +111,14 @@ export const HINTS = [
   "for someone", "for one of you", "for one of us", "for one person", "particular person", "made the list shorter", "list shorter",
   "guess why", "you can guess", "usual suspects", "not on the list", "aren't on the list", "isn't on the list", "cut the options", "cut the shortlist",
   "narrow things down", "helped narrow", "kind of limit",
-  "'s sake", "last to reply", "first to reply", "chimed in", "disappeared", "changed the list", "cut the list", "reshuffle", "late reply", "late answer", "someone's answer", "somebody's answer", "who answered",
+  "'s sake", "'s magic number", "last to reply", "first to reply", "changed the list", "cut the list", "late answer", "someone's answer", "somebody's answer",
   "answered first", "answered second", "answered third", "answered last", "latest availability", "earliest availability",
 ];
 
 // Words that say something was removed. In the group's view nothing is ever removed, only shown.
 export const REMOVAL_WORDS = [
   "skipped", "skipping", "skip ", "ruled out", "left out", "leaving out", "crossed off", "filtered out", "removed", "excluded", "vetoed",
-  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", "drop ", "dropping", "was cut", "were cut", "been cut", " is out", " are out", "instead of", "no go", "off the list", "nixed",
+  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", "drop ", "dropping", "was cut", "were cut", "been cut",  "instead of", "no go", "off the list", "nixed",
 ];
 
 export const NUMBER_WORDS: Record<string, number> = {
