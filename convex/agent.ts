@@ -77,11 +77,21 @@ export const hasWork = internalQuery({
   },
 });
 
-/** Whether a tick is already queued, so webhooks and ticks never start a second chain. */
-export const tickQueued = internalQuery({
+/**
+ * Queues the next tick a minute ahead unless one is already queued. The queued tick's id is kept on the agent's state row,
+ * so this reads one scheduled-function row, not the whole table, and two callers can't both queue (SECURITY-REVIEW-6 M4).
+ */
+export const queueTick = internalMutation({
   args: {},
-  handler: async (ctx) =>
-    (await ctx.db.system.query("_scheduled_functions").collect()).some((f: any) => String(f.name).includes("tickAndSend") && f.state?.kind === "pending"),
+  handler: async (ctx) => {
+    const { row, state, seen, handled } = await load(ctx);
+    if (!row) return false;
+    const queued = state.tickId ? await ctx.db.system.get(state.tickId as never) : null;
+    if (queued && (queued as any).state?.kind === "pending") return false;
+    state.tickId = String(await ctx.scheduler.runAfter(60_000, makeFunctionReference<"action">("agent:tickAndSend"), {}));
+    await save(ctx, row._id, state, seen, handled);
+    return true;
+  },
 });
 
 /**
@@ -91,8 +101,7 @@ export const tickQueued = internalQuery({
  */
 async function keepTicking(ctx: any) {
   if (!(await ctx.runQuery(makeFunctionReference<"query">("agent:hasWork"), {}))) return;
-  if (await ctx.runQuery(makeFunctionReference<"query">("agent:tickQueued"), {})) return;
-  await ctx.scheduler.runAfter(60_000, makeFunctionReference<"action">("agent:tickAndSend"), {});
+  await ctx.runMutation(makeFunctionReference<"mutation">("agent:queueTick"), {});
 }
 
 export const tickAndSend = internalAction({
@@ -100,10 +109,12 @@ export const tickAndSend = internalAction({
   handler: async (ctx) => {
     const cfg = relayConfig();
     if (!cfg) return 0;
-    const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:tick") as never, { keys: freshKeys() } as never);
-    const sent = await sendAll(out, cfg);
-    await keepTicking(ctx);
-    return sent;
+    try {
+      const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:tick") as never, { keys: freshKeys() } as never);
+      return await sendAll(out, cfg);
+    } finally {
+      await keepTicking(ctx); // even after an error, so the minute-by-minute chain doesn't stall (SECURITY-REVIEW-6 m4)
+    }
   },
 });
 
@@ -112,9 +123,11 @@ export const webhookAndSend = internalAction({
   handler: async (ctx, a) => {
     const cfg = relayConfig();
     if (!cfg) return 0;
-    const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:handleWebhook") as never, { body: a.body, keys: freshKeys() } as never);
-    const sent = await sendAll(out, cfg);
-    await keepTicking(ctx);
-    return sent;
+    try {
+      const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:handleWebhook") as never, { body: a.body, keys: freshKeys() } as never);
+      return await sendAll(out, cfg);
+    } finally {
+      await keepTicking(ctx);
+    }
   },
 });

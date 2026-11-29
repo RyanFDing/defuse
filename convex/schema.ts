@@ -33,6 +33,7 @@ export default defineSchema({
     publishedFrom: v.optional(v.array(v.string())),
     updateAt: v.optional(v.number()),
     priced: v.optional(v.boolean()),
+    customVenues: v.optional(v.any()), // Venue[] the organiser added (SECURITY-REVIEW-6 m2)
   }).index("by_plan", ["planId"]),
   // Rate-limit counters, one row per name and time window; IPs are stored only as SHA-256 (live review M2). Purged hourly.
   rateCounters: defineTable({ key: v.string(), windowStart: v.number(), count: v.number() })

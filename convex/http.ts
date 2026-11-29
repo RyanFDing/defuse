@@ -42,7 +42,9 @@ const errorOf = (e: unknown) => ({ error: (e as { data?: string })?.data ?? "Som
  * after two hours. Returns a 429 response when over, or null to go on.
  */
 async function overLimit(ctx: { runMutation: (ref: never, args: never) => Promise<unknown> }, req: Request, route: string, perHour: number): Promise<Response | null> {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+  // The last x-forwarded-for entry is the one the platform's own proxy added; earlier ones are whatever the client sent
+  // (SECURITY-REVIEW-6 M3). Not yet confirmed on the live deployment: see docs/DECISIONS.md "Needs Ryan".
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean).at(-1) || "unknown";
   const ok = await ctx.runMutation(makeFunctionReference<"mutation">("plans:rateCheck") as never, { name: `ip:${route}:${await sha256Hex(ip)}`, windowMs: 3600000, limit: perHour } as never);
   return ok ? null : new Response(JSON.stringify({ error: "Too many requests from here. Try again in an hour." }), { status: 429, headers: { "content-type": "application/json", "retry-after": "3600" } });
 }

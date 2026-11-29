@@ -57,6 +57,8 @@ export interface PlanStateRow {
   updateAt?: number;
   /** Whether price tiers are shown, decided at the first showing and kept (live review M1). */
   priced?: boolean;
+  /** Places the organiser added by hand. Kept here so adding one doesn't reach every open group page (SECURITY-REVIEW-6 m2). */
+  customVenues?: Venue[];
 }
 type StateFields = Omit<PlanStateRow, "_id" | "planId">;
 
@@ -152,7 +154,11 @@ async function markChanged(s: Store, p: PlanRow, memberHash: string, kind: "save
 async function readState(s: Store, p: PlanRow): Promise<StateFields> {
   const st = await s.stateOf(p._id);
   if (st) { const { _id, planId, ...rest } = st; void _id; void planId; return rest; }
-  return { inserted: p.inserted ?? 0, changedSince: p.changedSince ?? [], ...(p.publishedFrom ? { publishedFrom: p.publishedFrom } : {}), ...(p.updateAt ? { updateAt: p.updateAt } : {}) };
+  return {
+    inserted: p.inserted ?? 0, changedSince: p.changedSince ?? [], customVenues: p.customVenues ?? [],
+    ...(p.publishedFrom ? { publishedFrom: p.publishedFrom } : {}), ...(p.updateAt ? { updateAt: p.updateAt } : {}),
+    ...(p.published ? { priced: p.settings.size > 3 } : {}), // a plan shown before the deploy keeps the old rule (SECURITY-REVIEW-6 m5)
+  };
 }
 
 /** Writes the state row (creating it on the first write for an older plan). Never touches the plan document. */
@@ -214,7 +220,6 @@ export const PLANS_PER_HOUR = 300;
  * Rate limits (live review M2). The backend has no accounts, so these are global ceilings per minute, far above real use,
  * that stop a script from filling the database or burning the monthly call budget; the HTTP API also limits per IP.
  */
-export const LIMITS = { plansPerMinute: 30, newAnswersPerMinute: 300 } as const;
 export const busy = () => new UserError("Defuse is busy right now. Try again in a few minutes.");
 
 /** Counts one use of `name` in the current window of `windowMs`; false once `limit` uses are in it. */
@@ -232,13 +237,14 @@ export async function createPlan(s: Store, a: { groupKey: string; organiserKey: 
   const dayMs = (d: string) => Date.parse(d + "T12:00:00Z");
   if (settings.days.some((d) => dayMs(d) < now - 2 * 86400000 || dayMs(d) > now + 30 * 86400000)) throw new UserError("Pick days in the next few weeks.");
   // A global ceiling on new plans per hour, so a script can't fill the database (SECURITY-REVIEW-2 m7). Far above real use.
-  if ((await s.plansExpiringAfter(now + PLAN_TTL_MS - 3600000, PLANS_PER_HOUR)) >= PLANS_PER_HOUR) throw busy();
-  if (!(await allow(s, "plans", 60_000, LIMITS.plansPerMinute))) throw busy();
+  // One counter row per hour, not a range read over recent plans (SECURITY-REVIEW-6 m6). No per-minute ceiling: a script
+  // could use one to lock everyone out each minute, and to count other people's activity from the refusal (SECURITY-REVIEW-6 M1, M2).
+  if (!(await allow(s, "plans", 3_600_000, PLANS_PER_HOUR))) throw busy();
   const planId = await s.insertPlan({
     groupHash, organiserHash, settings, status: "collecting", round: 0, published: null, publishedAt: 0,
     final: null, customVenues: [], createdAt: now, expiresAt: now + PLAN_TTL_MS,
   });
-  await s.insertState({ planId, inserted: Math.floor(Math.random() * 30), changedSince: [] });
+  await s.insertState({ planId, inserted: Math.floor(Math.random() * 30), changedSince: [], customVenues: [] });
 }
 
 export async function groupView(s: Store, a: { groupKey: string }): Promise<GroupView | null> {
@@ -267,7 +273,7 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
     answered: answers(entries).length, // someone who only voted hasn't answered (0700-review M1)
     new_answers: !!p.published && p.status === "voting" && st.changedSince.length > 0,
     can_update: !!p.published && p.status === "voting" && !st.updateAt && st.changedSince.length >= MIN_CHANGES_TO_UPDATE,
-    custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
+    custom_places_left: MAX_CUSTOM_VENUES - (st.customVenues ?? []).length,
     full: st.inserted >= MAX_ENTRIES_PER_PLAN,
   };
 }
@@ -304,7 +310,6 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   if (!existing) {
     const inserted = (await readState(s, p)).inserted;
     if (inserted >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan is full, so your answers were not saved. Ask whoever started it to make a new plan.");
-    if (!(await allow(s, "answers", 60_000, LIMITS.newAnswersPerMinute))) throw busy();
     await writeState(s, p, { inserted: inserted + 1 });
   }
   // Vote-only: only while voting is open, only while the row stays empty, and only if it was vote-only from the start,
@@ -395,7 +400,7 @@ async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowR
   // Price tiers are decided once, at the first showing: only when the group is bigger than 3 AND more than 3 have answered,
   // so a 4-person plan shown with 3 answers never prices (live review M1). Kept for every later update.
   const priced = st.priced ?? (p.settings.size > 3 && answers(entries).length > 3);
-  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash, s.now(), priced);
+  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...(st.customVenues ?? [])], round, p.organiserHash, s.now(), priced);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
   // Everyone who had saved counts as "in" this showing, including someone who skipped everything, so their later change
   // counts toward the two an update needs (live review L1). Vote-only rows aren't answers.
@@ -413,12 +418,13 @@ async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowR
 /** The reply is the same whether or not the place fits anyone (AUDIT B1). */
 export async function addPlace(s: Store, a: { organiserKey: string; place: unknown }): Promise<{ message: string }> {
   const p = await livePlan(s, await s.planByOrganiser(await hashKey(a.organiserKey)));
-  if (p.customVenues.length >= MAX_CUSTOM_VENUES) throw new UserError(`You can add up to ${MAX_CUSTOM_VENUES} places to a plan.`);
+  const custom = (await readState(s, p)).customVenues ?? [];
+  if (custom.length >= MAX_CUSTOM_VENUES) throw new UserError(`You can add up to ${MAX_CUSTOM_VENUES} places to a plan.`);
   // A random id, so option ids don't tell the group how many places were added (SECURITY-REVIEW m6).
   const venue = validateCustomVenue(a.place, `custom-${Math.random().toString(36).slice(2, 10)}`);
   const same = (n: string) => n.toLowerCase().replace(/\s+/g, " ").trim();
-  if (p.customVenues.some((v) => same(v.name) === same(venue.name))) throw new UserError("That place is already on your list.");
-  await s.patchPlan(p._id, { customVenues: [...p.customVenues, venue] });
+  if (custom.some((v) => same(v.name) === same(venue.name))) throw new UserError("That place is already on your list.");
+  await writeState(s, p, { customVenues: [...custom, venue] });
   return { message: "Added. Places are checked when you show options." };
 }
 
@@ -453,8 +459,9 @@ export const PURGE_BATCH = 10; // with MAX_ENTRIES_PER_PLAN, at most about 4,000
 
 /** Runs every hour (convex/crons.ts). Deletes plans, entries and votes 7 days after the plan was made. */
 export async function purgeExpired(s: Store): Promise<number> {
-  await s.purgeCounters(s.now() - 2 * 3600000, 500); // rate-limit counters older than two hours
+  const counters = await s.purgeCounters(s.now() - 2 * 3600000, 500); // rate-limit counters older than two hours
   const old = await s.expiredPlans(s.now(), PURGE_BATCH);
   for (const p of old) await removePlan(s, p);
-  return old.length;
+  // A full batch of either means there may be more: report a full batch so the caller runs again at once (SECURITY-REVIEW-6 m1).
+  return counters >= 500 ? Math.max(old.length, PURGE_BATCH) : old.length;
 }

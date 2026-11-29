@@ -58,6 +58,8 @@ export interface AgentPlan {
 }
 
 export interface AgentState {
+  /** Relay host only: the id of the tick queued a minute ahead (convex/agent.ts queueTick). */
+  tickId?: string;
   plans: AgentPlan[];
   stopped: Record<string, number>; // handle -> when they said stop; never texted privately again
   lastInbound: Record<string, number>; // handle or group id -> last message time

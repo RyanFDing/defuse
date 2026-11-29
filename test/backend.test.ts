@@ -489,22 +489,14 @@ describe("live review M1: price tiers are decided at the first showing", () => {
 });
 
 describe("live review M2: rate limits", () => {
-  it("a burst of new plans or new answers past the per-minute ceiling is refused with a plain message, and allowed again next minute", async () => {
+  it("no per-minute ceiling: a burst of plans or answers isn't refused, so nobody can lock others out or count them by the refusal (SECURITY-REVIEW-6 M1, M2)", async () => {
     const { memoryStore, emptyTables } = await import("../src/core/memoryStore");
     const svc = await import("../src/core/service");
-    let now = Date.UTC(2026, 10, 30, 18);
+    const now = Date.UTC(2026, 10, 30, 18);
     const s = memoryStore(emptyTables(), () => {}, () => now);
-    const g = newKey(), o = newKey();
-    await svc.createPlan(s, { groupKey: g, organiserKey: o, settings });
-    for (let i = 1; i < svc.LIMITS.plansPerMinute; i++) await svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings });
-    await expect(svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings })).rejects.toThrow(/busy right now/);
-    now += 60_000;
-    await svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings });
-    now += 60_000; // a fresh minute for answers, spread over two plans so neither hits its own cap
-    const g2 = newKey();
-    await svc.createPlan(s, { groupKey: g2, organiserKey: newKey(), settings });
-    for (let i = 0; i < svc.LIMITS.newAnswersPerMinute; i++) await svc.saveEntry(s, { groupKey: i % 2 ? g : g2, memberKey: newKey(), entry: {} });
-    await expect(svc.saveEntry(s, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/busy right now/);
+    const groups: string[] = [];
+    for (let i = 0; i < 50; i++) { const g = newKey(); groups.push(g); await svc.createPlan(s, { groupKey: g, organiserKey: newKey(), settings }); }
+    for (let i = 0; i < 400; i++) await svc.saveEntry(s, { groupKey: groups[i % 50], memberKey: newKey(), entry: {} });
   });
   it("the organiser API answers 429 after too many plan requests from one IP", async () => {
     const t = convexTest(schema, modules);
@@ -528,7 +520,15 @@ describe("live review lows", () => {
   it("L6: the agent has no work and no queued tick while no relay is set up", async () => {
     const t = convexTest(schema, modules);
     expect(await t.query(anyApi.agent.hasWork, {})).toBe(false);
-    expect(await t.query(anyApi.agent.tickQueued, {})).toBe(false);
+    expect(await t.mutation(anyApi.agent.queueTick, {})).toBe(false); // no agent state: nothing to queue
+  });
+  it("SECURITY-REVIEW-6 M4: a tick is queued once, by id; a second call while it's pending queues nothing", async () => {
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => { await ctx.db.insert("agentState", { key: "main", state: { plans: [], stopped: {}, lastInbound: {}, outbox: [], modelDay: { day: "", count: 0 }, log: [] }, seen: {}, handled: [] }); });
+    expect(await t.mutation(anyApi.agent.queueTick, {})).toBe(true);
+    expect(await t.mutation(anyApi.agent.queueTick, {})).toBe(false);
+    const queued = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((f) => f.state.kind === "pending"));
+    expect(queued).toHaveLength(1);
   });
   it("L1: someone who skipped everything before the showing counts toward the two changes later", async () => {
     const { t, g, o, people } = await setup();
