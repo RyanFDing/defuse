@@ -3,7 +3,7 @@
 Written 2026-11-28 for Ryan, as a reusable checklist for the other unfinished projects. Each lesson points at where it happened in this repo.
 
 ## 1. The rules have to be code, not prompts
-The hackathon version asked five bots, in prose, not to leak. A red team showed a word-list leak check catches about two thirds of leaks it hasn't seen (`docs/AUDIT.md`). The product fix wasn't a better checker; it was making sure no free text reaches the group at all: the group page is built only from place names and fixed labels, and the checker became a second line (`src/core/service.ts`).
+The hackathon version asked five bots, in prose, not to leak. A red team showed a word-list leak check catches about two thirds of leaks it hasn't seen, and after eight blind sets and many tuning rounds it stopped improving at about four in five (`docs/AUDIT.md`). The product fix wasn't a better checker; it was making sure no free text reaches the group at all: the group page is built only from place names and fixed labels, and the checker became a second line (`src/core/service.ts`).
 **Reuse:** find the one property your demo promises, and make it structurally impossible to break, then test the structure.
 
 ## 2. "Nobody can tell" is rarely true in small groups

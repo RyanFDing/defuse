@@ -26,8 +26,8 @@ Then the organiser knows, and often they're the friend you least want to tell; D
 **8. Can the operator read my answers?**
 Yes, whoever runs the backend can read answers; they are stored as plain JSON, and the group key (not the member or organiser keys) passes through its request logs, and we say so on the first screen and on About. What we built is that private links are 128-bit random keys, the server stores only SHA-256 hashes of them, and plans and answers delete after 7 days.
 
-**9. The leak check caught only 65% on hard text. Why trust it?**
-You shouldn't rely on it alone: on the web page, group text is built only from place names and fixed labels, so the check is a second line of defence, and it matters most for the group-chat agent, where every group-bound message must pass it or nothing is sent. On three held-out sets written to slip past it, first-pass catch rates were 86%, 65% and 67%, with no false alarms on 109 clean messages; after tuning each set is 100%, but that is tuning on the same sets, not a forecast.
+**9. The leak check misses some leaks on new, hard text. Why trust it?**
+You shouldn't rely on it alone: on the web page, group text is built only from place names and fixed labels, so the check is a second line of defence, and it matters most for the group-chat agent, where every group-bound message must pass it or nothing is sent. On eight blind sets written to slip past it (669 leaky and 352 clean messages in all), first-pass catch rates ran from 65% to 86%, and the newest five were 70% to 84% with 0 to 5 false alarms per set; tuning fixes each set afterwards, which is not a forecast for the next one.
 
 **10. Why would anyone trust a link and type a budget into it?**
 It comes from a friend in your own group chat, and it asks for no account, email or payment; the preview shows only the plan's title and days. Every question can be skipped, and the first screen says plainly that the site's operator can read answers.
