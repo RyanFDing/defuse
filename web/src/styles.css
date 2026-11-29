@@ -264,3 +264,14 @@ h1, h2, h3, p, summary, label, .oname { overflow-wrap: anywhere; }
   #app:has(.side-by-side) { max-width: 1040px; }
   .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 }
+
+/* Windows high contrast (forced colours): selected states and progress dots are drawn with system colours,
+   since background tints alone disappear there. */
+@media (forced-colors: active) {
+  .chip.on, .tab.on, .segmented button.on, .sc-vote.on, .btn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .option.voted { border: 3px solid Highlight; }
+  .steps .progress span { forced-color-adjust: none; background: GrayText; outline: 0; }
+  .steps .progress span.on, .steps .progress span.done { background: Highlight; }
+  .loading .dot { forced-color-adjust: none; background: CanvasText; }
+  .card.empty-state::before { forced-color-adjust: none; }
+}
