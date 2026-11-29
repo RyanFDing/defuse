@@ -336,7 +336,8 @@ export class Agent {
       case "check": if (p) return reply(p.answered[who] ? W.saved : W.privateUnclear); break;
       case "who-else": if (p) return reply(W.whoElse); break;
       case "bring": if (p) return reply(W.bring(this.nameOf(p, p.organiser))); break;
-      case "place-question": if (p) return reply(W.placeQuestion); break; // never read as a limit ("is the second place cheap?")
+      // Never read as a limit ("is the second place cheap?"); before any list is up there is nothing to ask about.
+      case "place-question": if (p) return reply(p.status === "collecting" ? W.privateUnclear : W.placeQuestion); break;
       case "somewhere-else": if (p) return reply(W.somewhereElse(this.nameOf(p, p.organiser))); break;
     }
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).

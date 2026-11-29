@@ -46,7 +46,7 @@ const norm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/[‘’]/
 export function intentOf(text: string, opts: { voting: boolean }): Intent {
   const t = norm(text).replace(/^@?defuse[,:]?\s*/, "");
   if (/^(stop|unsubscribe|stop texting me|leave me alone|opt out|quit)\W*$/.test(t)) return { kind: "stop" };
-  if (/^(ok(ay)?|k|kk|lol|lmao|haha+|thanks?|thank (you|u)( so much)?|thx|ty|tysm|cool|nice|sounds good|bet|perfect|great|👍|🙏|❤️|😂)\W*$/u.test(t)) return { kind: "ack" };
+  if (/^(ok(ay)?|k|kk|lol|lmao|haha+|thanks?|thank (you|u)( so much)?|got it|gotcha|thx|ty|tysm|cool|nice|sounds good|bet|perfect|great|👍|🙏|❤️|😂)\W*$/u.test(t)) return { kind: "ack" };
   const plan = /^(?:let'?s\s+)?(?:plan|organi[sz]e|set up)\s+(.+)$/.exec(t);
   if (plan) {
     const rest = plan[1].replace(/\s+with\s+.*$/, "").trim();
@@ -75,7 +75,7 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   if (/\b(can|could) we (do|go|try|pick|get) (somewhere|someplace|something) else\b|^(somewhere|someplace) else\W*$/.test(t)) return { kind: "somewhere-else" };
   if (/^(?:(?:maybe|how about|what about|can we (?:do|get)|let'?s do)\s+)?(mexican|thai|chinese|indian|italian|japanese|korean|vietnamese|pho|ramen|pizza|burgers?|tacos?|boba|dim sum|bbq|mediterranean|sushi)( food| place)?\s*\?+\s*$/.test(t)) return { kind: "cuisine" };
   if (/^(sorry( about that)?|my bad|oops|whoops|oh sorry)\W*$/.test(t)) return { kind: "sorry" };
-  if (/^(did (it|that|this) work|did you get (it|that|this|my \w+)|got (it|that)|is (it|that) saved|you got (it|that))\W*$/.test(t)) return { kind: "check" };
+  if (/^(did (it|that|this) work|did you get (it|that|this|my \w+)|is (it|that) saved|you got (it|that)\?)\W*$/.test(t)) return { kind: "check" };
   if (/^(status|how many( people| of us| ppl)?( have)? (answered|replied|responded)( so far)?|who'?s answered|has every(one|body) (answered|replied))\W*$/.test(t)) return { kind: "status" };
   if (/^(what time( is it)?( again)?|when is it( again)?|where( are we going| is it)( again)?|what'?s the plan( again)?|which place( again)?)\W*$/.test(t)) return { kind: "when" };
   return { kind: "other" };

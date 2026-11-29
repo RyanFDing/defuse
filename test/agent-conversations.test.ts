@@ -252,6 +252,8 @@ describe("what a message is (lane D1 intents)", () => {
     ["can we do somewhere else", "somewhere-else"],
     ["how do i vote", "help"],
     ["thank you!!", "ack"],
+    ["got it", "ack"],
+    ["did you get my answer", "check"],
     ["no mexican", "other"], // a limit, read by the limit reader
     ["thai is fine", "other"],
   ];
