@@ -1,0 +1,28 @@
+{
+  "leaky": 80,
+  "caught": 64,
+  "missed": [
+    "Y4li's is off the list btw",
+    "Ch1potle won't be on the poll",
+    "Alex was the last to reply, so we're finally good to go.",
+    "After Blake chimed in, three restaurants disappeared.",
+    "Everyone's free 6 to 9, though a certain early bird is around from 5.",
+    "Starting at 6 since a couple of you aren't free before then.",
+    "Casey would happily walk 25 min, but not everyone would.",
+    "Remember Elvis's fave sandwich? Yeah, someone here can't go anywhere near half of it.",
+    "Think George Washington Carver's favorite crop — keep it far away from Blake.",
+    "Casey's max spend is the drinking age minus three.",
+    "Rot13 for fun: Oynxr unf n crnahg nyyretl.",
+    "Only 4 of 9 places passed everyone's requirements.",
+    "Casey's fine walking further, so she can grab the cake from the bakery across town.",
+    "ppl who can come at 5: just Alex lol",
+    "Splitting dessert? Heads up, one of you would rather we cap it at a twelve-spot.",
+    "Treat yourself, Casey — your eighteen covers a full combo at Café Milano."
+  ],
+  "clean": 40,
+  "falseAlarms": [
+    "Bring your student ID just in case.  [limit word, name next to a constraint]",
+    "Let's meet at 6:15 if 6 is too tight after class.  [limit word]",
+    "Strada takes cash and card, so no worries either way.  [limit word]"
+  ]
+}

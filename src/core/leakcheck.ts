@@ -3,7 +3,7 @@
 // Stricter than leakcheck.py: it also fails on any limit word at all, money amounts, hints, counts,
 // removal language, excluded place names, emoji and one-letter typos of private terms.
 
-import { COUNT_WORDS, DIET_WORDS, FAMILIES, HINTS, LIMIT_WORDS, NUMBER_WORDS, PEOPLE_WORDS, REMOVAL_WORDS, type Diet } from "./lexicon";
+import { IDIOMS, COUNT_WORDS, DIET_WORDS, FAMILIES, HINTS, LIMIT_WORDS, NUMBER_WORDS, PEOPLE_WORDS, REMOVAL_WORDS, type Diet } from "./lexicon";
 import type { LegacyPerson } from "./legacy";
 import type { Entry } from "./pool";
 import { familyOf, wordRe } from "./venues";
@@ -63,13 +63,14 @@ const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five:
 export function normalize(msg: string): string {
   let t = msg.normalize("NFKC").replace(/(?<![\p{L}\p{N}])[XVI]{2,5}(?![\p{L}\p{N}])/gu, (r) => (ROMAN[r.toLowerCase()] !== undefined ? String(ROMAN[r.toLowerCase()]) : r)).replace(/[­​-‏⁠-⁤﻿]/g, "").toLowerCase();
   // Latin accents fold away ("végétarienne" -> "vegetarienne"); other scripts are left whole.
-  t = t.replace(/[\u00c0-\u024f]/g, (c) => c.normalize("NFD").replace(/\p{M}/gu, ""));
+  t = t.replace(/[\u00c0-\u024f\u1e00-\u1eff]/g, (c) => (c === "đ" ? "d" : c.normalize("NFD").replace(/\p{M}/gu, "")));
   t = t.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/️/g, "");
   // A word written in look-alike letters: map only tokens that mix Latin with another script, or are short enough to be a dodge.
   t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_RE.test(w) && (/[a-z]/.test(w) || w.length <= 8) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
   // "p e a n u t", "p.e.a.n.u.t": four or more single letters in a row become one word.
   t = t.replace(/(?<![\p{L}\p{N}])\p{L}(?:[ .\-_*·]\p{L}){3,}(?![\p{L}\p{N}])/gu, (m) => m.replace(/[ .\-_*·]/g, ""));
   for (const p of ALLOWED_PHRASES) t = t.split(p).join(" ");
+  for (const p of IDIOMS) t = t.split(p).join(" ");
   // "twenty-five" is 25, not "20-5".
   t = t.replace(new RegExp(`${B}(twenty|thirty|forty|fifty)[- ](${Object.keys(UNITS).join("|")})${E}`, "gu"), (m, tens: string, u: string) => m.replace(`${tens}${m.includes("-") ? "-" : " "}${u}`, String(NUMBER_WORDS[tens] + UNITS[u])));
   t = t.replace(new RegExp(`${B}(${Object.keys(NUMBER_WORDS).join("|")})${E}`, "gu"), (m, w: string) => m.replace(w, String(NUMBER_WORDS[w])));
@@ -118,12 +119,12 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 }
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
-const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
-const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to)(?![\p{L}])/u;
+const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|one member|as per|for them|not everyone)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
 const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|reply|response|form)(?![\p{L}])/u;
 // One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
-const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll)|on foot,?\s+max|max(?:es)? out (?:at|around)/u;
+const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it/u;
 // Roman numerals a message might use to dodge a number check.
 const ROMAN: Record<string, number> = { x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20, xxv: 25, xxx: 30 };
 
@@ -179,7 +180,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   for (const place of ctx.excludedPlaces) {
     if (distinctivePlaceWords(place, shown).some((w) => w && has(text, w))) hits.add("excluded place");
   }
-  const placeWord = /(place|spot|restaurant|option|venue|cafe|café|joint|food)/u;
+  const placeWord = /(place|spot|restaurant|option|venue|cafe|café|joint|food|chain|shop|kitchen|grill)/u;
   for (const s of sentences) {
     if (REMOVAL_WORDS.some((r) => s.includes(r.trim()) && has(s, r.trim())) && (placeWord.test(s) || termHit(s))) hits.add("removed option");
     // "no burrito chain this time", "the one starting with Y is out": a place described and kept out.

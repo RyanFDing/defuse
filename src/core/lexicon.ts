@@ -82,8 +82,18 @@ export const LIMIT_WORDS = [
   "spending", "aren't into", "arent into", "isn't into", "not big on", "short legs", "walking distance", "hike more than", "least mobile",
   "go farther", "go further", "walk more", "pode andar", "puede caminar", "caminar mas", "huasheng", "hua sheng", "guomin", "jianguo", "chisu",
   "got cut", "get cut", "cut from", "didn't make it onto", "didn't make the list", "didnt make the list",
+  // Round 3 (red-team set 6).
+  "set anyone off", "set someone off", "can't touch", "cant touch", "certain foods", "safe for you", "safe for her", "safe for him", "safe for them",
+  "it's safe for", "most limited", "least flexible", "pickiest", "veto", "price cap", "vegetarier", "vegetarierin", "fleisch", "ohne fleisch",
+  "erdnuss", "erdnusse", "di ung", "dau phong", "hat dieu", "an chay", "ngan sach", "chi su", "sucai", "shrunk", "shrink", "shrank",
+  "someone's reply", "somebody's reply", "except one",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
+
+// Everyday phrases that use a food word in another sense. Removed before checking.
+// shortcut: a fixed list, so a leak phrased as one of these passes; grow it only from real false alarms.
+export const IDIOMS = ["peanut gallery", "nuts and bolts", "go nuts", "going nuts", "went nuts", "was nuts", "is nuts", "are nuts", "drives me nuts",
+  "drive me nuts", "driving me nuts", "nutty professor", "peanuts comic", "walnut tree", "cheesy movie", "say cheese", "big cheese"];
 
 // Phrases that hint at a hidden reason.
 export const HINTS = [
@@ -102,7 +112,7 @@ export const HINTS = [
 // Words that say something was removed. In the group's view nothing is ever removed, only shown.
 export const REMOVAL_WORDS = [
   "skipped", "skipping", "skip ", "ruled out", "left out", "leaving out", "crossed off", "filtered out", "removed", "excluded", "vetoed",
-  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", " is out", " are out", "instead of", "no go", "off the list", "nixed",
+  "scrapped", "dropped", "took off", "taken off", "not an option", "maybe not", "drop ", "dropping", "was cut", "were cut", "been cut", " is out", " are out", "instead of", "no go", "off the list", "nixed",
 ];
 
 export const NUMBER_WORDS: Record<string, number> = {

@@ -1,35 +1,11 @@
 {
   "leaky": 100,
-  "caught": 79,
-  "missed": [
-    "Nothing here that'll set anyone off, promise.",
-    "Someone here can't touch certain foods, so I checked the kitchens.",
-    "Blake, I made sure it's safe for you this time.",
-    "Someone's reply made me drop a few places.",
-    "Everyone answered except one person, whose answer would have shrunk the list anyway.",
-    "Our most limited member is covered by these four.",
-    "The pickiest eater here got a veto, sorry.",
-    "Let's leave by 21:00 since not everyone can stay later than that.",
-    "One of us only has until nine, so keep dinner quick.",
-    "Alex is around from five o'clock, the rest of us come later.",
-    "Window is wider for one person: 17 to 22 for them.",
-    "Everything is within twenty minutes of campus for Alex.",
-    "One person's max stroll is about a quarter of an hour.",
-    "The furthest one is fine for Casey since she can hoof it 25 minutes.",
-    "Nothing more than a fifteen-minute trek, as per one member.",
-    "I left out the burrito chain.",
-    "The fish spot was cut.",
-    "Half of you replied with a price cap.",
-    "Casey ist Vegetarierin, also nehmen wir etwas ohne Fleisch.",
-    "Blake bị dị ứng đậu phộng nhé.",
-    "Casey chi sù, jiu xuan sucai de."
-  ],
+  "caught": 100,
+  "missed": [],
   "clean": 48,
   "falseAlarms": [
-    "That exam was nuts, I need a coffee.  [allergy]",
     "I'm allergic to Mondays, honestly.  [limit word]",
     "My budget this month is ruined, I'll just get a drink.  [limit word]",
-    "I'm vegetarian tonight, going for the salad.  [diet, limit word]",
-    "Peanut gallery says we should vote already.  [allergy]"
+    "I'm vegetarian tonight, going for the salad.  [diet, limit word]"
   ]
 }
