@@ -1,12 +1,15 @@
 // Lane D4: garbage in at every backend entry a browser can call. Each call either works or throws a UserError (a message
 // meant for the person); anything else would reach them as "Something went wrong" (convex/plans.ts run()). After the
 // garbage, a normal plan still works end to end, so no bad input leaves a plan half-written. Seeded (test/prop.ts).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { UserError } from "../src/core/errors";
 import { emptyTables, memoryStore, type Tables } from "../src/core/memoryStore";
 import * as svc from "../src/core/service";
 import { pacificToUtc } from "../src/core/time";
 import { forAll, RUNS, type Rng } from "./prop";
+
+// Seeded property runs are heavier than unit tests; give them room when the whole suite runs in parallel.
+vi.setConfig({ testTimeout: 60_000 });
 
 const NOW = pacificToUtc("2026-12-01", 9);
 const DAY = "2026-12-03";

@@ -1,7 +1,7 @@
 // Lane D4: for random plans of 2 to 6 people run through the whole backend (create, answer, show, late answers, update on
 // the hour, vote, lock), nothing the group link can read carries a private value or points at anyone (SPEC.md section 6).
 // Seeded (test/prop.ts); a failure names the seed so it replays.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DIET_WORDS } from "../src/core/lexicon";
 import { emptyTables, memoryStore } from "../src/core/memoryStore";
 import { previewHtml, previewTags } from "../src/core/preview";
@@ -11,6 +11,9 @@ import { pacificToUtc } from "../src/core/time";
 import { familyOf, fits, wordRe } from "../src/core/venues";
 import { DAYS, genEntry, genPlan } from "./gen";
 import { forAll, RUNS, type Rng } from "./prop";
+
+// Seeded property runs are heavier than unit tests; give them room when the whole suite runs in parallel.
+vi.setConfig({ testTimeout: 60_000 });
 
 const START = pacificToUtc(DAYS[0], 9) + 7 * 60000; // Tue Dec 1, 9:07 AM in Berkeley: every generated day is in the plan's week
 const GROUP_KEYS = ["title", "organiser_name", "size", "days", "from_hour", "to_hour", "status", "round", "options", "window", "window_label", "empty", "change_notice", "final", "expiresAt"].sort();

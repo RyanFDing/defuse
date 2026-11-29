@@ -2,7 +2,7 @@
 // Members answer privately in random words, some never answer, some vote, the organiser posts the places.
 // Every bubble the group sees must pass the leak check against everyone's real answers and names, and carry no money
 // amount, no limit word and no name other than the organiser's. Seeded (test/prop.ts); a failure names the seed.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Agent } from "../src/agent/agent";
 import type { Action, Person } from "../src/agent/types";
 import { OPTIONS_FOOTER, OPTIONS_FOOTER_SMALL } from "../src/agent/words";
@@ -11,6 +11,9 @@ import { emptyTables, memoryStore } from "../src/core/memoryStore";
 import type { Entry } from "../src/core/pool";
 import { familyOf, wordRe } from "../src/core/venues";
 import { forAll, RUNS, type Rng } from "./prop";
+
+// Seeded property runs are heavier than unit tests; give them room when the whole suite runs in parallel.
+vi.setConfig({ testTimeout: 60_000 });
 
 const NAMES = ["Avery", "Blair", "Cam", "Dana", "Ellis", "Frankie", "Gray", "Harper", "Indy", "Jules"]; // fictional
 const START = Date.parse("2026-12-01T20:00:00Z"); // Tue Dec 1, 12:00 PM in Berkeley

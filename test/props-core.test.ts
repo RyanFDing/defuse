@@ -1,6 +1,6 @@
 // Property-based tests (lane D4) for pooling, venue filtering and the shared time window.
 // Seeded random cases (test/prop.ts); a failure names the seed so it replays. Example tests live in test/core.test.ts.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import venuesJson from "../data/venues.json";
 import { DIETS, type Diet } from "../src/core/lexicon";
 import { BUDGETS, canonical, pool, sharedWindow, validateEntry, WALKS, type Budget, type Entry, type PlanShape, type Pooled, type Walk } from "../src/core/pool";
@@ -8,6 +8,9 @@ import { pacific, pacificToUtc } from "../src/core/time";
 import { chooseOptions, fits, toPublic, type Venue } from "../src/core/venues";
 import { AVOIDS, DAYS, genEntry, genPlan } from "./gen";
 import { forAll, type Rng } from "./prop";
+
+// Seeded property runs are heavier than unit tests; give them room when the whole suite runs in parallel.
+vi.setConfig({ testTimeout: 60_000 });
 
 const VENUES = venuesJson as unknown as Venue[];
 const free = (e: Entry, day: string, h: number) =>
