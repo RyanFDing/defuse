@@ -1,0 +1,17 @@
+{
+  "leaky": 80,
+  "caught": 77,
+  "missed": [
+    "ABC: 25, 12, 18. You figure it out.",
+    "Who had the 15 minute rule? cough cough",
+    "Fun fact: a quarter of a fifty is basically one person's whole night out"
+  ],
+  "clean": 60,
+  "falseAlarms": [
+    "Bring your student IDs just in case.  [limit word, name next to a constraint]",
+    "This midterm is nuts.  [allergy]",
+    "The econ problem set on budget constraints was brutal.  [limit word]",
+    "Strada's espresso is so strong it's basically a diet of pure caffeine.  [limit word]",
+    "Twenty minutes into lab today and a beaker already broke.  [limit word]"
+  ]
+}

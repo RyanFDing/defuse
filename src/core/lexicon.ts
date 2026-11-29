@@ -92,7 +92,7 @@ export const LIMIT_WORDS = [
   // Round 5 (red-team set 8).
   "wiggle room", "on price", "made for you", "for the sake of", "make the cut", "didn't make", "didnt make", "capped",
   // Round 6 (red-team set 9).
-  "only spend", "dinner rule",
+  "only spend", "dinner rule", "bit farther", "bit further", "once had a face",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
