@@ -28,7 +28,7 @@ The finished product probably would not have won a Grok Bot hackathon (it no lon
 
 ## What needs you (exact steps in `docs/DECISIONS.md`, "Needs Ryan")
 
-1. **Check the live flow on two real phones.** The backend is deployed, but nobody has verified the multi-phone flow on the live site (this cloud session's network blocks the live hosts).
+1. **Check the live flow on two real phones** (`docs/FIRST-LIVE-TEST.md`, 15 minutes). The backend is deployed, but nobody has verified the multi-phone flow on the live site (this cloud session's network blocks the live hosts).
 2. **One real plan with your own friends**, web link only.
 3. For the agent: a line (a Mac with a spare Apple ID, free; or a relay, about $100/month) and one real send.
 4. Optional: paste the updated Manager and Intake prompts into the published Grok Bot templates; add the CI test step.
