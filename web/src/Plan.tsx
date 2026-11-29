@@ -505,6 +505,11 @@ function AddPlace(p: { be: Backend; organiserKey: string; left: number }) {
 
 const KIND: Record<string, string> = { cafe: "Café", restaurant: "Restaurant", free: "Free spot on campus" };
 
+/** The place's meta line, with its last word kept next to "· Map" so the link never wraps onto a line by itself. */
+const metaParts = (o: PublicOption) => [KIND[o.kind], o.kind === "free" ? null : o.price_label, o.walk_label, o.hours_label].filter(Boolean).join(" · ");
+const metaLine = (o: PublicOption) => { const t = metaParts(o); const i = t.lastIndexOf(" "); return i < 0 ? "" : t.slice(0, i + 1); };
+const lastWord = (o: PublicOption) => { const t = metaParts(o); return t.slice(t.lastIndexOf(" ") + 1); };
+
 function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: boolean; memberKey?: string; organiserKey?: string; onKey: (k: string) => void }) {
   const { view } = p;
   const org = view.organiser_name;
@@ -614,7 +619,7 @@ function Results(p: { be: Backend; groupKey: string; view: GroupView; canVote: b
             <li key={o.id} class={`option${myVote === o.id ? " voted" : ""}`}>
               <h3 class="oname">{o.name}</h3>
               <p class="meta">
-                {[KIND[o.kind], o.kind === "free" ? null : o.price_label, o.walk_label, o.hours_label].filter(Boolean).join(" · ")}{" "}<span class="nowrap">· <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></span>
+                {metaLine(o)}<span class="nowrap">{lastWord(o)} · <a href={o.map_url} target="_blank" rel="noopener noreferrer" aria-label={`Map of ${o.name}`}>Map</a></span>
               </p>
               <p class="addr">{o.address.replace(/, Berkeley, CA$/, "")}</p>
               <div class="row">
