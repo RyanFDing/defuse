@@ -62,7 +62,7 @@ export interface PlanStateRow {
 }
 type StateFields = Omit<PlanStateRow, "_id" | "planId">;
 
-export interface EntryRow { _id: string; planId: string; memberHash: string; entry: Entry; updatedAt: number; voteOnly?: boolean } // voteOnly: saved only so its owner could vote; not counted as an answer
+export interface EntryRow { _id: string; planId: string; memberHash: string; entry: Entry; updatedAt: number; voteOnly?: boolean; countedAt?: number } // voteOnly: saved only so its owner could vote; not counted as an answer
 export interface VoteRow { _id: string; planId: string; memberHash: string; optionId: string; round: number }
 
 export interface Store {
@@ -296,7 +296,7 @@ export async function myStatus(s: Store, a: { memberKey: string }): Promise<{ co
   if (!row) return null;
   const p = await s.getPlan(row.planId);
   if (!p || p.expiresAt <= s.now()) return null;
-  return { counted: !!p.published && row.updatedAt <= p.publishedAt };
+  return { counted: !!p.published && (row.updatedAt <= p.publishedAt || (row.countedAt ?? 0) >= row.updatedAt) };
 }
 
 export async function saveEntry(s: Store, a: { groupKey: string; memberKey: string; entry: unknown; voteOnly?: boolean }): Promise<{ status: PlanRow["status"] }> {
@@ -407,7 +407,9 @@ async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowR
   const from = answers(entries).map((e) => e.memberHash);
   await writeState(s, p, { changedSince: [], publishedFrom: from, priced });
   if (p.published && samePlaces(r.published, p.published)) {
-    await s.patchPlan(p._id, { publishedAt: s.now() }); // nothing changed: keep the round and everyone's votes
+    // Nothing changed: keep the round and everyone's votes, and leave the plan row alone so open group pages get nothing.
+    // The folded-in answers are marked counted on their own rows, which only their owners read (SECURITY-REVIEW-6 m3).
+    for (const e of entries) if (e.updatedAt > p.publishedAt && !((e.countedAt ?? 0) >= e.updatedAt)) await s.patchEntry(e._id, { countedAt: s.now() });
     return { ok: true };
   }
   for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id); // an update replaces the options whole; votes start again

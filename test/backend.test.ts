@@ -539,3 +539,24 @@ describe("live review lows", () => {
     expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true);
   });
 });
+
+describe("SECURITY-REVIEW-6 m3: an update that changes nothing leaves the plan row alone", () => {
+  it("the group page gets nothing, and the people whose answers were folded in still read 'counted'", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 10, 30, 18));
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    vi.setSystemTime(Date.now() + 60_000);
+    const mine0 = await t.query(api.myEntry, { memberKey: people[0] });
+    const mine1 = await t.query(api.myEntry, { memberKey: people[1] });
+    const strip = (e: Record<string, unknown>) => { const { vote_only, ...rest } = e; void vote_only; return rest; };
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: strip(mine0) }); // same answers again
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[1], entry: strip(mine1) });
+    const before = await t.run(async (ctx) => (await ctx.db.query("plans").collect())[0]);
+    await t.mutation(api.showOptions, { organiserKey: o });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await t.run(async (ctx) => (await ctx.db.query("plans").collect())[0])).toEqual(before);
+    expect(await t.query(api.myStatus, { memberKey: people[0] })).toEqual({ counted: true });
+    vi.useRealTimers();
+  });
+});
