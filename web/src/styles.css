@@ -244,3 +244,7 @@ table.who tbody th { font-weight: 600; white-space: nowrap; }
 /* A long unbroken name or title wraps instead of scrolling the page sideways (QA-PASS-2). */
 h1, h2, h3, p, summary, label, .oname { overflow-wrap: anywhere; }
 .sc-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 960px) {
+  #app:has(.side-by-side) { max-width: 1040px; }
+  .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+}

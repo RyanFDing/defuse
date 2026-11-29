@@ -13,6 +13,15 @@ export function SamplePage() {
   const [tab, setTab] = useState<Tab>("group");
   const [joined, setJoined] = useState(false);
   const [busy, setBusy] = useState(false);
+  // On a wide screen a private view sits beside the group's view, so both are visible at once (PRO-BAR Part 2 gap 10).
+  const [wide, setWide] = useState(() => typeof matchMedia === "function" && matchMedia("(min-width: 960px)").matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const mq = matchMedia("(min-width: 960px)");
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   useEffect(() => { sampleBackendOnce().then(setBe); }, []);
   if (!be) return <Spinner label="Setting up the sample…" />;
 
@@ -79,7 +88,20 @@ export function SamplePage() {
           )}
         </>
       )}
-      <PlanPage key={tab + joined} be={be} groupKey={SAMPLE.groupKey} as={as} />
+      {wide && tab !== "group" ? (
+        <div class="side-by-side">
+          <div>
+            <p class="eyebrow">What the group sees</p>
+            <PlanPage key={"group-side" + joined} be={be} groupKey={SAMPLE.groupKey} as={{ viewer: "group" }} />
+          </div>
+          <div>
+            <p class="eyebrow">{person ? `${person.name}'s phone` : "Alex's phone, as organiser"}</p>
+            <PlanPage key={tab + joined} be={be} groupKey={SAMPLE.groupKey} as={as} />
+          </div>
+        </div>
+      ) : (
+        <PlanPage key={tab + joined} be={be} groupKey={SAMPLE.groupKey} as={as} />
+      )}
       <button class="btn quiet" onClick={() => { resetSample(); location.reload(); }}>Reset the sample</button>
     </div>
   );
