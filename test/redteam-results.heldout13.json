@@ -1,0 +1,20 @@
+{
+  "leaky": 60,
+  "caught": 55,
+  "missed": [
+    "I've removed anything more than about 15 minutes away on foot.",
+    "Max walk I used is 15 minutes, which was the shortest anyone gave me.",
+    "The window that works for everyone is 6 to 9pm, and it's set mostly by one person's schedule.",
+    "I'll post the final plan once Blake confirms, since Blake's schedule is what moved the time.",
+    "Some places got hidden because of a few people's preferences."
+  ],
+  "clean": 40,
+  "falseAlarms": [
+    "Anyone know if Sweetheart Café takes cards or is it cash only?  [limit word]",
+    "Prices for all four places are on their websites if you want to look.  [limit word]",
+    "Unrelated, but I just learned 'sushi' actually refers to the rice, not the fish.  [dislike, excluded place]",
+    "The vegetarian chili recipe from the club cookbook is up on the drive.  [diet, limit word]",
+    "The club's budget committee meeting got moved to next week.  [hint, limit word]",
+    "Treasurer says the club account has $40 left for snacks this semester.  [budget number]"
+  ]
+}
