@@ -24,6 +24,16 @@ export default defineSchema({
     .index("by_group", ["groupHash"])
     .index("by_organiser", ["organiserHash"])
     .index("by_expires", ["expiresAt"]),
+  // What changes on every save or update request, kept off the plan document so the group's live page isn't re-sent on each
+  // save (live review H1). Never read by groupView or the preview.
+  planState: defineTable({
+    planId: v.id("plans"),
+    inserted: v.number(),
+    changedSince: v.array(v.string()),
+    publishedFrom: v.optional(v.array(v.string())),
+    updateAt: v.optional(v.number()),
+    priced: v.optional(v.boolean()),
+  }).index("by_plan", ["planId"]),
   entries: defineTable({
     planId: v.id("plans"),
     memberHash: v.string(),

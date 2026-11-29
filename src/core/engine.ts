@@ -114,13 +114,13 @@ function dataText(p: Pick<Published, "options">): string {
  * Pools the entries, picks options and runs the leak check. Returns ok:false when the check fails as a whole
  * or cannot run, so the caller publishes nothing. A single option that fails the check is dropped like an excluded place.
  */
-export function computePublish(settings: PlanSettings, entries: Entry[], venues: Venue[], round: number, seed?: string, now?: number): PublishResult {
+export function computePublish(settings: PlanSettings, entries: Entry[], venues: Venue[], round: number, seed?: string, now?: number, priced?: boolean): PublishResult {
   try {
     const pooled = pool(entries, settings, now);
     const { chosen, excluded } = chooseOptions(venues, pooled, 3, seed);
     // No price tiers in groups of 3 or fewer (PRO-BAR M2). In bigger groups tiers always show: hiding them when they're all
     // "$" made their absence a signal, and the place names give prices away anyway (SECURITY-REVIEW-3 m1).
-    let options = chosen.map((v) => toPublic(v, settings.size > 3));
+    let options = chosen.map((v) => toPublic(v, priced ?? settings.size > 3));
     const window_label = pooled.window ? windowLabel(pooled.window) : null;
     const ctx = (shown: PublicOption[]) =>
       contextFromEntries(entries, excluded.map((v) => v.name), shown.map((o) => o.name), pooled.budget_cap ? [pooled.budget_cap] : []);

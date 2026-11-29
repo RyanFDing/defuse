@@ -112,8 +112,11 @@ async function sampleBackend(): Promise<Backend> {
   const changed = <T,>(p: Promise<T>) => p.finally(() => listeners.forEach((l) => l()));
   // Waiting updates publish on the hour (PRO-BAR B2); the backend uses its scheduler, the sample checks every 20 seconds.
   const publishDue = async () => {
-    const due = t.plans.filter((p) => p.updateAt && p.updateAt <= Date.now());
-    for (const p of due) await svc.publishScheduled(s, { planId: p._id });
+    // Waiting updates live in plan-state rows now (or, for plans saved before that, on the plan itself).
+    const ids = [...(t.planState ?? []).filter((r) => r.updateAt && r.updateAt <= Date.now()).map((r) => r.planId),
+      ...t.plans.filter((p) => p.updateAt && p.updateAt <= Date.now()).map((p) => p._id)];
+    const due = [...new Set(ids)];
+    for (const id of due) await svc.publishScheduled(s, { planId: id });
     if (due.length) listeners.forEach((l) => l());
   };
   await publishDue();

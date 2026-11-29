@@ -39,6 +39,27 @@ export interface PlanRow {
   createdAt: number;
   expiresAt: number;
 }
+/**
+ * What changes when someone saves, deletes or the organiser asks for an update. It lives in its own row, never on the plan:
+ * the group's live page reads the plan document, and any write to it reaches every open group page at that moment, which
+ * let anyone with the group link count and time answers (live review H1).
+ */
+export interface PlanStateRow {
+  _id: string;
+  planId: string;
+  /** Answers ever added (never goes down), from a hidden random start: what the answer cap counts. */
+  inserted: number;
+  /** Hashes of people whose answers changed (or were deleted) since the places were last shown. */
+  changedSince: string[];
+  /** Hashes of the people who had saved when the places now shown were published. */
+  publishedFrom?: string[];
+  /** When an update the organiser asked for will publish: always on the hour. */
+  updateAt?: number;
+  /** Whether price tiers are shown, decided at the first showing and kept (live review M1). */
+  priced?: boolean;
+}
+type StateFields = Omit<PlanStateRow, "_id" | "planId">;
+
 export interface EntryRow { _id: string; planId: string; memberHash: string; entry: Entry; updatedAt: number; voteOnly?: boolean } // voteOnly: saved only so its owner could vote; not counted as an answer
 export interface VoteRow { _id: string; planId: string; memberHash: string; optionId: string; round: number }
 
@@ -56,7 +77,10 @@ export interface Store {
   votesOf(planId: string): Promise<VoteRow[]>;
   insertVote(row: Omit<VoteRow, "_id">): Promise<void>;
   patchVote(id: string, patch: Partial<VoteRow>): Promise<void>;
-  remove(table: "plans" | "entries" | "votes", id: string): Promise<void>;
+  remove(table: "plans" | "entries" | "votes" | "planState", id: string): Promise<void>;
+  stateOf(planId: string): Promise<PlanStateRow | null>;
+  insertState(row: Omit<PlanStateRow, "_id">): Promise<string>;
+  patchState(id: string, patch: Partial<PlanStateRow>): Promise<void>;
   expiredPlans(now: number, limit: number): Promise<PlanRow[]>;
   /** How many plans expire after `after` (so were made after `after - PLAN_TTL_MS`), counting at most `limit`. */
   plansExpiringAfter(after: number, limit: number): Promise<number>;
@@ -111,12 +135,29 @@ export function isEmpty(e: Entry): boolean {
  * deleted again counts for nothing.
  */
 async function markChanged(s: Store, p: PlanRow, memberHash: string, kind: "save" | "delete") {
-  const set = new Set(p.changedSince ?? []);
-  const included = !p.publishedFrom || p.publishedFrom.includes(memberHash);
+  const st = await readState(s, p);
+  const set = new Set(st.changedSince);
+  const included = !st.publishedFrom || st.publishedFrom.includes(memberHash);
   if (included) set.add(memberHash);
   else if (kind === "delete") set.delete(memberHash);
   else if (answers(await s.entriesOf(p._id)).length <= p.settings.size) set.add(memberHash);
-  await s.patchPlan(p._id, { changedSince: [...set] });
+  await writeState(s, p, { changedSince: [...set] });
+}
+
+/** The plan's state row; plans made before it existed fall back to the fields they kept on the plan. Reads only. */
+async function readState(s: Store, p: PlanRow): Promise<StateFields> {
+  const st = await s.stateOf(p._id);
+  if (st) { const { _id, planId, ...rest } = st; void _id; void planId; return rest; }
+  return { inserted: p.inserted ?? 0, changedSince: p.changedSince ?? [], ...(p.publishedFrom ? { publishedFrom: p.publishedFrom } : {}), ...(p.updateAt ? { updateAt: p.updateAt } : {}) };
+}
+
+/** Writes the state row (creating it on the first write for an older plan). Never touches the plan document. */
+async function writeState(s: Store, p: PlanRow, patch: Partial<StateFields>): Promise<void> {
+  const st = await s.stateOf(p._id);
+  if (st) return s.patchState(st._id, patch);
+  const row: Record<string, unknown> = { planId: p._id, ...(await readState(s, p)), ...patch };
+  for (const k of Object.keys(row)) if (row[k] === undefined) delete row[k];
+  await s.insertState(row as Omit<PlanStateRow, "_id">);
 }
 
 /** Rows that are answers: a vote-only row (always empty) is not one (0700-review M1, SECURITY-REVIEW-4 M1). */
@@ -175,10 +216,11 @@ export async function createPlan(s: Store, a: { groupKey: string; organiserKey: 
   if (settings.days.some((d) => dayMs(d) < now - 2 * 86400000 || dayMs(d) > now + 30 * 86400000)) throw new UserError("Pick days in the next few weeks.");
   // A global ceiling on new plans per hour, so a script can't fill the database (SECURITY-REVIEW-2 m7). Far above real use.
   if ((await s.plansExpiringAfter(now + PLAN_TTL_MS - 3600000, PLANS_PER_HOUR)) >= PLANS_PER_HOUR) throw new UserError("Defuse is busy right now. Try again in a few minutes.");
-  await s.insertPlan({
+  const planId = await s.insertPlan({
     groupHash, organiserHash, settings, status: "collecting", round: 0, published: null, publishedAt: 0,
-    final: null, customVenues: [], changedSince: [], createdAt: now, expiresAt: now + PLAN_TTL_MS, inserted: Math.floor(Math.random() * 30),
+    final: null, customVenues: [], createdAt: now, expiresAt: now + PLAN_TTL_MS,
   });
+  await s.insertState({ planId, inserted: Math.floor(Math.random() * 30), changedSince: [] });
 }
 
 export async function groupView(s: Store, a: { groupKey: string }): Promise<GroupView | null> {
@@ -198,16 +240,17 @@ export async function organiserView(s: Store, a: { organiserKey: string }): Prom
   if (!p || p.expiresAt <= s.now()) return null;
   const entries = await s.entriesOf(p._id);
   const votes = await votesOf(s, p);
+  const st = await readState(s, p);
   return {
     ...(await groupViewOf(s, p)),
     votes,
     voted: Object.values(votes).reduce((a, b) => a + b, 0),
-    update_at: p.updateAt ?? null,
+    update_at: st.updateAt ?? null,
     answered: answers(entries).length, // someone who only voted hasn't answered (0700-review M1)
-    new_answers: !!p.published && p.status === "voting" && (p.changedSince ?? []).length > 0,
-    can_update: !!p.published && p.status === "voting" && !p.updateAt && (p.changedSince ?? []).length >= MIN_CHANGES_TO_UPDATE,
+    new_answers: !!p.published && p.status === "voting" && st.changedSince.length > 0,
+    can_update: !!p.published && p.status === "voting" && !st.updateAt && st.changedSince.length >= MIN_CHANGES_TO_UPDATE,
     custom_places_left: MAX_CUSTOM_VENUES - p.customVenues.length,
-    full: (p.inserted ?? 0) >= MAX_ENTRIES_PER_PLAN,
+    full: st.inserted >= MAX_ENTRIES_PER_PLAN,
   };
 }
 
@@ -241,9 +284,9 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   const existing = await s.entryByMember(memberHash);
   if (existing && existing.planId !== p._id) throw new UserError("bad key");
   if (!existing) {
-    const inserted = p.inserted ?? 0;
+    const inserted = (await readState(s, p)).inserted;
     if (inserted >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan is full, so your answers were not saved. Ask whoever started it to make a new plan.");
-    await s.patchPlan(p._id, { inserted: inserted + 1 });
+    await writeState(s, p, { inserted: inserted + 1 });
   }
   // Vote-only: only while voting is open, only while the row stays empty, and only if it was vote-only from the start,
   // so a real answer is always counted and a throwaway can't hide from the organiser's count before the vote.
@@ -300,14 +343,15 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
     if (answered < need) return { ok: false, needMore: need - answered };
     if (answered <= 3 && !a.confirmFew) return { ok: false, needsConfirm: answered };
   } else {
-    if (p.updateAt && p.updateAt > s.now()) return { ok: true, updateAt: p.updateAt }; // a past one is stale: schedule again (SECURITY-REVIEW-3 m3)
-    const changed = (p.changedSince ?? []).length;
+    const st = await readState(s, p);
+    if (st.updateAt && st.updateAt > s.now()) return { ok: true, updateAt: st.updateAt }; // a past one is stale: schedule again (SECURITY-REVIEW-3 m3)
+    const changed = st.changedSince.length;
     if (changed < MIN_CHANGES_TO_UPDATE) return { ok: false, needMore: MIN_CHANGES_TO_UPDATE - changed };
     // An update waits for the next full hour, so when the list changes doesn't follow when anyone answered (PRO-BAR B2).
     // `immediate` is for the group-chat agent, which already holds its updates to the hour itself.
     if (!a.immediate) {
       const updateAt = nextFullHour(s.now() + 10 * 60000); // at least 10 minutes away, like the chat agent (SECURITY-REVIEW-3 m4)
-      await s.patchPlan(p._id, { updateAt });
+      await writeState(s, p, { updateAt });
       return { ok: true, updateAt, scheduled: true };
     }
   }
@@ -317,24 +361,33 @@ export async function showOptions(s: Store, a: { organiserKey: string; confirmFe
 /** Publishes a waiting update once its hour has come. Run by the scheduler on the backend and by a timer in sample mode. */
 export async function publishScheduled(s: Store, a: { planId: string }): Promise<boolean> {
   const p = await s.getPlan(a.planId);
-  if (!p || !p.updateAt || p.updateAt > s.now() || p.expiresAt <= s.now()) return false;
-  await s.patchPlan(p._id, { updateAt: undefined });
+  if (!p || p.expiresAt <= s.now()) return false;
+  const st = await readState(s, p);
+  if (!st.updateAt || st.updateAt > s.now()) return false;
+  await writeState(s, p, { updateAt: undefined });
   if (p.status !== "voting") return false;
-  if ((p.changedSince ?? []).length < MIN_CHANGES_TO_UPDATE) return false; // a change was taken back since the tap
-  return (await publish(s, { ...p, updateAt: undefined }, await s.entriesOf(p._id))).ok;
+  if (st.changedSince.length < MIN_CHANGES_TO_UPDATE) return false; // a change was taken back since the tap
+  return (await publish(s, p, await s.entriesOf(p._id))).ok;
 }
 
 async function publish(s: Store, p: PlanRow, entries: EntryRow[]): Promise<ShowResult> {
   const round = p.round + 1;
-  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash, s.now());
+  const st = await readState(s, p);
+  // Price tiers are decided once, at the first showing: only when the group is bigger than 3 AND more than 3 have answered,
+  // so a 4-person plan shown with 3 answers never prices (live review M1). Kept for every later update.
+  const priced = st.priced ?? (p.settings.size > 3 && answers(entries).length > 3);
+  const r = computePublish(p.settings, entries.map((e) => e.entry), [...CURATED_VENUES, ...p.customVenues], round, p.organiserHash, s.now(), priced);
   if (!r.ok) return { ok: false, error: "Couldn't show the options right now. Nothing was shared. Try again in a minute." };
-  const from = entries.filter((e) => !isEmpty(e.entry)).map((e) => e.memberHash);
+  // Everyone who had saved counts as "in" this showing, including someone who skipped everything, so their later change
+  // counts toward the two an update needs (live review L1). Vote-only rows aren't answers.
+  const from = answers(entries).map((e) => e.memberHash);
+  await writeState(s, p, { changedSince: [], publishedFrom: from, priced });
   if (p.published && samePlaces(r.published, p.published)) {
-    await s.patchPlan(p._id, { publishedAt: s.now(), changedSince: [], publishedFrom: from }); // nothing changed: keep the round and everyone's votes
+    await s.patchPlan(p._id, { publishedAt: s.now() }); // nothing changed: keep the round and everyone's votes
     return { ok: true };
   }
   for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id); // an update replaces the options whole; votes start again
-  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now(), changedSince: [], publishedFrom: from });
+  await s.patchPlan(p._id, { published: r.published, round, status: "voting", publishedAt: s.now() });
   return { ok: true };
 }
 
@@ -360,12 +413,15 @@ export async function lockPlan(s: Store, a: { organiserKey: string; optionId: st
   const counted = new Set(answers(await s.entriesOf(p._id)).map((e) => e.memberHash));
   const real = (await s.votesOf(p._id)).filter((v) => v.round === p.published!.round && v.optionId === a.optionId && counted.has(v.memberHash)).length;
   const by_majority = real * 2 > p.settings.size;
-  await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window, by_majority }, updateAt: undefined });
+  await s.patchPlan(p._id, { status: "final", final: { option_id: a.optionId, window: p.published.window, by_majority } });
+  await writeState(s, p, { updateAt: undefined });
 }
 
 async function removePlan(s: Store, p: PlanRow): Promise<void> {
   for (const v of await s.votesOf(p._id)) await s.remove("votes", v._id);
   for (const e of await s.entriesOf(p._id)) await s.remove("entries", e._id);
+  const st = await s.stateOf(p._id);
+  if (st) await s.remove("planState", st._id);
   await s.remove("plans", p._id);
 }
 

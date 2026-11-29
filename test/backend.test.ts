@@ -402,7 +402,7 @@ describe("the two-change rule can't be met with throwaway answers (SECURITY-REVI
     const extra = [newKey(), newKey()];
     for (const k of extra) await t.mutation(api.saveEntry, { groupKey: g, memberKey: k, entry: { walk_min: 25 } });
     expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true); // the 4th person (a real slot) counts
-    const ov = await t.run(async (ctx) => (await ctx.db.query("plans").collect())[0]);
+    const ov = await t.run(async (ctx) => (await ctx.db.query("planState").collect())[0]);
     expect(ov.changedSince).toHaveLength(2);
   });
 });
@@ -440,5 +440,49 @@ describe("convex store: plansExpiringAfter", () => {
       return [await st.plansExpiringAfter(Date.now() + PLAN_TTL_MS - 3600_000, 10), await st.plansExpiringAfter(Date.now() + PLAN_TTL_MS + 1, 10), await st.plansExpiringAfter(0, 2)];
     });
     expect(n).toEqual([3, 0, 2]);
+  });
+});
+
+describe("live review H1: saves don't touch the plan document the group page reads", () => {
+  it("answers, edits, deletes and an update request leave the plan row unchanged; only planState moves", async () => {
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const planRow = async () => t.run(async (ctx) => (await ctx.db.query("plans").collect())[0]);
+    const stateRow = async () => t.run(async (ctx) => (await ctx.db.query("planState").collect())[0]);
+    const before = await planRow();
+    const stBefore = await stateRow();
+    const extra = newKey();
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: extra, entry: { budget: 10 } }); // a new answer
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 15 } }); // an edit
+    await t.mutation(api.deleteEntry, { memberKey: people[1] }); // a deletion
+    expect(await t.mutation(api.showOptions, { organiserKey: o })).toMatchObject({ ok: true, scheduled: true }); // an update request
+    expect(await planRow()).toEqual(before);
+    const st = await stateRow();
+    expect(st.inserted).toBe(stBefore.inserted + 1);
+    expect(st.changedSince.length).toBeGreaterThanOrEqual(2);
+    expect(st.updateAt).toBeGreaterThan(Date.now());
+    const view = JSON.stringify(await t.query(api.groupView, { groupKey: g }));
+    expect(view).not.toMatch(/inserted|changedSince|publishedFrom|updateAt/);
+  });
+});
+
+describe("live review M1: price tiers are decided at the first showing", () => {
+  it("a 4-person plan shown with 3 answers shows no tiers, and keeps none after a 4th answer and an update", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.UTC(2026, 10, 30, 18));
+    const { t, g, o, people } = await setup(); // size 4, three answers with budgets 30, 10, 20
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    const tiers = async () => (await t.query(api.groupView, { groupKey: g })).options.filter((x: { kind: string; price_label: string | null }) => x.kind !== "free" && x.price_label);
+    expect(await tiers()).toEqual([]);
+    vi.setSystemTime(Date.now() + 60_000);
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: { budget: 25 } });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 25 } });
+    await t.mutation(api.showOptions, { organiserKey: o });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const st = await t.run(async (ctx) => (await ctx.db.query("planState").collect())[0]);
+    expect(st.priced).toBe(false); // decided at the first showing and kept
+    expect(st.updateAt).toBeUndefined(); // the update ran
+    expect(await tiers()).toEqual([]);
+    vi.useRealTimers();
   });
 });

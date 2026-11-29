@@ -1,10 +1,12 @@
 // The Store interface in memory: sample mode in the browser, the simulator, tests, and the Mac bridge (saved to a file).
-import type { EntryRow, PlanRow, Store, VoteRow } from "./service";
+import type { EntryRow, PlanRow, PlanStateRow, Store, VoteRow } from "./service";
 
-export interface Tables { plans: PlanRow[]; entries: EntryRow[]; votes: VoteRow[]; n: number }
-export const emptyTables = (): Tables => ({ plans: [], entries: [], votes: [], n: 0 });
+export interface Tables { plans: PlanRow[]; entries: EntryRow[]; votes: VoteRow[]; planState?: PlanStateRow[]; n: number }
+export const emptyTables = (): Tables => ({ plans: [], entries: [], votes: [], planState: [], n: 0 });
 
 export function memoryStore(t: Tables, save: () => void, now = () => Date.now()): Store {
+  t.planState ??= []; // tables saved before plan state had its own rows
+  const states = () => t.planState!;
   const id = () => `local-${++t.n}`;
   const patch = <T extends { _id: string }>(rows: T[], i: string, p: Partial<T>) => {
     const r = rows.find((x) => x._id === i);
@@ -38,7 +40,19 @@ export function memoryStore(t: Tables, save: () => void, now = () => Date.now())
     },
     patchVote: async (i, p) => patch(t.votes, i, p),
     remove: async (table, i) => {
-      (t as unknown as Record<string, { _id: string }[]>)[table] = t[table].filter((r) => r._id !== i) as never;
+      (t as unknown as Record<string, { _id: string }[]>)[table] = (t[table] ?? []).filter((r) => r._id !== i) as never;
+      save();
+    },
+    stateOf: async (planId) => clone(states().find((r) => r.planId === planId) ?? null),
+    insertState: async (row) => {
+      const _id = id();
+      states().push({ ...clone(row), _id });
+      save();
+      return _id;
+    },
+    patchState: async (i, p) => {
+      const r = states().find((x) => x._id === i);
+      if (r) for (const [k, v] of Object.entries(structuredClone(p))) { if (v === undefined) delete (r as unknown as Record<string, unknown>)[k]; else (r as unknown as Record<string, unknown>)[k] = v; }
       save();
     },
     plansExpiringAfter: async (after, limit) => Math.min(limit, t.plans.filter((p) => p.expiresAt > after).length),

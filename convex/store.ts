@@ -1,6 +1,6 @@
 // The Store interface from src/core/service.ts, on Convex's database.
 import type { GenericDatabaseReader, GenericDatabaseWriter, GenericDataModel } from "convex/server";
-import type { EntryRow, PlanRow, Store, VoteRow } from "../src/core/service";
+import type { EntryRow, PlanRow, PlanStateRow, Store, VoteRow } from "../src/core/service";
 
 type Db = GenericDatabaseReader<GenericDataModel> & Partial<GenericDatabaseWriter<GenericDataModel>>;
 
@@ -26,6 +26,9 @@ export function convexStore(db: Db): Store {
     insertVote: async (row) => void (await w().insert("votes", row as never)),
     patchVote: async (id, patch) => w().patch(id as never, patch as never),
     remove: async (_table, id) => w().delete(id as never),
+    stateOf: (planId) => one<PlanStateRow>("planState", "by_plan", "planId", planId),
+    insertState: async (row) => (await w().insert("planState", row as never)) as string,
+    patchState: async (id, patch) => w().patch(id as never, patch as never),
     plansExpiringAfter: async (after, limit) =>
       (await db.query("plans").withIndex("by_expires", (q) => q.gt("expiresAt", after)).take(limit)).length,
     expiredPlans: async (now, limit) =>

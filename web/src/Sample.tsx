@@ -40,7 +40,8 @@ export function SamplePage() {
     // The sample skips the wait: it moves the waiting update to now and publishes it, as the hour would.
     const s = await sampleStoreOnce();
     const plan = await s.planByGroup(await hashKey(SAMPLE.groupKey));
-    if (plan?.updateAt) { await s.patchPlan(plan._id, { updateAt: s.now() }); await svc.publishScheduled(s, { planId: plan._id }); }
+    const st = plan ? await s.stateOf(plan._id) : null;
+    if (plan && st?.updateAt) { await s.patchState(st._id, { updateAt: s.now() }); await svc.publishScheduled(s, { planId: plan._id }); }
     setJoined(true);
     setTab("group");
     setBusy(false);
