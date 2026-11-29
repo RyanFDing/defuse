@@ -19,7 +19,7 @@ export function dayRange(days: string[]): string {
 /** No organiser name, no "answer privately" as the headline (PRO-BAR M5). */
 export function previewTags(p: PreviewPlan | null): { title: string; description: string } {
   return p
-    ? { title: `${p.title} · ${dayRange(p.days)}`, description: p.locked ? "The plan is set. Open it for the place, the time and a calendar file." : "Add your free times and anything to plan around. Takes about a minute." }
+    ? { title: `${p.title} · ${dayRange(p.days)}`, description: p.locked ? "The plan is set. Open it to see the place and the time, and add it to your calendar." : "Add your free times and anything to plan around. Takes about a minute." }
     : { title: "Defuse", description: "This plan has ended, or the link is incomplete." };
 }
 

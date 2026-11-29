@@ -438,7 +438,7 @@ describe("QA-PASS-3 m1", () => {
     const h = harness();
     h.agent.state.firstTexts = { hour: Math.floor(h.now / 3600000), count: 38 };
     const out = await h.group(ALEX, "defuse plan dinner thursday");
-    expect(texts(out, "group").join(" ")).toMatch(/as many first texts as I can this hour/);
+    expect(texts(out, "group").join(" ")).toMatch(/can't start a new plan right now/);
     expect(h.agent.state.plans).toHaveLength(0);
   });
 });

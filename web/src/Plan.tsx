@@ -240,7 +240,7 @@ function MemberPanel(p: { over?: boolean; be: Backend; groupKey: string; view: G
         <h2 id="mine-h" tabIndex={-1}>Your answers are saved</h2>
         {justSaved === "collecting" && <Notice tone="ok">Saved. The group can't see your answers. They only see places that work for everyone.</Notice>}
         {justSaved === "voting" && <Notice tone="warn">Saved. The list below may still show places that don't fit your answers. They count the next time {p.isOrganiser ? "you update" : `${org} updates`} the places. You never have to vote for a place that doesn't suit you, and for a serious allergy, check the menu.</Notice>}
-        <p class="small">{view.status === "final" ? "The group can't see them. The plan is locked, so they can't be changed now; they delete themselves with the plan." : "The group can't see them. You can see or change them from this phone or your private link."}</p>
+        <p class="small">{view.status === "final" ? "The group can't see your answers. The plan is locked, so they can't be changed. They're deleted with the plan, 7 days after it was made. For an allergy, tell the group directly." : "The group can't see them. You can see or change them from this phone or your private link."}</p>
         {view.status === "voting" && !justSaved && counted !== null && (
           <p class="small">{counted ? "The places on the page include your answers." : "The places on the page don't include your latest answers yet."}</p>
         )}
@@ -270,7 +270,7 @@ function MemberPanel(p: { over?: boolean; be: Backend; groupKey: string; view: G
           <p class="lead">{p.isOrganiser ? "Your answers stay private from the group." : `The group only sees places that fit everyone. Your answers stay private from the group, including ${org}.`}</p>
         )}
         {view.status === "voting" && (
-          <Notice tone="warn">These places are already up. Yours count the next time {p.isOrganiser ? "you update" : `${org} updates`} them. For an allergy, tell the group directly.</Notice>
+          <Notice tone="warn">{p.isOrganiser ? "The places on the page don't include your answers yet. They're added the next time you update the places." : `These places are already up. Yours count the next time ${org} updates them.`} For an allergy, say so in the chat now.</Notice>
         )}
         {three && <p>With only three of you, someone could sometimes guess an answer from which places show up.</p>}
         <div class="row">
