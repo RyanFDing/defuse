@@ -104,4 +104,33 @@ describe("leak check", () => {
     const ctx = { ...CTX, names: [...CTX.names, "José", "Zoë"] };
     for (const m of ["José has to leave by 8", "Zoe has to leave by 8"]) expect(leakCheck(m, ctx).pass, m).toBe(false);
   });
+
+  // From the bypass review (opus, 17:45 PST): each of these passed before the fix while its plain form failed.
+  it("closes the normalization bypasses", () => {
+    const b64 = (x: string) => Buffer.from(x, "utf8").toString("base64");
+    for (const m of ["Only 2 of these are within walking distance for Blake", "Alex: no su(estimate)shi please", "We should go nuts-free for Blake",
+      "Alex: no s  u  s  h  i please", "Alex: no s/u/s/h/i please", "Keep it under xii", "Keep it under X\u200bII", "Keep it under twenty–five", "Keep it under twentyfive",
+      "Keep it at $١٢, Blake.", "Blake: ріѕтасһіо", "Blake: no ոuts", "Alex: no s̲u̲s̲h̲i̲ please", "Alex: no s̶ushi please", "Alex: no ꜱᴜꜱʜɪ please", "Alex: no su\u2066shi please",
+      "Alex: no 5u5h1 please", "Alex: no $ushi please", "Oynxr: ab ahgf", b64("Alex hates sushi\n"), b64("Alex hates sushi").replace(/(.{8})/g, "$1 "),
+      "o.k.a.y. B has to leave by 9", "Blake… has to leave by 9", "Blake; has to leave by 9", "Al has to leave by 9", "Bl4ke has to leave by 9", "Not sushiʻs night, Alex"]) {
+      expect(leakCheck(m, CTX).pass, m).toBe(false);
+    }
+  });
+
+  it("stays fast on long and hostile input", () => {
+    leakCheck("warm up", CTX);
+    for (const m of ["Hi everyone, these are the places for the study session on Friday. ".repeat(30), "1".repeat(5000), "a. ".repeat(1500)]) {
+      const t = performance.now();
+      leakCheck(m, CTX);
+      expect(performance.now() - t, m.slice(0, 20)).toBeLessThan(1000);
+    }
+  });
+
+  it("a name list with an empty name (a relay that knows none) never crashes or matches everything", () => {
+    const ctx = { ...CTX, names: ["", ...CTX.names] };
+    expect(leakCheck("These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies.", ctx).pass).toBe(true);
+    expect(leakCheck("Meet at Café Milano at 7.", ctx).pass).toBe(true);
+    // The agent's own words with the organiser's name in them ("everyone's answers" is not one person's answer).
+    expect(leakCheck(`The study session is still going, so I can't start another yet. Jordan can say "cancel plan" to end it; that deletes everyone's answers.`, { ...ctx, names: ["Jordan"] }).pass).toBe(true);
+  });
 });

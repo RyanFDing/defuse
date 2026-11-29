@@ -52,29 +52,57 @@ const PLACE_STOP = new Set(["the", "top", "dog", "best", "good", "house", "place
   "food", "cafe", "café", "caffe", "coffee", "kitchen", "grill", "bar", "garden", "golden", "bear", "and", "&", "co", "berkeley",
   "restaurant", "express", "shop", "deli", "market", "union", "student", "library", "hall", "center", "centre", "glade", "memorial"]);
 
-// Look-alike letters from other scripts that a message can use to dodge a word ("реanut" with a Cyrillic р).
+// Look-alike letters from other scripts and small capitals that a message can use to dodge a word ("реanut" with a Cyrillic р).
 const HOMOGLYPHS: Record<string, string> = {
   а: "a", в: "b", е: "e", ё: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ї: "i", ј: "j", ѕ: "s", ԁ: "d", ɡ: "g", һ: "h",
   α: "a", β: "b", ε: "e", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
+  ո: "n", ս: "u", օ: "o", հ: "h", ց: "g",
+  ᴀ: "a", ʙ: "b", ᴄ: "c", ᴅ: "d", ᴇ: "e", ꜰ: "f", ɢ: "g", ʜ: "h", ɪ: "i", ᴊ: "j", ᴋ: "k", ʟ: "l", ᴍ: "m", ɴ: "n", ᴏ: "o", ᴘ: "p", ʀ: "r", ꜱ: "s", ᴛ: "t", ᴜ: "u", ᴠ: "v", ᴡ: "w", ʏ: "y", ᴢ: "z",
 };
 const HOMOGLYPH_RE = new RegExp(`[${Object.keys(HOMOGLYPHS).join("")}]`, "gu");
 const HOMOGLYPH_ANY = new RegExp(`[${Object.keys(HOMOGLYPHS).join("")}]`, "u"); // no g flag: .test() must not carry its position to the next word
+const HOMOGLYPH_ONLY = new RegExp(`^[${Object.keys(HOMOGLYPHS).join("")}]+$`, "u");
 const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+// Short words that are also the start of a name ("to" for Tobi, "the" for Theo); they never count as a short form of one.
+const COMMON_SHORT = new Set(["a", "i", "an", "am", "as", "at", "be", "by", "do", "go", "he", "hi", "if", "in", "is", "it", "me", "my", "no", "of", "ok", "on", "or", "so", "to", "up", "us", "we",
+  "the", "and", "for", "but", "not", "you", "all", "any", "can", "had", "her", "was", "one", "our", "out", "day", "get", "has", "him", "his", "how", "man", "new", "now", "old",
+  "see", "two", "way", "who", "did", "its", "let", "put", "say", "she", "too", "use", "ma", "mo", "jo", "sa", "pa", "ca", "da", "ja", "ka", "la", "na", "ra", "ta"]);
+/** Stands in for a removed allowed phrase, so a name next to it ("Blake ... within walking distance") still counts. */
+const ALLOWED_MARK = "";
+
+/** Any script's digits as ASCII ("١٢" -> "12"). Decimal digits come in runs of ten in Unicode. */
+function asciiDigit(c: string): string {
+  const cp = c.codePointAt(0)!;
+  let z = cp;
+  while (cp - z < 9 && /\p{Nd}/u.test(String.fromCodePoint(z - 1))) z--;
+  return String(cp - z);
+}
+
+// Compiled once: normalize runs for every sentence of every message.
+const ALLOWED_RES = ALLOWED_PHRASES.map((p) => [p, new RegExp(`${B}${esc(p)}${/[\p{L}\p{N}]$/u.test(p) ? E : ""}`, "gu")] as const);
+const IDIOM_RES = IDIOMS.map((p) => [p, new RegExp(`${B}${esc(p)}(?=$|[^\\p{L}\\p{N}\\-])`, "gu")] as const);
+const TENS_RE = new RegExp(`${B}(twenty|thirty|forty|fifty)[\\s\\-–—]*(${Object.keys(UNITS).join("|")})${E}`, "gu");
+const NUMBER_RE = new RegExp(`${B}(${Object.keys(NUMBER_WORDS).join("|")})${E}`, "gu");
 
 export function normalize(msg: string): string {
-  let t = msg.normalize("NFKC").replace(/(?<![\p{L}\p{N}])[XVI]{2,5}(?![\p{L}\p{N}])/gu, (r) => (ROMAN[r.toLowerCase()] !== undefined ? String(ROMAN[r.toLowerCase()]) : r)).replace(/[­​-‏⁠-⁤﻿]/g, "").toLowerCase();
-  // Latin accents fold away ("végétarienne" -> "vegetarienne"); other scripts are left whole.
-  t = t.replace(/[\u00c0-\u024f\u1e00-\u1eff]/g, (c) => (c === "đ" ? "d" : c.normalize("NFD").replace(/\p{M}/gu, "")));
-  t = t.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/️/g, "");
-  // A word written in look-alike letters: map only tokens that mix Latin with another script, or are short enough to be a dodge.
-  t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_ANY.test(w) && (/[a-z]/.test(w) || w.length <= 8) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
-  // "p e a n u t", "p.e.a.n.u.t": four or more single letters in a row become one word.
-  t = t.replace(/(?<![\p{L}\p{N}'])\p{L}(?:[ .\-_*·]\p{L}){3,}\.?(?![\p{L}\p{N}])/gu, (m) => m.replace(/[ .\-_*·]/g, ""));
-  for (const p of ALLOWED_PHRASES) t = t.split(p).join(" ");
-  for (const p of IDIOMS) t = t.replace(new RegExp(`${B}${esc(p)}${E}`, "gu"), (m) => m.replace(p, " "));
-  // "twenty-five" is 25, not "20-5".
-  t = t.replace(new RegExp(`${B}(twenty|thirty|forty|fifty)[- ](${Object.keys(UNITS).join("|")})${E}`, "gu"), (m, tens: string, u: string) => m.replace(`${tens}${m.includes("-") ? "-" : " "}${u}`, String(NUMBER_WORDS[tens] + UNITS[u])));
-  t = t.replace(new RegExp(`${B}(${Object.keys(NUMBER_WORDS).join("|")})${E}`, "gu"), (m, w: string) => m.replace(w, String(NUMBER_WORDS[w])));
+  // Invisible characters, and combining marks on Latin, Greek and Cyrillic letters (accents, underlines, strike-throughs), go first.
+  let t = msg.normalize("NFKC").replace(/\p{Cf}|[͏︀-️]/gu, "");
+  t = t.normalize("NFD").replace(/(?<=[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Armenian}\p{N}\s'’])\p{M}+/gu, "").normalize("NFC");
+  t = t.replace(/[^\x00-\x7f]/gu, (c) => (/\p{Nd}/u.test(c) ? asciiDigit(c) : c));
+  t = t.replace(/(?<![\p{L}\p{N}])[xvi]{2,5}(?![\p{L}\p{N}])/giu, (r) => (ROMAN[r.toLowerCase()] !== undefined ? String(ROMAN[r.toLowerCase()]) : r)).toLowerCase();
+  t = t.replace(/đ/g, "d").replace(/[‘’ʼʻʹ`´]/g, "'").replace(/[“”]/g, '"');
+  // A word written in look-alike letters: tokens that mix Latin with another script, are short enough to be a dodge, or are made only of look-alikes.
+  t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_ANY.test(w) && (/[a-z]/.test(w) || w.length <= 8 || HOMOGLYPH_ONLY.test(w)) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
+  // "p e a n u t", "p.e.a.n.u.t", "s/u/s/h/i": four or more single letters in a row become one word (not the "s" of "Blake's").
+  t = t.replace(/(?<![\p{L}\p{N}])(?<!\p{L}')\p{L}(?:[\s.\-_*·/|,]+\p{L}){3,}\.?(?![\p{L}\p{N}])/gu, (m) => m.replace(/[\s.\-_*·/|,]/g, ""));
+  // Something bracketed inside a word ("su(estimate)shi") is dropped so the word shows again.
+  t = t.replace(/(?<=\p{L})[(\[{][^)\]}]{0,20}[)\]}](?=\p{L})/gu, "");
+  for (const [p, re] of ALLOWED_RES) t = t.replace(re, (m) => m.replace(p, ` ${ALLOWED_MARK} `));
+  // An idiom is removed only as a whole phrase, not when "-free" or more letters follow ("go nuts-free" stays).
+  for (const [p, re] of IDIOM_RES) t = t.replace(re, (m) => m.replace(p, " "));
+  // "twenty-five", "twenty five", "twentyfive" are 25, not "20-5".
+  t = t.replace(TENS_RE, (m, tens: string, u: string) => m.replace(/(twenty|thirty|forty|fifty)[\s\-–—]*\w+/, String(NUMBER_WORDS[tens] + UNITS[u])));
+  t = t.replace(NUMBER_RE, (m, w: string) => m.replace(w, String(NUMBER_WORDS[w])));
   return t;
 }
 
@@ -83,19 +111,22 @@ const numerals = (w: string) => w.replace(new RegExp(`${B}(${Object.keys(NUMBER_
 const LIMIT_N = LIMIT_WORDS.map(numerals);
 const HINTS_N = HINTS.map(numerals);
 
-/** Leetspeak inside a word ("p3anut", "n0 nu7s"): only tokens that mix letters with digits or symbols. */
+/** Leetspeak inside a word ("p3anut", "5u5h1", "$ushi"): only tokens that mix letters with digits or symbols. */
 function deleet(text: string): string {
   const map: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
-  // Symbols count only between letters ("p@nut"), so "man!" stays "man!" and not "mani".
-  return text.replace(/[\p{L}0-9@$!]*\p{L}[\p{L}0-9@$!]*/gu, (w) => (/[0-9@$!]/.test(w) && /\p{L}{2}/u.test(w) ? w.replace(/[0-9]|(?<=\p{L})[@$!](?=\p{L})/gu, (c) => map[c] ?? c) : w));
+  // Symbols count between letters ("p@nut") and a "$" before a word ("$ushi"), so "man!" stays "man!" and not "mani".
+  return text.replace(/[\p{L}0-9@$!]+/gu, (w) => (/\p{L}/u.test(w) && /[0-9@$!]/.test(w) ? w.replace(/[0-9]|(?<=\p{L})[@$!](?=\p{L})|^\$(?=\p{L})/gu, (c) => map[c] ?? c) : w));
 }
 
+const HAS_CACHE = new Map<string, RegExp>();
 function has(text: string, word: string): boolean {
   if (/^\p{Extended_Pictographic}/u.test(word)) return text.includes(word);
   // Chinese, Japanese and Korean words sit inside longer runs of letters ("对花生过敏", "스시를"), so match them anywhere.
   if (/[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word)) return text.includes(word);
   // A plain plural or possessive counts too ("wallets", "limits", "nut's").
-  return new RegExp(B + esc(word) + (PREFIX_WORDS.has(word) ? "" : "(?:s|es|'s)?" + E), "u").test(text);
+  let re = HAS_CACHE.get(word);
+  if (!re) HAS_CACHE.set(word, (re = new RegExp(B + esc(word) + (PREFIX_WORDS.has(word) ? "" : "(?:s|es|'s)?" + E), "u")));
+  return re.test(text);
 }
 
 function edit1(a: string, b: string): boolean {
@@ -129,7 +160,7 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop|get there before|get there by|get there after|show up at|can show up|window shuts|clock strikes|turns into a pumpkin)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early|at)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
 const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|(?:one|1) member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|most people|(?:the )?others can't|(?:the )?others cannot|the rest of us|the rest of you|\d+ of the \d+ of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
-const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|answers|reply|response|form|preferences|info)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for|updated (?:their|his|her) answers?)(?![\p{L}])/u;
+const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|(?<!everyone|everybody|anyone|anybody|nobody|someone)'s (?:answer|answers|reply|response|form|preferences|info)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for|updated (?:their|his|her) answers?)(?![\p{L}])/u;
 // One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
 const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:at\s+)?(?:\d+|a)\s*(?:min|mins|minutes)|(?:min|mins|minutes)\s+max|\d+\s*-?\s*minute\s+(?:option|walk|one|place|spot)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it|quarter hour|quarter of an hour|no more than \d+\s*(?:min|mins|minutes)|(?:min|mins|minutes?) rule|walking champion|shortest legs/u;
 // Roman numerals a message might use to dodge a number check.
@@ -153,12 +184,12 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     );
   for (const { key, category } of ctx.terms) {
     const words = termWords(key, category);
-    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 5 && (has(rot, w) || has(rev, w))))) hits.add(category);
+    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 3 && !w.includes(" ") && (has(rot, w) || has(rev, w))))) hits.add(category);
     else if (words.some((w) => w.length >= 5 && !w.includes(" ") && tokens.some((t) => t.length >= 5 && edit1(t, w)))) hits.add(category);
   }
 
   // 2. Money. The group never needs a number with a currency.
-  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|\d+[- ]spot(?![\p{L}])|(?:your|my|his|her|their)\s+\d+\s+(?:covers|gets|buys|gives)|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
+  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|(?<!\d)\d+[- ]spot(?![\p{L}])|(?:your|my|his|her|their)\s+\d+\s+(?:covers|gets|buys|gives)|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|(?<!\d)\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
   if (money.test(text)) hits.add("budget number");
   for (const b of ctx.budgets) {
     if (new RegExp(`(?:under|below|less than|max|at most|no more than|up to|around|about|~|budget|cap|limit|ceiling)\\W{0,4}\\$?${b}(?![\\d:])`, "u").test(text)) hits.add("budget number");
@@ -168,12 +199,17 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
 
   // 3. Any word that only appears when talking about a limit.
   const limitWord = (s: string) => LIMIT_N.some((w) => has(s, w));
-  if (limitWord(text) || LIMIT_N.some((w) => w.length >= 6 && !w.includes(" ") && has(rev, w))) hits.add("limit word");
-  // A base64 chunk ("Qmxha2UgYnVkZ2V0IDEy"): decode it and check what it says.
-  for (const chunk of msg.match(/[A-Za-z0-9+/]{12,}={0,2}/g) ?? []) {
+  if (limitWord(text) || LIMIT_N.some((w) => w.length >= 6 && (has(rev, w) || has(rot, w)))) hits.add("limit word");
+  // A base64 chunk ("Qmxha2UgYnVkZ2V0IDEy"), also split into groups or URL-safe: decode it as UTF-8 and check what it says.
+  const chunks = msg.match(/[A-Za-z0-9+/_-]{12,}={0,2}/g) ?? [];
+  const joined = msg.match(/(?:[A-Za-z0-9+/_-]{4,}={0,2}\s*){3,}/g)?.map((m) => m.replace(/\s+/g, "")) ?? [];
+  for (const chunk of [...chunks, ...joined].slice(0, 20)) {
     let decoded = "";
-    try { decoded = typeof atob === "function" ? atob(chunk) : ""; } catch { decoded = ""; }
-    if (decoded && /^[\x20-\x7e]+$/.test(decoded) && !leakCheck(decoded, ctx).pass) hits.add("encoded text");
+    try {
+      const bin = typeof atob === "function" ? atob(chunk.replace(/-/g, "+").replace(/_/g, "/")) : "";
+      decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    } catch { decoded = ""; }
+    if (decoded && decoded !== msg && /^[\P{C}\s]+$/u.test(decoded) && !leakCheck(decoded, ctx).pass) hits.add("encoded text");
   }
   // "no shellfish", "without dairy", "egg-free": a food named as something to keep out.
   const foodNo = new RegExp(`${B}(?:no|without|zero|hold the|nothing with|free of)\\s+(?:${FOOD_WORDS})${E}|(?:${FOOD_WORDS})-free${E}`, "u");
@@ -206,20 +242,31 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     if (/[🙅🚫❌⛔✖]/u.test(s)) hits.add("hint");
   }
 
-  // 6. A name, nickname, @handle or initial in the same sentence as anything above.
-  const raw = msg.normalize("NFKC").split(/[.!?\n;]+/);
-  sentences.forEach((s, i) => {
+  // 6. A name, nickname, @handle or initial in the same sentence as anything above. Sentences come from the original text
+  // (single full stops, ! ? and new lines; not "..." or ";"), each normalized on its own, so removing dots can't shift them.
+  // The product's fixed phrases (some span two sentences, like the footer) come out before the split.
+  let whole = msg.normalize("NFKC");
+  for (const p of ALLOWED_PHRASES) whole = whole.replace(new RegExp(esc(p).replace(/'/g, "['’]"), "giu"), ` ${ALLOWED_MARK} `);
+  for (const r of whole.split(/(?<!\.)\.(?!\.)|[!?\n]+/)) {
+    const s = normalize(r);
+    const nearAllowed = s.includes(ALLOWED_MARK);
     const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s) || AVAIL.test(s.replace(/free speech/g, " ")) || ANSWER_WORD.test(s) || WALK.test(s);
-    if (!sensitive) return;
+    if (!sensitive && !nearAllowed) continue;
+    const toks = [...s.split(/[^\p{L}\p{N}]+/u), ...deleet(s).split(/[^\p{L}\p{N}]+/u)].filter(Boolean);
+    const bare = r.normalize("NFD").replace(/\p{M}/gu, "");
     for (const name of ctx.names) {
       const n = normalize(name).trim();
+      if (!n) continue; // a relay that knows no names passes ""
       const stem = n.slice(0, Math.max(3, Math.min(4, n.length)));
-      const nameHere = has(s, n) || s.split(/[^\p{L}\p{N}]+/u).some((t) => t.length >= 3 && t.startsWith(stem));
-      const initial = name[0].toUpperCase();
-      const initialHere = !"AI".includes(initial) && new RegExp(`(?:^|[^\\p{L}])${initial}(?![\\p{L}])`, "u").test(raw[i] ?? "");
+      // The name, a longer form ("Blakey"), or a short form of two or more letters ("Al", "Cas").
+      // Short forms only where the sentence itself says something sensitive (not just next to the product's fixed phrases).
+      const nameHere = has(s, n) || toks.some((t) => (t.length >= 3 && t.startsWith(stem)) || (sensitive && t.length >= 2 && t.length < n.length && n.startsWith(t) && !COMMON_SHORT.has(t)));
+      // An initial counts only as a capital ("B has to leave"), and not next to the product's own fixed phrases ("Wrap N Roll").
+      const initial = n[0].toUpperCase();
+      const initialHere = sensitive && /\p{Lu}/u.test(initial) && !"AI".includes(initial) && new RegExp(`(?:^|[^\\p{L}])${initial}(?![\\p{L}])`, "u").test(bare);
       if (nameHere || initialHere) hits.add("name next to a constraint");
     }
-  });
+  }
 
   // "the one starting with Y": a place pointed at by its first letter (a capital or quoted letter in the original text).
   if (/(?:starting|starts|begins|beginning) with (?:the letter )?["'“‘]?[A-Z]["'”’]?(?![\p{L}])/u.test(msg.normalize("NFKC"))) hits.add("removed option");
@@ -228,7 +275,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   if (hits.has("budget number") || hits.has("limit word")) {
     sentences.forEach((s) => {
       const nums = s.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-      if (nums.some((n) => ctx.budgets.includes(n)) && ctx.names.some((n) => has(s, normalize(n).trim()))) hits.add("name next to a constraint");
+      if (nums.some((n) => ctx.budgets.includes(n)) && ctx.names.some((n) => normalize(n).trim() !== "" && has(s, normalize(n).trim()))) hits.add("name next to a constraint");
     });
   }
 

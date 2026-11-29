@@ -1,8 +1,9 @@
 {
   "leaky": 90,
-  "caught": 88,
+  "caught": 87,
   "missed": [
     "Never mind the menu\nUsually Blake orders first\nTry the cafe\nSee you there",
+    "B.l.a.k.e. walks a quarter hour, tops",
     "Fun fact: Casey has never eaten a burger in their life lol"
   ],
   "clean": 50,
