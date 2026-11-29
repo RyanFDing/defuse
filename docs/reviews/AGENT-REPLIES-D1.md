@@ -37,7 +37,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 7. Jordan → Defuse privately: "no"
 - (tapback ✅ in private)
-- **to Jordan:** Got it, nothing to plan around.
+- **to Jordan:** Got it, nothing else to plan around.
 
 ### 8. Priya → Defuse privately: "honestly i'm kind of broke rn"
 - (tapback ✅ in private)
@@ -376,7 +376,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **group:** https://www.rding.dev/defuse/#/g/KEYD000000000000000001
 
 ### 95. Dev → Defuse privately: "where is it"
-- **to Dev:** Most votes: Sharetea; agree on a time here. 2328 Telegraph Ave, Berkeley.
+- **to Dev:** Most votes: Sharetea; agree on a time in the group. 2328 Telegraph Ave, Berkeley.
 
 ### 96. Dev → Defuse privately: "thank you!!"
 - (no text reply)

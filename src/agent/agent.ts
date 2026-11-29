@@ -352,7 +352,8 @@ export class Agent {
       case "help": return reply(W.help);
       case "others": return reply(W.noShare); // before any reading, so "who's the broke one" never saves a limit (lane D1)
       case "skip": return reply(W.skip);
-      case "when": if (p?.status === "final" && p.finalLine) return reply(p.finalLine); break;
+      // In a one-to-one thread "here" would mean this thread (VOICE-CHECK-D1-FINAL #95).
+      case "when": if (p?.status === "final" && p.finalLine) return reply(p.finalLine.replace("agree on a time here", "agree on a time in the group")); break;
       // Without a plan these fall through to the "no plan" reply below.
       case "cuisine": if (p) return reply(W.noCuisine); break;
       case "sorry": if (p && this.active(p)) return reply(W.noWorries); break; // PSYCH-D1 m5: not after a lock
@@ -434,7 +435,7 @@ export class Agent {
     const optional = !parsed.found.length; // after "nothing", the next question is clearly optional
     if (p.status !== "voting" && !asked.includes("spend") && entry.budget === null && parsed.entry.budget === undefined) { asked.push("spend"); lines.push(W.askSpend(optional)); }
     else if (p.status !== "voting" && !asked.includes("food") && !entry.avoid.length && !entry.diet.length) { asked.push("food", "spend"); lines.push(W.askFood(optional)); }
-    else if (!lines.length) lines.push(W.privateAck([]));
+    else if (!lines.length) lines.push(W.privateAck([], entry.budget !== null || entry.avoid.length > 0 || entry.diet.length > 0 || entry.walk_min !== null || Object.keys(entry.slots ?? {}).length > 0));
     p.followedUp[who] = true;
     for (const l of lines.slice(0, 2)) reply(l);
     if (alsoSay) reply(alsoSay); // at most 3 bubbles: ack, next question or late notice, this answer

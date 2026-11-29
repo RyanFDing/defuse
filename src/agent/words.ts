@@ -44,7 +44,8 @@ export const W = {
   ],
   askSpend: (_optional: boolean) => `Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.`,
   askFood: (_optional: boolean) => `Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.`,
-  privateAck: (found: string[]) => (found.length ? `Got it: ${found.join(", ")}.` : "Got it, nothing to plan around."),
+  // "no" to the food question when a budget is already saved is "nothing else", not "nothing" (VOICE-CHECK-D1-FINAL #7).
+  privateAck: (found: string[], hasOther = false) => (found.length ? `Got it: ${found.join(", ")}.` : hasOther ? "Got it, nothing else to plan around." : "Got it, nothing to plan around."),
   // Honest about the batching: an update needs a couple of changed answers and lands on the hour (PRO-BAR B2, SECURITY-REVIEW-3 M1).
   lateFood: "The places already posted don't include this yet, so check the menu before you order. The list updates on the hour once two or more people have changed answers, unless the plan locks first. The group won't see this.",
   lateOther: "The places already posted don't include this yet. The list updates on the hour once two or more people have changed answers, unless the plan locks first. The group won't see this.",
