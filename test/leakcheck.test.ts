@@ -143,4 +143,17 @@ describe("leak check", () => {
     expect(r.clean).toBeGreaterThanOrEqual(150);
     expect(r.falseAlarms.length / r.clean).toBeLessThanOrEqual(1 / 15);
   });
+
+  // From the final review (opus, 18:15 PST).
+  it("names like Tim, Eve or Bea never block the options footer or ordinary words", () => {
+    const footer = "3) Gold Bean Cafe, price not listed\nThese fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍 to the place you want. Closes Fri at 12:00 PM.";
+    for (const name of ["Tim", "Eve", "Rea", "Wan", "Vo", "Nu", "Pla", "Bea"]) expect(leakCheck(footer, { ...CTX, names: [name] }).pass, name).toBe(true);
+  });
+
+  it("a name split by dots is still a name; ordinary 'max:' and 'stay outside' are not limits", () => {
+    for (const m of ["B.l.a.k.e has to leave by 9", "Blake.answered", "Waiting on b.l.a.k.e", "c.a.s.e.y answered", "花́生 is a no for Blake", "땅́콩 Blake"]) expect(leakCheck(m, CTX).pass, m).toBe(false);
+    const empty = { terms: [], budgets: [], names: [], excludedPlaces: [], shownPlaces: [] };
+    for (const m of ["IMAX: 7:30 showing tonight", "Max: 3 people per table", "max: 2 hours", "Escape room cap: 6 players", "Most of us want to stay outside", "The rest of us are good from here"]) expect(leakCheck(m, empty).pass, m).toBe(true);
+    expect(leakCheck("Stun the rats", CTX).pass).toBe(true);
+  });
 });

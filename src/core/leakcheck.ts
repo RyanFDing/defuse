@@ -74,8 +74,8 @@ const ALLOWED_MARK = "";
 function asciiDigit(c: string): string {
   const cp = c.codePointAt(0)!;
   let z = cp;
-  while (cp - z < 9 && /\p{Nd}/u.test(String.fromCodePoint(z - 1))) z--;
-  return String(cp - z);
+  while (/\p{Nd}/u.test(String.fromCodePoint(z - 1))) z--;
+  return String((cp - z) % 10);
 }
 
 // Compiled once: normalize runs for every sentence of every message.
@@ -88,6 +88,8 @@ export function normalize(msg: string): string {
   // Invisible characters, and combining marks on Latin, Greek and Cyrillic letters (accents, underlines, strike-throughs), go first.
   let t = msg.normalize("NFKC").replace(/\p{Cf}|[͏︀-️]/gu, "");
   t = t.normalize("NFD").replace(/(?<=[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Armenian}\p{N}\s'’])\p{M}+/gu, "").normalize("NFC");
+  // Marks added on Chinese, Korean or Japanese letters ("花́生"), keeping kana voicing marks, which change the letter.
+  t = t.normalize("NFD").replace(/(?<=[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}])(?![\u3099\u309a])\p{M}/gu, "").normalize("NFC");
   t = t.replace(/[^\x00-\x7f]/gu, (c) => (/\p{Nd}/u.test(c) ? asciiDigit(c) : c));
   t = t.replace(/(?<![\p{L}\p{N}])[xvi]{2,5}(?![\p{L}\p{N}])/giu, (r) => (ROMAN[r.toLowerCase()] !== undefined ? String(ROMAN[r.toLowerCase()]) : r)).toLowerCase();
   t = t.replace(/đ/g, "d").replace(/[‘’ʼʻʹ`´]/g, "'").replace(/[“”]/g, '"');
@@ -159,7 +161,7 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 }
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
-const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop|get there before|get there by|get there after|show up at|can show up|window shuts|clock strikes|turns into a pumpkin|schedule ends|good from|good until|good till|party till|party until|stay out)|\d{1,2}\s*[-–]\s*\d{1,2}\s+only(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early|at)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop|get there before|get there by|get there after|show up at|can show up|window shuts|clock strikes|turns into a pumpkin|schedule ends|good from \d|good until|good till|party till|party until|stay out)(?![\p{L}])|\d{1,2}\s*[-–]\s*\d{1,2}\s+only(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early|at)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
 const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|(?:one|1) member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|most people|(?:the )?others can't|(?:the )?others cannot|the rest of us|the rest of you|\d+ of the \d+ of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
 const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|(?<!everyone|everybody|anyone|anybody|nobody|someone)'s (?:answer|answers|reply|response|form|preferences|info)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for|updated (?:their|his|her) answers?)(?![\p{L}])/u;
@@ -186,12 +188,12 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     );
   for (const { key, category } of ctx.terms) {
     const words = termWords(key, category);
-    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 3 && !w.includes(" ") && (has(rot, w) || has(rev, w))))) hits.add(category);
+    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 3 && !w.includes(" ") && has(rot, w)) || (w.length >= 5 && has(rev, w)))) hits.add(category);
     else if (words.some((w) => w.length >= 5 && !w.includes(" ") && tokens.some((t) => t.length >= 5 && edit1(t, w)))) hits.add(category);
   }
 
   // 2. Money. The group never needs a number with a currency.
-  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|(?:cap|max|limit|budget)\s*[=:]\s*\d|(?<!\d)\d+[- ]spot(?![\p{L}])|(?:your|my|his|her|their)\s+\d+\s+(?:covers|gets|buys|gives)|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|(?<!\d)\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
+  const money = /(?:max|min|cap|limit|budget)\s*\(?\$|(?<![\p{L}])(?:cap|max|limit|budget)\s*[=:]\s*\d+(?![\d:])(?!\s*(?:hours?|hrs?|mins?|minutes?|people|players|persons?|ppl|seats?|guests?))|(?<!\d)\d+[- ]spot(?![\p{L}])|(?:your|my|his|her|their)\s+\d+\s+(?:covers|gets|buys|gives)|\$\s?\d|\d\s?\$|[≤<]\s?\$?\d|(?<!\d)\d+(?:\.\d+)?(?:\s?-?\s?ish)?\s?(?:dollars?|bucks?|usd|each|a head|per person|pp|a person|\/person|tenner|quid)(?![\p{L}])|\btenner\b|\bfiver\b/u;
   if (money.test(text)) hits.add("budget number");
   for (const b of ctx.budgets) {
     if (new RegExp(`(?:under|below|less than|max|at most|no more than|up to|around|about|~|budget|cap|limit|ceiling)\\W{0,4}\\$?${b}(?![\\d:])`, "u").test(text)) hits.add("budget number");
@@ -245,11 +247,11 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   }
 
   // 6. A name, nickname, @handle or initial in the same sentence as anything above. Sentences come from the original text
-  // (single full stops, ! ? and new lines; not "..." or ";"), each normalized on its own, so removing dots can't shift them.
+  // (a single full stop before a space or the end, ! ? and new lines; not "...", ";" or "B.l.a.k.e"), each normalized on its own, so removing dots can't shift them.
   // The product's fixed phrases (some span two sentences, like the footer) come out before the split.
   let whole = msg.normalize("NFKC");
-  for (const p of ALLOWED_PHRASES) whole = whole.replace(new RegExp(esc(p).replace(/'/g, "['’]"), "giu"), ` ${ALLOWED_MARK} `);
-  for (const r of whole.split(/(?<!\.)\.(?!\.)|[!?\n]+/)) {
+  for (const p of ALLOWED_PHRASES) whole = whole.replace(new RegExp(esc(p).replace(/'/g, "['’]"), "giu"), ` ${ALLOWED_MARK}${p.endsWith(".") ? ". " : " "}`);
+  for (const r of whole.split(/(?<!\.)\.(?=\s|$)|[!?\n]+/)) {
     const s = normalize(r);
     const nearAllowed = s.includes(ALLOWED_MARK);
     const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s) || AVAIL.test(s.replace(/free speech/g, " ")) || ANSWER_WORD.test(s) || WALK.test(s);
@@ -262,7 +264,9 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
       const stem = n.slice(0, Math.max(3, Math.min(4, n.length)));
       // The name, a longer form ("Blakey"), or a short form of two or more letters ("Al", "Cas").
       // Short forms only where the sentence itself says something sensitive (not just next to the product's fixed phrases).
-      const nameHere = has(s, n) || toks.some((t) => (t.length >= 3 && t.startsWith(stem)) || (sensitive && t.length >= 2 && t.length < n.length && n.startsWith(t) && !COMMON_SHORT.has(t)));
+      // A short name's longer form must be the name plus a pet ending ("Timmy"), so "time" and "everyone" never count for Tim or Eve.
+      const longForm = (t: string) => t.length >= 3 && t.startsWith(stem) && (n.length >= 5 || (t.startsWith(n) && /^(?:|y|ie|ey|my|ny|sy|ster)$/.test(t.slice(n.length))));
+      const nameHere = has(s, n) || (sensitive && toks.some((t) => longForm(t) || (t.length >= 2 && t.length < n.length && n.startsWith(t) && !COMMON_SHORT.has(t))));
       // An initial counts only as a capital ("B has to leave"), and not next to the product's own fixed phrases ("Wrap N Roll").
       const initial = n[0].toUpperCase();
       const initialHere = sensitive && /\p{Lu}/u.test(initial) && !"AI".includes(initial) && new RegExp(`(?:^|[^\\p{L}])${initial}(?![\\p{L}])`, "u").test(bare);
