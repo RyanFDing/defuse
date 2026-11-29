@@ -117,7 +117,7 @@ const noHScroll = async (page, where) => ok(await page.evaluate(() => document.d
   await page.getByRole("heading", { name: "You're the organiser" }).waitFor();
   await page.getByRole("button", { name: "Add mine (about a minute)" }).click();
   await page.getByRole("button", { name: "Use my budget, food and distance from last time" }).click();
-  ok(await page.getByText("Times are new for each plan.").isVisible(), "reusing last time still asks for times first (QA-PASS-4 M2)");
+  ok(await page.getByText("Check them, then add your times.").isVisible(), "reusing last time still asks for times first (QA-PASS-4 M2)");
   await page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
   ok(await page.getByRole("button", { name: "$15 or less" }).getAttribute("aria-pressed") === "true", "last time's answers prefill the next plan");
   await ctx.close();

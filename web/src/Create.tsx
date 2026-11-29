@@ -31,7 +31,7 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
   const todayOver = pacific(Date.now()).hour + 1 + len > to;
   const submit = async (e: Event) => {
     e.preventDefault();
-    if (todayOver && days.includes(nextDays[0])) { setError("There isn't a block that long left today. Pick another day."); return; }
+    if (todayOver && days.includes(nextDays[0])) { setError(`Not enough of today is left for ${len} hour${len > 1 ? "s" : ""}. Pick another day${len > 1 ? ", or a shorter length" : ""}.`); return; }
     setBusy(true);
     setError("");
     const groupKey = newKey(), organiserKey = newKey(), memberKey = newKey();

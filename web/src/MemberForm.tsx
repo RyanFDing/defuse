@@ -135,7 +135,7 @@ export function MemberForm(p: {
             ))}
           </div>
         )}
-        {filled && step === 0 && <p class="hint">Your budget, food and distance are filled in from last time. Times are new for each plan.</p>}
+        {filled && step === 0 && <p class="hint">Your budget, food and distance are filled in from last time; the group doesn't see them. Check them, then add your times.</p>}
         {step === 1 && filled && <p class="hint">Filled in from last time. Change anything you like.</p>}
         {step === 1 && budget === 0 && <p class="hint strong">With Free, every place shown is free, so the group may guess someone picked it.</p>}
         {step === 2 && (

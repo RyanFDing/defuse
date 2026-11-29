@@ -86,6 +86,8 @@ Defaults taken while Ryan was away. Each is built to be easy to reverse.
 
 - **QA-PASS-4 applied** (`docs/reviews/QA-PASS-4.md`, 2 MAJOR, 4 MINOR): the organiser's vote counts are re-read every 20 seconds while voting and when the lock check opens (a vote doesn't change the group's view, so a live backend never pushed them); "Use my budget, food and distance from last time" no longer skips the times question; Today isn't offered on Start once no block of that length is left; focus moves into the lock check; the About page says an update can also move the shared time. Left: m4 (two differently worded skip buttons on the times screen; the top one jumps past 36 hour chips for keyboard users, so both stay).
 
+- **Three new lines reviewed** (`docs/reviews/PSYCH-THREE-LINES.md`, applied): the plan-full notice says why it might have happened and that people will need to answer again (without a number, since the cap counts from a hidden random start); the late-Today error names the length and offers a shorter one; the reuse hint says the group doesn't see the filled-in answers and asks the person to check them ("only you see them" was changed: the operator can read too).
+
 ## Not done as worded
 
 - **Step 5, "Pages run is green":** it is (runs 9 onward, except two transient deploy-step failures that the next push cleared). The published URL itself can't be opened from this session (the network proxy refuses `www.rding.dev` and `github.io`), so the live page was not loaded here; the same `site/` build is tested locally under `/defuse` by `scripts/e2e.mjs`.

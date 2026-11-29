@@ -396,7 +396,7 @@ function OrganiserPanel(p: { over?: boolean; tick: number; be: Backend; groupKey
         <strong>{ov.answered} of {view.size} answered</strong>
         <button class="btn quiet small" onClick={() => refresh()} disabled={busy}>Refresh</button>
       </div>
-      {ov.full && <Notice tone="warn">This plan can't take any more answers. If people still need to answer, start a new plan and share its link.</Notice>}
+      {ov.full && <Notice tone="warn">This plan is full: it can't take more answers, far more than any group needs. If you didn't expect that, the link may have spread beyond your group. Start a new plan and send its link only to your group; people will need to answer again.</Notice>}
 
       {view.status === "collecting" && (
         <>
