@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defuse pitch</title>
+<title>defuse. pitch</title>
 <style>
-:root{--bg:#fbf8f3;--fg:#1d1a17;--mute:#6a625a;--card:#fff;--line:#e3dccf;--acc:#c2410c;--acc2:#0f766e;--bad:#b91c1c}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--fg:#f4efe6;--mute:#a79f93;--card:#201d18;--line:#383229;--acc:#fb923c;--acc2:#5eead4;--bad:#f87171}}
-:root[data-theme="dark"]{--bg:#15130f;--fg:#f4efe6;--mute:#a79f93;--card:#201d18;--line:#383229;--acc:#fb923c;--acc2:#5eead4;--bad:#f87171}
+:root{--bg:#fbf8f3;--fg:#1d1a17;--mute:#6a625a;--card:#fff;--line:#e3dccf;--acc:#2f6f5e;--acc2:#2f6f5e;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--fg:#f4efe6;--mute:#a79f93;--card:#201d18;--line:#383229;--acc:#6cc3a8;--acc2:#6cc3a8;--bad:#f87171}}
+:root[data-theme="dark"]{--bg:#15130f;--fg:#f4efe6;--mute:#a79f93;--card:#201d18;--line:#383229;--acc:#6cc3a8;--acc2:#6cc3a8;--bad:#f87171}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .deck{position:fixed;inset:0 0 44px 0}
@@ -47,7 +47,15 @@ a{color:var(--acc2)}
  .ph img{max-height:62vh;width:auto;max-width:100%}
  .phones.three .ph,.phones.two .ph{max-width:none}
 }
-@media (max-width:899px){.ph img{max-height:34vh;width:auto;max-width:100%}.phones .ph{flex:1 1 0}}
+.one .ph{max-width:none}
+.one .ph img{max-height:calc(100vh - 150px);width:auto;max-width:100%;margin:0 auto}
+.steps{list-style:none;padding:0;margin:.6em 0}
+.steps li{font-size:clamp(20px,2.4vw,28px);line-height:1.3;margin:.5em 0}
+.steps b{color:var(--acc)}
+.stats.two{grid-template-columns:1fr 1fr}
+.redteam p{font-size:clamp(16px,2vw,24px)}
+@media (min-width:900px){.in.two.rev.wide{grid-template-columns:1.35fr 1fr}.in.two.s3{grid-template-columns:1fr 1fr}}
+@media (max-width:899px){.one .ph img{max-height:36vh}.ph img{max-height:34vh;width:auto;max-width:100%}.phones .ph{flex:1 1 0}}
 .swap{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-self:center}
 .swap ol{margin:0;padding-left:1.4em;font-size:clamp(18px,2.2vw,30px);line-height:1.5}
 .swap .gone{text-decoration:line-through;opacity:.55}
@@ -61,7 +69,7 @@ a{color:var(--acc2)}
 <!-- NOTES 1: Say the name and the verb. Pause. Do not explain yet. -->
 <section class="slide on" aria-label="Slide 1">
 <div class="in">
-<h1>Defuse</h1>
+<h1>defuse<span class="k">.</span></h1>
 <h2><span class="k">Plan the meetup.</span><br>Keep the awkward part out of the group chat.</h2>
 <p class="small">One link for the group chat. No account, no app. Near UC Berkeley campus for now.</p>
 </div>
@@ -78,56 +86,54 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 3: One picture, left to right. Each person fills a form on their own phone. The group page shows only places that fit everyone, then a vote, then the final plan with a calendar file. Everything shown here is the sample with fictional people. -->
+<!-- NOTES 3: One picture, three steps. Each person answers alone on their own phone. The group page (shown) lists only places that fit everyone. Then they vote, the organiser locks the plan, and it goes to calendar. Everything shown is the sample with fictional people. -->
 <section class="slide" aria-label="Slide 3">
-<div class="in two">
+<div class="in two s3">
+<div class="phones one"><figure class="ph"><img src="img/phone-12-group-places.png" alt="The group page: places that work for everyone, each with a Vote button" width="716" height="1528"><figcaption>What the group sees (sample, fictional people)</figcaption></figure></div>
 <div>
 <h2>Private answers in.<br><span class="k">Places that fit everyone</span> out.</h2>
-<p>Free times, spending band, foods, walking distance. Each person, alone.</p>
-<p class="small">Sample screens, fictional people.</p>
-</div>
-<div class="phones three">
-<figure class="ph"><img src="img/phone-04-member-form.png" alt="A member's private answers, one question per screen: the spending question" width="780" height="1688"><figcaption>Answer privately</figcaption></figure>
-<figure class="ph"><img src="img/phone-12-group-places.png" alt="The group page showing only places that fit everyone, with a vote"><figcaption>Group sees places</figcaption></figure>
-<figure class="ph"><img src="img/phone-11-final-plan.png" alt="The final plan with a calendar file button" width="780" height="1688"><figcaption>Plan + calendar</figcaption></figure>
+<ol class="steps">
+<li><b>1.</b> Each person answers alone.</li>
+<li><b>2.</b> The group sees only places that fit everyone.</li>
+<li><b>3.</b> Vote, lock, calendar.</li>
+</ol>
 </div>
 </div>
 </section>
 
-<!-- NOTES 4: The demo moment. In the sample, Drew answers late and privately ("No pizza for me.") and Casey privately changes to a 5-minute walk. The organiser, Alex, taps Update places. One place is swapped for another. Nothing on the page says why or whose answer did it. Then say: "Drew never had to type 'no pizza' in the chat." Be honest: updates need two people's answers to have changed, so one answer is harder to single out; in a group of two or three people can still guess, and we warn them before any field. -->
+<!-- NOTES 4: The demo moment. In the sample, Drew answers late and privately ("No pizza for me.") and Casey privately changes to a 5-minute walk. The organiser, Alex, taps Update places. One place is swapped for another. Nothing on the page says why or whose answer did it. Then say: "Drew never had to type 'no pizza' in the chat." Be honest: updates need two people's answers to have changed, so one answer is harder to single out; in a group of two or three people can still guess, and the app warns them before the first question. -->
 <section class="slide" aria-label="Slide 4">
-<div class="in two rev">
+<div class="in two rev wide">
 <div class="swap">
 <div class="card"><p class="small">Before</p><ol><li>Sharetea</li><li class="gone">Sliver Pizzeria</li><li>Gardner Stacks study rooms</li></ol></div>
 <div class="card"><p class="small">After Update</p><ol><li class="new">Café Milano</li><li>Sharetea</li><li>Gardner Stacks study rooms</li></ol></div>
 </div>
 <div>
-<h2>Late answers swap a place, on the hour.<br><span class="k">Nothing says why.</span></h2>
+<h2 style="font-size:clamp(28px,4.4vw,52px)">Two private answers change. <span class="k">One place swaps.</span><br>Nothing says why.</h2>
 <p>Two people changed their answers privately. The organiser tapped Update. Nobody had to type “no pizza” in the chat.</p>
-<p class="small">Sample run with fictional people. In very small groups, people can still guess.</p>
+<p class="small">Sample run with fictional people. In small groups, people can sometimes still guess.</p>
 </div>
 </div>
 </section>
 
-<!-- NOTES 5: Plain words, no jargon. Pooling: only the overlap is used. Filter: places that fit everyone are kept, the rest simply are not shown. Leak check: every group-visible text is checked first; if the check cannot run, nothing is shown. Two-change updates: places change only when the organiser taps Update and at least two people's answers changed, and the update publishes at the next full hour. 7 days: the plan deletes itself after a week; anyone can delete their own answers earlier. On the sample page, nothing leaves the browser. Honest limits: the site operator can read answers, small groups can infer, and a hidden allergy cannot be filtered. Keys are 128-bit random, the server stores only hashes of them. -->
+<!-- NOTES 5: Plain words, no jargon on the slide. The terms for the notes: pooling (only the overlap of everyone's limits is used), filter (places that fit everyone are kept, the rest are not shown), leak check (every group-visible text is checked first; if the check cannot run, nothing is shown), two-change updates (places change only when the organiser taps Update and at least two people's answers changed; the update publishes at the next full hour). 7 days: the plan deletes itself after a week; anyone can delete their own answers earlier. On the sample page nothing leaves the browser. Honest limits: the site operator can read answers, small groups can infer, a hidden allergy cannot be filtered. Keys are 128-bit random; the server stores only hashes of them. Image: a member's food question, with the allergy line. -->
 <section class="slide" aria-label="Slide 5">
 <div class="in two">
 <div>
 <h2>How it works</h2>
 <ul>
-<li><span class="k">Pool</span> everyone's limits into one overlap.</li>
-<li><span class="k">Filter</span> places. The rest are never shown.</li>
-<li><span class="k">Leak check</span> every group text. If it can't run, nothing is shown.</li>
-<li><span class="k">Two changes</span> before places update.</li>
+<li>Each person's answers stay private from the group.</li>
+<li>The group sees only places that fit everyone.</li>
+<li>Places change only after two people's answers change, on the hour.</li>
 <li><span class="k">7 days</span>, then the plan deletes itself.</li>
 </ul>
 <p class="small">Not protected, and we say so: the site's operator can read answers, small groups can infer, a hidden allergy can't be filtered.</p>
 </div>
-<div class="phones"><figure class="ph"><img src="img/phone-03-member-first-screen.png" alt="The first screen a member sees, with the privacy line and a start button" width="780" height="1688"><figcaption>First screen: the privacy line</figcaption></figure></div>
+<div class="phones"><figure class="ph"><img src="img/phone-04b-member-food.png" alt="A member's food question: every part optional, with the line that Defuse can only filter what you tell it" width="780" height="1688"><figcaption>One question at a time, all optional</figcaption></figure></div>
 </div>
 </section>
 
-<!-- NOTES 6: The same planner as an agent in a group chat (shown in the simulator). It posts one intro in the group, texts each person privately once (time first, then spending, then food, one question at a time, only if they reply), posts up to 3 places that fit everyone, takes votes by number or thumbs up, posts the plan and the link. "stop" works anywhere; no texts 10 PM to 8 AM; nothing said privately reaches the group; a limit blurted in the group is never echoed. Say the status line exactly: it runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage. -->
+<!-- NOTES 6: The same planner as an agent in a group chat (shown in the simulator). It posts one intro in the group, texts each person privately once (time first, then spending, then food, one question at a time, only if they reply), posts up to 3 places that fit everyone, takes votes by number or thumbs up, posts the plan and the link. "stop" works anywhere; no texts 10 PM to 8 AM; nothing said privately reaches the group; a limit blurted in the group is never echoed. Say the status line exactly: it runs in the simulator; iMessage hookup needs a line. It has not sent a real iMessage. Small print on the slide: Defuse can only filter what you tell it (the private thread shows a nut allergy being noted). -->
 <section class="slide" aria-label="Slide 6">
 <div class="in two rev">
 <div class="phones two">
@@ -138,54 +144,54 @@ a{color:var(--acc2)}
 <h2>The same planner, as a group-chat agent.</h2>
 <p>It asks each person privately, once. It posts only places that fit everyone.</p>
 <p class="status"><b>Runs in the simulator; iMessage hookup needs a line.</b></p>
+<p class="small">Defuse can only filter what you tell it.</p>
 </div>
 </div>
 </section>
 
-<!-- NOTES 7: Be exact. The backend is deployed, so a plan made on the site opens on other phones. One independent reviewer has run the flow end to end on the live backend (and the fixes from that run are in); no real group has used it yet. Never say it has users. The sample page is a fictional group, in the browser, nothing sent anywhere. Invite people to scan now. Left QR: the site (its landing page links the sample). Right QR: the group-chat simulator. -->
+<!-- NOTES 7: Be exact. The backend is deployed, so a plan made on the site opens on other phones. One independent reviewer has run the flow end to end on the live backend (and the fixes from that run are in); no real group has used it yet. Never say it has users. The sample page (its banner says so) is a fictional group, in the browser, nothing sent anywhere. Invite people to scan now. Left QR: the site (its landing page links the sample). Right QR: the group-chat simulator. -->
 <section class="slide" aria-label="Slide 7">
 <div class="in">
-<h2>Try it on your phone. <span class="k">Sample is fictional.</span></h2>
+<h2>Try it now. <span class="k">Start a plan, or open the sample.</span></h2>
 <div class="qrs">
 <div class="qr"><img src="img/qr-live.svg" alt="QR code for the site" width="200" height="200">The site<br><a href="https://www.rding.dev/defuse/">rding.dev/defuse</a></div>
 <div class="qr"><img src="img/qr-sim.svg" alt="QR code for the group-chat simulator" width="200" height="200">Group-chat simulator<br><a href="https://www.rding.dev/defuse/#/sim">rding.dev/defuse/#/sim</a></div>
 </div>
-<p class="small">The live site is up. One independent reviewer ran the web flow on it end to end and tried to break it; we fixed what they found. No real group has used it yet. The sample page has fictional people.</p>
+<p class="small">The live site is up. One independent reviewer ran the web flow on it end to end and tried to break it; we fixed what they found. No real group has used it yet.</p>
 </div>
 </section>
 
-<!-- NOTES 8: These are our own tests, not user results. Be straight about the red team: the check was tested on text written to slip past it. First pass catch rates on the three held-out sets were 86%, 65%, 67%. Zero false alarms on 109 clean messages probably means it isn't strict enough yet. After tuning each set is 100%, but that's tuning on the same sets, not a forecast. The TypeScript core also matches the original Python on 300 random cases. On the web page the group text is built only from place names and fixed labels, so the leak check is a second line of defence. -->
+<!-- NOTES 8: These are our own tests, not user results. Be straight about the red team: the leak check was tested on text written to slip past it, 669 leaky and 352 clean messages in all (a dev set plus eight blind sets). First-pass catch rates, before any tuning on that set: 86%, 65%, 67% on the first three blind sets, then 70%, 71%, 79%, 80%, 84% on five more. It has stopped moving at about 4 leaks in 5. False alarms were 0 on the first three sets and 0 to 5 per set on the newer ones; zero on clean text can also mean not strict enough. After tuning each set is 100%, but that is tuning on the same sets, not a forecast. Tests: 233 pass (plus one expected failure that documents a known gap). 54 checks is the phone-size browser walk (scripts/e2e.mjs, count from the last run). The TypeScript core also matches the original Python on 300 random cases. On the web page the group text is built only from place names and fixed labels, so the leak check is a second line of defence. -->
 <section class="slide" aria-label="Slide 8">
 <div class="in two">
 <div>
 <h2>Numbers from <span class="k">our own tests</span></h2>
 <p class="small">Not user results.</p>
-<div class="stats">
-<div class="card stat"><b>65%</b><span>worst first-pass catch by the leak check, on text written to slip past it</span></div>
-<div class="card stat"><b>140</b><span>automated tests pass</span></div>
+<div class="stats two">
+<div class="card stat"><b>233</b><span>automated tests pass</span></div>
 <div class="card stat"><b>54</b><span>checks in a phone-size browser walk</span></div>
 </div>
 </div>
 <div>
-<div class="card">
-<p><b>Leak-check red team</b>: 181 leaky, 109 clean messages.</p>
-<p>First pass on unseen sets: <span class="k">86%, 65%, 67%</span>.</p>
-<p class="small">On the web page, group text comes only from place names and fixed labels, so this is a second line of defence.</p>
+<div class="card redteam">
+<p><b>Leak-check red team</b>: 669 leaky and 352 clean messages, written to slip past it.</p>
+<p>First pass on unseen sets, before tuning: <span class="k">65% to 86%</span>. Newest five: 70, 71, 79, 80, 84%.</p>
+<p class="small">False alarms: 0 to 5 per set on the newer sets. On the web page, group text comes only from place names and fixed labels, so this is a second line of defence.</p>
 </div>
 </div>
 </div>
 </section>
 
-<!-- NOTES 9: This is our expectation, to be tested, not a measured result. Organiser: one link instead of a long thread. Nobody is the awkward one. The second plan should be faster, because people know the form. Say plainly that we have not yet run it with real groups. -->
+<!-- NOTES 9: Two shipped features, then the honest line. "Plan the next one" is a button on the final plan; it opens a new plan with the same title and group size. On the last question of the form there is an opt-in checkbox, never pre-ticked: "Remember my budget, food and distance on this phone for 30 days, so I don't retype them. Not my times." It stays on that phone only. Nobody has to be the awkward one again. We have not run it with real groups, so whether groups come back is untested. -->
 <section class="slide" aria-label="Slide 9">
 <div class="in">
-<h2>Why we expect students to come back</h2>
+<h2>Built to be used twice</h2>
 <ul>
-<li><span class="k">Organiser:</span> one link instead of a long thread.</li>
-<li><span class="k">Everyone else:</span> nobody is the awkward one.</li>
-<li><span class="k">Next time:</span> the second plan is faster.</li>
+<li><b>Plan the next one</b>: one tap reuses the title and the group size.</li>
+<li><b>Remember my budget, food and distance</b>: on this phone only, for 30 days, never your times. Off unless you tick it.</li>
+<li>Nobody has to be the awkward one again.</li>
 </ul>
-<p class="status">Our expectation, to test. Not a measured result.</p>
+<p class="status">Whether groups come back is untested.</p>
 </div>
 </section>
 
@@ -208,14 +214,14 @@ a{color:var(--acc2)}
 </div>
 </section>
 
-<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. The backend is already deployed; one reviewer has run it end to end; the real test is the first time real friends use it. Then other campuses. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
+<!-- NOTES 11: The ask. A real test with 3 to 5 friend groups who agreed to it, web link first, then the group-chat agent. The backend is already deployed; one reviewer has run it end to end; the real test is the first time real friends use it. The group-chat agent and other campuses come later; keep that for questions, it is not part of the ask. Built at the Berkeley x Stanford Grok Bot Hackathon on Nov 19, 2026, in the Best Student Use Case track, as five Grok Bot templates; finished as a web product and group-chat agent; the templates remain as a second front door. -->
 <section class="slide" aria-label="Slide 11">
 <div class="in two">
 <div>
 <h2>What's next.<br><span class="k">The ask.</span></h2>
 <ul>
 <li><b>3 to 5 groups:</b> plan one real meetup with us this month.</li>
-<li>Then we try the group-chat agent with the groups that want it.</li>
+<li>Scan, or find us after. We'll set it up with you.</li>
 </ul>
 <p class="small">Started at the Berkeley x Stanford Grok Bot Hackathon, Nov 19, 2026, as five Grok Bot templates. Finished as a web product and a group-chat agent.</p>
 </div>
