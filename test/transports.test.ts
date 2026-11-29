@@ -1,0 +1,231 @@
+// Transport hardening (lane D2): rows chat.db holds that aren't messages, tapbacks written out as text, the Mac runner's
+// record-before-send order, and the relay's participants list, reactions and failure bodies.
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+import { appleScriptFor, decodeAttributedBody, macCycle, readNew, type MacCursor } from "../src/agent/transports/mac";
+import { lookup, reactionFromText, remember, type SentRef } from "../src/agent/transports/reactions";
+import { parseWebhook, rememberSent, sendAll, type SendFailure, type SeenMembers } from "../src/agent/transports/sendblue";
+import type { Action, Inbound } from "../src/agent/types";
+
+const GROUP = "iMessage;+;chat111";
+const SMSGROUP = "SMS;+;chat222";
+const OPTION = "2. Cheese Board Pizza, open till 9, fits every budget";
+
+/** A chat.db with the columns current macOS has (item_type, service_name), unlike the older fake in mac.test.ts. */
+function db() {
+  const d = new DatabaseSync(":memory:");
+  d.exec(`
+    CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT);
+    CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, guid TEXT, style INTEGER, display_name TEXT, service_name TEXT);
+    CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER);
+    CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB, handle_id INTEGER, is_from_me INTEGER, date INTEGER,
+                          associated_message_type INTEGER, associated_message_guid TEXT, item_type INTEGER);
+    CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER);
+    INSERT INTO handle VALUES (1, '+15105550001'), (2, '+15105550002'), (3, '+15105550003');
+    INSERT INTO chat VALUES (1, '${GROUP}', 43, 'Study group', 'iMessage'), (2, '+15105550002', 45, NULL, 'iMessage'),
+                            (3, '${SMSGROUP}', 43, NULL, 'SMS'), (4, 'SMS;-;+15105550003', 45, NULL, 'SMS');
+    INSERT INTO chat_handle_join VALUES (1,1),(1,2),(1,3),(3,1),(3,3),(4,3);
+  `);
+  let n = 0;
+  const add = (chat: number, handle: number | null, text: string | null, x: { fromMe?: boolean; assoc?: number; target?: string; item?: number; date?: number; guid?: string } = {}) => {
+    n++;
+    d.prepare(`INSERT INTO message VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`).run(n, x.guid ?? `g${n}`, text, handle, x.fromMe ? 1 : 0, x.date ?? 786000000000000000 + n, x.assoc ?? 0, x.target ?? null, x.item ?? 0);
+    d.prepare(`INSERT INTO chat_message_join VALUES (?, ?)`).run(chat, n);
+    return n;
+  };
+  return { d, add };
+}
+const cfg = { groups: [GROUP, SMSGROUP], names: {} };
+
+describe("tapbacks written out as text", () => {
+  it("reads add and remove forms, curly or straight quotes, and leaves ordinary text alone", () => {
+    expect(reactionFromText(`Liked “${OPTION}”`)).toEqual({ remove: false, quoted: OPTION });
+    expect(reactionFromText(`Loved "2. Cheese Board Pizza, open…"`)).toEqual({ remove: false, quoted: "2. Cheese Board Pizza, open…" });
+    expect(reactionFromText(`Reacted 🔥 to “2. Cheese Board”`)?.remove).toBe(false);
+    expect(reactionFromText(`👍 to “2. Cheese Board”`)?.remove).toBe(false);
+    expect(reactionFromText(`Removed a like from “2. Cheese Board”`)).toEqual({ remove: true, quoted: "2. Cheese Board" });
+    for (const t of ["2", "I liked the first one", "Loved it", "up to $15, no dairy", 'He said "hi"']) expect(reactionFromText(t)).toBeNull();
+  });
+
+  it("matches a cut-short quote to the newest bubble in the same chat, and refuses short or foreign quotes", () => {
+    const book: SentRef[] = [];
+    remember(book, GROUP, OPTION, "p1:r1:2");
+    remember(book, "other", OPTION, "p9:r1:2");
+    expect(lookup(book, GROUP, "2. Cheese Board Pizza, open…")).toBe("p1:r1:2");
+    expect(lookup(book, GROUP, "2.")).toBeNull();
+    expect(lookup(book, GROUP, "3. Something else entirely")).toBeNull();
+    for (let i = 0; i < 100; i++) remember(book, GROUP, `filler ${i}`, `x${i}`);
+    expect(book.length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe("Mac transport: rows that aren't messages to the agent", () => {
+  it("skips private tapbacks, removed tapbacks, group events and photo-only messages", () => {
+    const { d, add } = db();
+    add(2, 2, "Liked “Hi Blake, it's Defuse…”", { assoc: 2001, target: "p:0/gX" });
+    add(2, 2, "Liked “Hi Blake, it's Defuse…”"); // the same, as plain text (SMS-style)
+    add(1, 2, "Removed a like from “2. Cheese…”", { assoc: 3001, target: "p:0/gY" });
+    add(1, 3, null, { item: 1 }); // someone added to the group
+    add(1, 3, "￼"); // a photo
+    add(1, 1, "a sticker", { assoc: 1000, target: "p:0/gZ" });
+    const keep = add(2, 2, "up to $15");
+    const r = readNew(d, 0, cfg);
+    expect(r.inbound.map((m) => m.text)).toEqual(["up to $15"]);
+    expect(r.rowids).toEqual([keep]);
+    expect(r.lastRowid).toBe(keep);
+  });
+
+  it("reads emoji tapbacks (2006) as votes, flags SMS, and handles second-based dates on old macOS", () => {
+    const { d, add } = db();
+    add(1, 2, "", { assoc: 2006, target: "bp:gOPT" });
+    add(4, 3, "no dairy");
+    add(1, 1, "old", { date: 700000000 });
+    const r = readNew(d, 0, cfg);
+    expect(r.inbound[0].reaction).toEqual({ targetRef: "gOPT", emoji: "👍" });
+    expect(r.inbound[1]).toMatchObject({ sms: true, thread: { kind: "private", id: "+15105550003" } });
+    expect(new Date(r.inbound[2].at).getUTCFullYear()).toBe(2023);
+  });
+
+  it("turns an SMS member's quoted tapback on an option into a vote, and drops one it can't place", () => {
+    const { d, add } = db();
+    add(3, 3, `Liked “${OPTION.slice(0, 30)}…”`);
+    add(3, 3, `Liked “Something the agent never sent”`);
+    const r = readNew(d, 0, cfg, remember([], SMSGROUP, OPTION, "p1:r1:2"));
+    expect(r.inbound).toHaveLength(1);
+    expect(r.inbound[0]).toMatchObject({ sms: true, text: "", reaction: { targetRef: "ref:p1:r1:2" } });
+  });
+
+  it("works on a chat.db without the newer columns", () => {
+    const d = new DatabaseSync(":memory:");
+    d.exec(`CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT); CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, guid TEXT, style INTEGER);
+      CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER);
+      CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, handle_id INTEGER, is_from_me INTEGER, date INTEGER);
+      CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER);
+      INSERT INTO handle VALUES (1,'+1'); INSERT INTO chat VALUES (1,'${GROUP}',43); INSERT INTO chat_handle_join VALUES (1,1);
+      INSERT INTO message VALUES (1,'g1','hello',1,0,786000000000000000); INSERT INTO chat_message_join VALUES (1,1);`);
+    expect(readNew(d, 0, cfg).inbound.map((m) => m.text)).toEqual(["hello"]);
+  });
+
+  it("decodes attributedBody lengths written with 0x81 (2 bytes) and 0x82 (4 bytes), and survives a truncated blob", () => {
+    const long = "x".repeat(300);
+    const head = Buffer.from("NSString\x01\x94\x84\x01\x2b", "latin1");
+    const two = Buffer.alloc(2); two.writeUInt16LE(300);
+    const four = Buffer.alloc(4); four.writeUInt32LE(300);
+    expect(decodeAttributedBody(Buffer.concat([head, Buffer.from([0x81]), two, Buffer.from(long)]))).toBe(long);
+    expect(decodeAttributedBody(Buffer.concat([head, Buffer.from([0x82]), four, Buffer.from(long)]))).toBe(long);
+    expect(decodeAttributedBody(Buffer.concat([head, Buffer.from([0x82, 1])]))).toBeNull();
+  });
+
+  it("sends a private text to an SMS member through the SMS account, and strips control characters", () => {
+    const a: Action = { type: "text", thread: { kind: "private", id: "+15105550003" }, text: "Hi\u0007 there" };
+    expect(appleScriptFor(a, { sms: true })).toContain("service type = SMS");
+    expect(appleScriptFor(a, { sms: true })).toContain('send "Hi there"');
+    expect(appleScriptFor(a)).toContain("service type = iMessage");
+  });
+});
+
+describe("Mac runner cycle", () => {
+  /** A stand-in agent: answers each message with one option bubble, and records what it was handed. */
+  const fakeAgent = () => {
+    const seen: Inbound[] = [];
+    return {
+      seen,
+      async handle(m: Inbound): Promise<Action[]> {
+        seen.push(structuredClone(m));
+        return m.reaction ? [] : [{ type: "text", thread: m.thread, text: OPTION, ref: "p1:r1:2" }];
+      },
+      async tick(): Promise<Action[]> { return []; },
+    };
+  };
+
+  it("records each message as handled before sending, so a crash mid-send never texts anyone twice", async () => {
+    const { d, add } = db();
+    add(1, 1, "first");
+    add(1, 2, "second");
+    const cursor: MacCursor = { lastRowid: 0, refs: {}, pending: [] };
+    const agent = fakeAgent();
+    const order: string[] = [];
+    let saved = "";
+    const persist = () => { saved = JSON.stringify(cursor); order.push(`persist@${cursor.lastRowid}`); };
+    const crashing = async (a: Action) => { order.push(`send:${a.type}`); throw new Error("power cut"); };
+    await expect(macCycle({ db: d, cfg, cursor, agent, persist, send: crashing })).rejects.toThrow("power cut");
+    expect(order).toEqual(["persist@1", "send:text"]);
+    // Restart from what was on disk: "first" is not handled again; "second" is.
+    const restarted = JSON.parse(saved) as MacCursor;
+    const sent: string[] = [];
+    await macCycle({ db: d, cfg, cursor: restarted, agent, persist: () => {}, send: async (a) => { sent.push(a.thread.id); } });
+    expect(agent.seen.map((m) => m.text)).toEqual(["first", "second"]);
+    expect(sent).toHaveLength(1);
+    expect(restarted.lastRowid).toBe(2);
+  });
+
+  it("matches the Mac's own sent bubble to its ref, so a tapback on it reaches the agent as a vote", async () => {
+    const { d, add } = db();
+    add(1, 1, "defuse go");
+    const cursor: MacCursor = { lastRowid: 0, refs: {}, pending: [] };
+    const agent = fakeAgent();
+    await macCycle({ db: d, cfg, cursor, agent, persist: () => {}, send: async () => {} });
+    expect(cursor.pending).toHaveLength(1);
+    add(1, null, OPTION, { fromMe: true, guid: "OWN-1" }); // Messages writes our send back into chat.db
+    add(1, 2, "", { assoc: 2001, target: "p:0/OWN-1" });
+    add(1, 3, "", { assoc: 2001, target: "p:0/UNKNOWN" }); // a tapback on something else: dropped
+    await macCycle({ db: d, cfg, cursor, agent, persist: () => {}, send: async () => {} });
+    expect(cursor.refs).toEqual({ "OWN-1": "p1:r1:2" });
+    const votes = agent.seen.filter((m) => m.reaction);
+    expect(votes).toHaveLength(1);
+    expect(votes[0]).toMatchObject({ from: "+15105550002", reaction: { targetRef: "p1:r1:2" } });
+    expect(cursor.lastRowid).toBe(4);
+  });
+
+  it("a dry run keeps no pending bubbles, and an SMS member's private reply goes back over SMS", async () => {
+    const { d, add } = db();
+    add(4, 3, "after 6");
+    const cursor: MacCursor = { lastRowid: 0, refs: {}, pending: [] };
+    const via: boolean[] = [];
+    await macCycle({ db: d, cfg, cursor, agent: fakeAgent(), persist: () => {}, send: async (_a, o) => { via.push(o.sms); }, dry: true });
+    expect(cursor.pending).toEqual([]);
+    expect(via).toEqual([true]);
+  });
+});
+
+describe("relay transport: confirmed SDK fields", () => {
+  const LINE = "+15100000000";
+  const base = { is_outbound: false, sendblue_number: LINE, to_number: LINE };
+
+  it("takes the whole group from `participants`, without the line itself", () => {
+    const seen: SeenMembers = {};
+    const m = parseWebhook({ ...base, content: "defuse plan dinner friday", from_number: "+15105550001", message_handle: "h1", group_id: "g", participants: ["+15105550001", "+15105550002", "+15105550003", LINE] }, seen, { "+15105550002": "Blake" });
+    expect(m?.members?.map((p) => p.handle)).toEqual(["+15105550001", "+15105550002", "+15105550003"]);
+    expect(m?.members?.[1].name).toBe("Blake");
+    expect(m?.membersComplete).toBe(true);
+    const noList = parseWebhook({ ...base, content: "hi", from_number: "+15105550009", message_handle: "h2", group_id: "h" }, seen);
+    expect(noList?.membersComplete).toBe(false);
+  });
+
+  it("never reads a reaction as an answer: private ones, removals and unplaceable ones are dropped", () => {
+    const sent = rememberSent([{ type: "text", thread: { kind: "group", id: "sendblue-group:g" }, text: OPTION, ref: "p1:r1:2" }, { type: "text", thread: { kind: "group", id: "sendblue-group:g" }, text: "no ref" }], []);
+    expect(sent).toHaveLength(1);
+    const r = (x: Record<string, unknown>) => parseWebhook({ ...base, from_number: "+15105550002", message_handle: String(Math.random()), ...x }, {}, {}, sent);
+    expect(r({ content: `Liked “${OPTION}”`, group_id: "", is_reaction: true })).toBeNull();
+    expect(r({ content: `Liked “${OPTION}”`, group_id: "" })).toBeNull();
+    expect(r({ content: `Removed a like from “${OPTION}”`, group_id: "g", is_reaction: true })).toBeNull();
+    expect(r({ content: "", group_id: "g", is_reaction: true })).toBeNull();
+    expect(r({ content: `Loved “${OPTION.slice(0, 25)}…”`, group_id: "g", is_reaction: true })).toMatchObject({ text: "", reaction: { targetRef: "p1:r1:2" } });
+    expect(r({ content: "", media_url: "https://x/y.jpg", group_id: "g" })).toBeNull();
+  });
+
+  it("counts a 200 with status ERROR and a 400 over the line's cap as failures, and logs no text or number", async () => {
+    const replies = [
+      { ok: true, status: 200, body: { status: "QUEUED", message_handle: "m1" } },
+      { ok: true, status: 200, body: { status: "ERROR", error_code: 10001 } },
+      { ok: false, status: 400, body: { status: "ERROR", error_code: 429, error_key: "LINE_HOURLY_LIMIT_REACHED" } },
+    ];
+    let i = 0;
+    const fake = (async () => { const r = replies[i++]; if (!r) throw new TypeError("fetch failed"); return { ok: r.ok, status: r.status, json: async () => r.body }; }) as unknown as typeof fetch;
+    const fails: SendFailure[] = [];
+    const a = (t: string): Action => ({ type: "text", thread: { kind: "private", id: "+15105550002" }, text: t });
+    expect(await sendAll([a("secret $12 one"), a("two"), a("three"), a("four")], { apiKeyId: "i", apiSecret: "s", fromNumber: LINE }, fake, (f) => fails.push(f))).toBe(3);
+    expect(fails.map((f) => [f.http, f.key])).toEqual([[200, "10001"], [400, "LINE_HOURLY_LIMIT_REACHED"], [0, "network"]]);
+    expect(JSON.stringify(fails)).not.toMatch(/\$12|5550002/);
+  });
+});

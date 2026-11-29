@@ -20,6 +20,10 @@ http.route({
     // A short secret is as good as none: require 24+ characters, or stay off (SECURITY-REVIEW-2 M4).
     if (!secret || secret.length < 24 || !process.env.SENDBLUE_API_KEY_ID) return new Response("not configured", { status: 404 });
     if (!sameSecret(new URL(req.url).searchParams.get("secret") ?? "", secret)) return new Response("forbidden", { status: 403 });
+    // The relay can also send its own signing secret in an `sb-signing-secret` header (a plain value, not a signature).
+    // When SENDBLUE_SIGNING_SECRET is set, that header must match too.
+    const signing = process.env.SENDBLUE_SIGNING_SECRET;
+    if (signing && !sameSecret(req.headers.get("sb-signing-secret") ?? "", signing)) return new Response("forbidden", { status: 403 });
     let body: unknown;
     try { body = await req.json(); } catch { return new Response("bad json", { status: 400 }); }
     // Answer the relay at once (it waits 45 s and retries on errors); the agent runs right after.

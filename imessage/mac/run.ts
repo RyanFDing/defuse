@@ -2,13 +2,13 @@
 // Build: npm run build:mac   Run: node imessage/mac/dist/run.js [--dry-run] [--config imessage/mac/config.json]
 // Needs: macOS signed in to Messages, Full Disk Access for the terminal app (to read chat.db). See docs/IMESSAGE-SETUP.md.
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Agent, newAgentState, type AgentState } from "../../src/agent/agent";
 import { modelFromEnv } from "../../src/agent/model";
-import { appleScriptFor, readNew, type MacConfig } from "../../src/agent/transports/mac";
+import { appleScriptFor, macCycle, type MacConfig, type MacCursor } from "../../src/agent/transports/mac";
 import type { Action } from "../../src/agent/types";
 import { newKey } from "../../src/core/keys";
 import { emptyTables, memoryStore, type Tables } from "../../src/core/memoryStore";
@@ -17,17 +17,25 @@ import { purgeExpired } from "../../src/core/service";
 const args = process.argv.slice(2);
 const dry = args.includes("--dry-run");
 const once = args.includes("--once");
-const configPath = resolve(args[args.indexOf("--config") + 1] && args.includes("--config") ? args[args.indexOf("--config") + 1] : "imessage/mac/config.json");
+const configPath = resolve(args.includes("--config") && args[args.indexOf("--config") + 1] ? args[args.indexOf("--config") + 1] : "imessage/mac/config.json");
+if (!existsSync(configPath)) { console.error(`No config at ${configPath}. Copy imessage/mac/config.example.json to imessage/mac/config.json first (docs/IMESSAGE-SETUP.md).`); process.exit(1); }
 const cfg = JSON.parse(readFileSync(configPath, "utf8")) as MacConfig & { siteUrl: string; chatDb?: string; stateDir?: string };
+if (!Array.isArray(cfg.groups) || !cfg.groups.length || cfg.groups.some((g) => g.startsWith("iMessage;+;chat000"))) {
+  console.error("config.json: put your group's id in \"groups\" (step 5 of docs/IMESSAGE-SETUP.md). Nothing is read until then.");
+  process.exit(1);
+}
+cfg.names ??= {};
 const stateDir = resolve(dirname(configPath), cfg.stateDir ?? "state");
 mkdirSync(stateDir, { recursive: true, mode: 0o700 }); // only this account can read the state (SECURITY-REVIEW-2 m9)
 const file = (n: string) => join(stateDir, n);
 const readJson = <T,>(n: string, d: T): T => (existsSync(file(n)) ? JSON.parse(readFileSync(file(n), "utf8")) : d);
+/** Write to a temp file and rename, so a crash mid-write never leaves half a file that stops the runner from starting. */
+const writeJson = (n: string, v: unknown) => { writeFileSync(file(n) + ".tmp", JSON.stringify(v), { mode: 0o600 }); renameSync(file(n) + ".tmp", file(n)); };
 
 const tables: Tables = readJson("store.json", emptyTables());
-const saveStore = () => writeFileSync(file("store.json"), JSON.stringify(tables), { mode: 0o600 });
+const saveStore = () => writeJson("store.json", tables);
 const agentState: AgentState = readJson("agent.json", newAgentState());
-const cursor = readJson("cursor.json", { lastRowid: -1, refs: {} as Record<string, string>, pending: [] as { text: string; chat: string; ref: string }[] });
+const cursor: MacCursor = readJson("cursor.json", { lastRowid: -1, refs: {}, pending: [] });
 
 const store = memoryStore(tables, saveStore);
 let lastPurge = 0;
@@ -39,33 +47,23 @@ const agent = new Agent({
 const db = new DatabaseSync(cfg.chatDb ?? join(homedir(), "Library/Messages/chat.db"), { readOnly: true });
 if (cursor.lastRowid < 0) cursor.lastRowid = (db.prepare("SELECT COALESCE(MAX(ROWID), 0) AS m FROM message").get() as { m: number }).m; // start from now, never replay history
 
-function send(a: Action): Promise<void> {
-  const script = appleScriptFor(a);
+const SEND_TIMEOUT_MS = 20_000; // Messages can hang on a send; give up and log rather than stall every other reply
+
+function send(a: Action, opts: { sms: boolean }): Promise<void> {
+  const script = appleScriptFor(a, opts);
   if (!script) return Promise.resolve();
-  if (a.type === "text" && a.ref) cursor.pending.push({ text: a.text, chat: a.thread.id, ref: a.ref });
   if (dry) { console.log(`--- would send to ${a.thread.kind} ${a.thread.id} ---\n${a.type === "text" ? a.text : ""}`); return Promise.resolve(); }
-  return new Promise((res) => execFile("osascript", ["-e", script], (err) => { if (err) console.error(`[send failed] ${a.thread.kind}: ${err.message.split("\n")[0]}`); res(); }));
+  return new Promise((res) => execFile("osascript", ["-e", script], { timeout: SEND_TIMEOUT_MS }, (err) => {
+    if (err) console.error(`[send failed] ${a.thread.kind}: ${err.killed ? "timed out" : err.message.split("\n")[0]}`);
+    res();
+  }));
 }
 
+const persist = () => { writeJson("agent.json", agent.state); writeJson("cursor.json", cursor); };
+
 async function cycle() {
-  const r = readNew(db, cursor.lastRowid, cfg);
-  cursor.lastRowid = r.lastRowid;
-  // Match our own sent option bubbles to their message guids, so a tapback on one counts as a vote for it.
-  for (const own of r.ownSent) {
-    const i = cursor.pending.findIndex((p) => p.text === own.text);
-    if (i >= 0) { cursor.refs[own.guid] = cursor.pending[i].ref; cursor.pending.splice(i, 1); }
-  }
-  for (const m of r.inbound) {
-    if (m.reaction) {
-      const ref = cursor.refs[m.reaction.targetRef];
-      if (!ref) continue;
-      m.reaction.targetRef = ref;
-    }
-    for (const a of await agent.handle(m)) await send(a);
-  }
-  for (const a of await agent.tick()) await send(a);
-  writeFileSync(file("agent.json"), JSON.stringify(agent.state), { mode: 0o600 });
-  writeFileSync(file("cursor.json"), JSON.stringify(cursor), { mode: 0o600 });
+  await macCycle({ db, cfg, cursor, agent, send, persist, dry });
+  persist();
   if (Date.now() - lastPurge > 3600000) { lastPurge = Date.now(); await purgeExpired(store); } // plans and answers delete after 7 days here too
 }
 

@@ -45,3 +45,18 @@ NOT FOUND in the docs seen. Sendblue's webhook docs covered retries and idempote
 
 ## Rate limits
 https://docs.sendblue.com/limits/ : limits differ for first-contact and replies. Blue Ocean: 15 new contacts per line per rolling 60 minutes, 50 per day (resets 3 AM ET). Over-limit sends return HTTP 400, not 429. AI Agent plan limits unconfirmed.
+
+## Update 2026-11-28 17:20 PST: checked against the official SDK
+
+The official TypeScript library, npm `sendblue` 3.24.2 (https://registry.npmjs.org/sendblue/-/sendblue-3.24.2.tgz, generated from the API spec), was read directly. It supersedes the search-result notes above where they differ.
+
+- **Send 1:1, CONFIRMED** (`MessageSendParams`): `number` (required, "Recipient phone number in E.164 format"), `content`, `from_number` ("Required on free shared-line plans"), optional `media_url`, `send_style`, `status_callback`, `reply_to`, and an `Idempotency-Key` header. Still UNCONFIRMED: whether `number` may be an Apple ID email (the SDK says E.164; only `modify-group` mentions emails).
+- **Send to group, CONFIRMED** (`GroupSendMessageParams`): `content` and `from_number` required, `group_id` for an existing group (or `numbers` to create one). Same response type as 1:1.
+- **Response, PARTLY CONFIRMED** (`MessageResponse`): `status` is one of REGISTERED, PENDING, DECLINED, QUEUED, ACCEPTED, SENT, DELIVERED, READ, ERROR, UNKNOWN; `error_code`, `error_message`, `error_key` (e.g. `LINE_HOURLY_LIMIT_REACHED`, `LINE_DAILY_LIMIT_REACHED`, `OPTED_OUT`). Over the new-contact cap is HTTP 400 with status ERROR. The adapter treats HTTP errors and a 200 with ERROR or DECLINED as failures and logs only `error_key`.
+- **Inbound sender, PARTLY CONFIRMED**: `from_number` is the sender, `number` is "from_number for inbound", `to_number` / `sendblue_number` is the line. UNCONFIRMED for group messages.
+- **Group members, CONFIRMED field**: group webhooks carry `participants` ("List of participants for group messages"). The adapter uses it as the whole group (without the line's own number). UNCONFIRMED whether the line is in the list.
+- **Received tapbacks, PARTLY CONFIRMED**: `is_reaction: true` on "positively identified inbound reaction additions or removals on supported V2 lines". No field names the target or the kind. The adapter never reads a reaction as an answer; it counts one as a vote only if `content` quotes an option bubble. UNCONFIRMED what `content` holds.
+- **Webhook signing, CONFIRMED by search summary of https://docs.sendblue.com/security/**: a secret set in the dashboard arrives in the `sb-signing-secret` header as the plain value (no HMAC). The backend checks it when `SENDBLUE_SIGNING_SECRET` is set, on top of the URL secret.
+- **Send reaction, CONFIRMED by search summary of the reactions page**: named values (`love`, `like`, ...) or "exactly one complete emoji"; a `-` prefix removes; iMessage only (SMS returns 422).
+
+The full list of what the first live send must check is `docs/IMESSAGE-FIRST-SEND.md`.

@@ -2,8 +2,10 @@
 // Free, but the Mac must stay on and signed in to Messages, and it can't send tapbacks (so the agent sends none).
 // Only group chats listed in the config are touched, and private messages only from members of those groups,
 // because the Mac's Apple ID may also be someone's personal account.
+// What only a real Mac can confirm is listed in docs/IMESSAGE-FIRST-SEND.md.
 
 import type { Action, Inbound, Person } from "../types";
+import { lookup, reactionFromText, remember, type SentRef } from "./reactions";
 
 export interface MacConfig {
   groups: string[]; // chat guids the agent may act in, e.g. "iMessage;+;chat123456789"
@@ -24,31 +26,63 @@ export function decodeAttributedBody(blob: Uint8Array | null | undefined): strin
   let j = b.indexOf(Buffer.from([0x01, 0x2b]), i);
   if (j < 0) return null;
   j += 2;
+  if (j >= b.length) return null;
+  // typedstream lengths: one byte, or 0x81 then a 2-byte length, or 0x82 then a 4-byte length (little-endian).
   let n = b[j++];
-  if (n === 0x81) { n = b.readUInt16LE(j); j += 2; }
-  else if (n === 0x82) { n = b.readUIntLE(j, 3); j += 3; }
-  return b.subarray(j, j + n).toString("utf8");
+  if (n === 0x81) { if (j + 2 > b.length) return null; n = b.readUInt16LE(j); j += 2; }
+  else if (n === 0x82) { if (j + 4 > b.length) return null; n = b.readUInt32LE(j); j += 4; }
+  return b.subarray(j, Math.min(b.length, j + n)).toString("utf8");
 }
 
 interface Row {
-  ROWID: number; guid: string; text: string | null; attributedBody: Uint8Array | null; is_from_me: number; date_ms: number; // ns since 2001 / 1e6, divided in SQL: the raw value is too big for a JS number
-  associated_message_type: number | null; associated_message_guid: string | null; handle: string | null;
-  chat_guid: string; chat_id: number; style: number;
+  ROWID: number; guid: string; text: string | null; attributedBody: Uint8Array | null; is_from_me: number; date_ms: number;
+  associated_message_type: number | null; associated_message_guid: string | null; item_type: number | null; handle: string | null;
+  chat_guid: string; chat_id: number; style: number; service: string | null;
 }
 
-export interface ReadResult { inbound: Inbound[]; lastRowid: number; ownSent: { guid: string; chat: string; text: string }[] }
+export interface ReadResult {
+  inbound: Inbound[];
+  /** The chat.db row of each inbound message, so the runner can record each one as handled before sending its replies. */
+  rowids: number[];
+  lastRowid: number;
+  ownSent: { guid: string; chat: string; text: string }[];
+}
+
+const columnCache = new WeakMap<Db, Map<string, Set<string>>>();
+/** Column names of a chat.db table. Messages adds columns across macOS versions, so the query uses only what is there. */
+function columns(db: Db, table: string): Set<string> {
+  let m = columnCache.get(db);
+  if (!m) columnCache.set(db, (m = new Map()));
+  let s = m.get(table);
+  if (!s) m.set(table, (s = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((r) => r.name))));
+  return s;
+}
+
+/** Strips the placeholder characters Messages leaves where an attachment or a rich link was. */
+const clean = (s: string) => s.replace(/[\uFFFC\uFFFD\u0000]/g, "").trim();
+
+// associated_message_type: 2000-2006 add a tapback (2006 = any emoji, newer macOS), 3000-3006 remove one, others
+// (stickers, edits) are not messages to the agent. item_type other than 0 is a group event (renamed, someone added or left).
+const isAddTapback = (t: number) => t >= 2000 && t <= 2006;
 
 /** New messages since `after`, as Inbound for the agent. Messages the Mac sent come back in `ownSent` (for matching tapbacks to options). */
-export function readNew(db: Db, after: number, cfg: MacConfig): ReadResult {
+export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef[] = []): ReadResult {
+  const mc = columns(db, "message");
+  const cc = columns(db, "chat");
+  const col = (name: string, fallback: string) => (mc.has(name) ? `m.${name}` : fallback);
+  // Dates are nanoseconds since 2001 on current macOS (divided in SQL: the raw value is too big for a JS number), seconds on old ones.
   const rows = db.prepare(`
-    SELECT m.ROWID, m.guid, m.text, m.attributedBody, m.is_from_me, m.date / 1000000 AS date_ms, m.associated_message_type, m.associated_message_guid,
-           h.id AS handle, c.guid AS chat_guid, c.ROWID AS chat_id, c.style
+    SELECT m.ROWID, m.guid, m.text, ${col("attributedBody", "NULL")} AS attributedBody, m.is_from_me,
+           CASE WHEN m.date > 100000000000 THEN m.date / 1000000 ELSE m.date * 1000 END AS date_ms,
+           ${col("associated_message_type", "0")} AS associated_message_type, ${col("associated_message_guid", "NULL")} AS associated_message_guid,
+           ${col("item_type", "0")} AS item_type,
+           h.id AS handle, c.guid AS chat_guid, c.ROWID AS chat_id, c.style, ${cc.has("service_name") ? "c.service_name" : "NULL"} AS service
     FROM message m
     JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
     JOIN chat c ON c.ROWID = cmj.chat_id
     LEFT JOIN handle h ON h.ROWID = m.handle_id
     WHERE m.ROWID > ? ORDER BY m.ROWID LIMIT 500`).all(after) as Row[];
-  const out: ReadResult = { inbound: [], lastRowid: after, ownSent: [] };
+  const out: ReadResult = { inbound: [], rowids: [], lastRowid: after, ownSent: [] };
   const membersOf = (chatId: number): Person[] =>
     (db.prepare(`SELECT h.id FROM chat_handle_join chj JOIN handle h ON h.ROWID = chj.handle_id WHERE chj.chat_id = ?`).all(chatId) as { id: string }[])
       .map((r) => ({ handle: r.id, name: cfg.names[r.id] ?? "" }));
@@ -57,34 +91,135 @@ export function readNew(db: Db, after: number, cfg: MacConfig): ReadResult {
     const chat = db.prepare(`SELECT ROWID FROM chat WHERE guid = ?`).get(g) as { ROWID: number } | undefined;
     if (chat) for (const m of membersOf(chat.ROWID)) allowedMembers.add(m.handle);
   }
+  const seenGuid = new Set<string>();
   for (const r of rows) {
-    out.lastRowid = r.ROWID;
-    const text = (r.text ?? decodeAttributedBody(r.attributedBody) ?? "").trim();
+    out.lastRowid = Math.max(out.lastRowid, r.ROWID);
+    if (seenGuid.has(r.guid)) continue; // one message joined to two chats: handle it once
+    seenGuid.add(r.guid);
+    const text = clean(r.text ?? decodeAttributedBody(r.attributedBody) ?? "");
     const isGroup = r.style === 43;
-    if (r.is_from_me) { out.ownSent.push({ guid: r.guid, chat: r.chat_guid, text }); continue; }
-    if (!r.handle) continue;
+    const assoc = Number(r.associated_message_type ?? 0);
+    if (r.is_from_me) { if (!assoc) out.ownSent.push({ guid: r.guid, chat: r.chat_guid, text }); continue; }
+    if (!r.handle || Number(r.item_type ?? 0) !== 0) continue;
     if (isGroup && !cfg.groups.includes(r.chat_guid)) continue; // not a group the agent was added to
     if (!isGroup && !allowedMembers.has(r.handle)) continue; // a stranger's 1:1 text: ignored
     const at = APPLE_EPOCH_MS + Number(r.date_ms);
-    const base = { id: r.guid, from: r.handle, at, text };
-    if (isGroup) {
-      const msg: Inbound = { ...base, thread: { kind: "group", id: r.chat_guid }, members: membersOf(r.chat_id), membersComplete: true };
-      // Tapbacks: associated_message_type 2000-2005 add a reaction; the target guid follows "p:N/" or "bp:".
-      if (r.associated_message_type && r.associated_message_type >= 2000 && r.associated_message_type <= 2005 && r.associated_message_guid) {
-        msg.reaction = { targetRef: r.associated_message_guid.replace(/^(p:\d+\/|bp:)/, ""), emoji: "👍" };
+    const sms = (r.service ?? "").toUpperCase() === "SMS" || r.chat_guid.startsWith("SMS;");
+    const base = { id: r.guid, from: r.handle, at, text, ...(sms ? { sms: true } : {}) };
+    if (!isGroup) {
+      // A tapback on the agent's private text ("Liked “Hi…”") is not an answer: reading it as one would save the quoted words.
+      if (assoc || reactionFromText(text) || !text) continue;
+      out.inbound.push({ ...base, thread: { kind: "private", id: r.handle } });
+      out.rowids.push(r.ROWID);
+      continue;
+    }
+    const msg: Inbound = { ...base, thread: { kind: "group", id: r.chat_guid }, members: membersOf(r.chat_id), membersComplete: true };
+    if (assoc) {
+      // Only an added tapback counts; taking one back doesn't change a vote (the agent has no "unvote").
+      if (!isAddTapback(assoc) || !r.associated_message_guid) continue;
+      msg.reaction = { targetRef: r.associated_message_guid.replace(/^(p:\d+\/|bp:)/, ""), emoji: "👍" };
+      msg.text = "";
+    } else {
+      const tr = reactionFromText(text);
+      if (tr) {
+        // An SMS member's tapback arrives as text quoting the bubble. Matched to an option it's a vote; otherwise it's dropped.
+        const ref = tr.remove ? null : lookup(sentBook, r.chat_guid, tr.quoted);
+        if (!ref) continue;
+        msg.reaction = { targetRef: `ref:${ref}`, emoji: "👍" };
         msg.text = "";
-      }
-      out.inbound.push(msg);
-    } else out.inbound.push({ ...base, thread: { kind: "private", id: r.handle } });
+      } else if (!text) continue; // a photo or sticker with no words
+    }
+    out.inbound.push(msg);
+    out.rowids.push(r.ROWID);
   }
   return out;
 }
 
-const q = (s: string) => '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+const q = (s: string) => '"' + s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
 
-/** The AppleScript for one action, or null (tapbacks can't be sent from AppleScript). */
-export function appleScriptFor(a: Action): string | null {
+/**
+ * The AppleScript for one action, or null (tapbacks can't be sent from AppleScript). A private text to someone seen on
+ * SMS goes through the SMS account (needs Text Message Forwarding from an iPhone); everyone else through iMessage.
+ */
+export function appleScriptFor(a: Action, opts: { sms?: boolean } = {}): string | null {
   if (a.type === "tapback") return null;
   if (a.thread.kind === "group") return `tell application "Messages" to send ${q(a.text)} to chat id ${q(a.thread.id)}`;
-  return `tell application "Messages"\nset svc to 1st account whose service type = iMessage\nsend ${q(a.text)} to participant ${q(a.thread.id)} of svc\nend tell`;
+  const service = opts.sms ? "SMS" : "iMessage";
+  return `tell application "Messages"\nset svc to 1st account whose service type = ${service}\nsend ${q(a.text)} to participant ${q(a.thread.id)} of svc\nend tell`;
+}
+
+/** What the runner keeps between cycles (imessage/mac/state/cursor.json). */
+export interface MacCursor {
+  lastRowid: number;
+  refs: Record<string, string>; // guid of a sent option bubble -> the agent's ref for it
+  pending: { text: string; chat: string; ref: string }[]; // sent with a ref, not yet seen back in chat.db
+  sent?: SentRef[]; // recent option bubbles by text, for tapbacks that arrive as text
+  sms?: Record<string, true>; // handles last seen on SMS
+}
+
+export interface AgentLike { handle(m: Inbound): Promise<Action[]>; tick(): Promise<Action[]> }
+
+export interface CycleDeps {
+  db: Db;
+  cfg: MacConfig;
+  cursor: MacCursor;
+  agent: AgentLike;
+  /** Sends one action; resolves when done or given up (never rejects). */
+  send(a: Action, opts: { sms: boolean }): Promise<void>;
+  /** Writes the agent state and the cursor to disk. Called after the agent handles a message and before its replies go out. */
+  persist(): void;
+  dry?: boolean;
+}
+
+const REFS_KEPT = 300;
+const PENDING_KEPT = 50;
+
+/**
+ * One poll: read new rows, run the agent on each, send its replies. Each message is recorded as handled before its
+ * replies are sent, so a crash mid-send loses those replies instead of texting anyone twice on restart.
+ */
+export async function macCycle(d: CycleDeps): Promise<number> {
+  const c = d.cursor;
+  c.sent ??= [];
+  c.sms ??= {};
+  const r = readNew(d.db, c.lastRowid, d.cfg, c.sent);
+  // Match our own sent option bubbles to their message guids, so a tapback on one counts as a vote for it.
+  for (const own of r.ownSent) {
+    const i = c.pending.findIndex((p) => p.chat === own.chat && p.text.trim() === own.text);
+    if (i >= 0) { c.refs[own.guid] = c.pending[i].ref; c.pending.splice(i, 1); }
+  }
+  const refKeys = Object.keys(c.refs);
+  for (const k of refKeys.slice(0, Math.max(0, refKeys.length - REFS_KEPT))) delete c.refs[k];
+  if (c.pending.length > PENDING_KEPT) c.pending.splice(0, c.pending.length - PENDING_KEPT);
+
+  const run = async (actions: Action[]) => {
+    for (const a of actions) {
+      if (a.type === "text" && a.ref && !d.dry) {
+        c.pending.push({ text: a.text, chat: a.thread.id, ref: a.ref });
+        remember(c.sent!, a.thread.id, a.text, a.ref);
+      }
+    }
+    d.persist();
+    for (const a of actions) await d.send(a, { sms: a.thread.kind === "private" && !!c.sms![a.thread.id] });
+  };
+
+  let sent = 0;
+  for (let i = 0; i < r.inbound.length; i++) {
+    const m = r.inbound[i];
+    if (m.thread.kind === "private") { if (m.sms) c.sms[m.from] = true; else delete c.sms[m.from]; }
+    if (m.reaction) {
+      const t = m.reaction.targetRef;
+      const ref = t.startsWith("ref:") ? t.slice(4) : c.refs[t];
+      if (!ref) { c.lastRowid = r.rowids[i]; continue; }
+      m.reaction.targetRef = ref;
+    }
+    const actions = await d.agent.handle(m);
+    c.lastRowid = r.rowids[i];
+    await run(actions);
+    sent += actions.length;
+  }
+  c.lastRowid = r.lastRowid;
+  const later = await d.agent.tick();
+  await run(later);
+  return sent + later.length;
 }

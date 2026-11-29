@@ -4,7 +4,8 @@
 import { internalActionGeneric as internalAction, internalMutationGeneric as internalMutation, internalQueryGeneric as internalQuery, makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import { Agent, newAgentState, type AgentState } from "../src/agent/agent";
-import { parseWebhook, sendAll, type SeenMembers } from "../src/agent/transports/sendblue";
+import type { SentRef } from "../src/agent/transports/reactions";
+import { parseWebhook, rememberSent, sendAll, type SeenMembers, type SendFailure } from "../src/agent/transports/sendblue";
 import type { Action } from "../src/agent/types";
 import { newKey } from "../src/core/keys";
 import { convexStore } from "./store";
@@ -14,11 +15,14 @@ type Ctx = GenericMutationCtx<GenericDataModel>;
 
 async function load(ctx: Ctx) {
   const row = await ctx.db.query("agentState").withIndex("by_key", (q: any) => q.eq("key", "main")).unique();
-  return { row, state: (row?.state as unknown as AgentState) ?? newAgentState(), seen: (row?.seen as unknown as SeenMembers) ?? {}, handled: (row?.handled as unknown as string[]) ?? [] };
+  return {
+    row, state: (row?.state as unknown as AgentState) ?? newAgentState(), seen: (row?.seen as unknown as SeenMembers) ?? {}, handled: (row?.handled as unknown as string[]) ?? [],
+    sent: (row?.sent as unknown as SentRef[]) ?? [], // recent option bubbles, for tapbacks that arrive as quoted text
+  };
 }
 
-async function save(ctx: Ctx, rowId: unknown, state: AgentState, seen: SeenMembers, handled: string[]) {
-  const doc = { key: "main", state, seen, handled: handled.slice(-500) };
+async function save(ctx: Ctx, rowId: unknown, state: AgentState, seen: SeenMembers, handled: string[], sent: SentRef[] = []) {
+  const doc = { key: "main", state, seen, handled: handled.slice(-500), sent };
   if (rowId) await ctx.db.replace(rowId as never, doc as never);
   else await ctx.db.insert("agentState", doc as never);
 }
@@ -37,12 +41,12 @@ const names = (): Record<string, string> => { try { return JSON.parse(process.en
 export const handleWebhook = internalMutation({
   args: { body: v.any(), keys: v.array(v.string()) },
   handler: async (ctx, a): Promise<Action[]> => {
-    const { row, state, seen, handled } = await load(ctx);
-    const msg = parseWebhook(a.body, seen, names());
+    const { row, state, seen, handled, sent } = await load(ctx);
+    const msg = parseWebhook(a.body, seen, names(), sent);
     if (!msg || handled.includes(msg.id)) return []; // the relay retries; each message is handled once
     const agent = agentWith(ctx, state, [...a.keys]);
     const out = await agent.handle(msg);
-    await save(ctx, row?._id, agent.state, seen, [...handled, msg.id]);
+    await save(ctx, row?._id, agent.state, seen, [...handled, msg.id], rememberSent(out, sent));
     return out;
   },
 });
@@ -50,11 +54,11 @@ export const handleWebhook = internalMutation({
 export const tick = internalMutation({
   args: { keys: v.array(v.string()) },
   handler: async (ctx, a): Promise<Action[]> => {
-    const { row, state, seen, handled } = await load(ctx);
+    const { row, state, seen, handled, sent } = await load(ctx);
     if (!row) return [];
     const agent = agentWith(ctx, state, [...a.keys]);
     const out = await agent.tick();
-    await save(ctx, row._id, agent.state, seen, handled);
+    await save(ctx, row._id, agent.state, seen, handled, rememberSent(out, sent));
     return out;
   },
 });
@@ -66,6 +70,8 @@ export function relayConfig() {
 }
 
 const freshKeys = () => Array.from({ length: 16 }, newKey);
+/** Logs a failed relay send without its text or number; 400 with LINE_*_LIMIT_REACHED means over the line's sending caps. */
+const logFail = (f: SendFailure) => console.warn(`[send failed] ${f.kind} ${f.thread}: ${f.http || "no response"} ${f.key}`);
 
 /** Whether the agent has anything a tick could do: held texts, or a plan still collecting or voting. */
 export const hasWork = internalQuery({
@@ -84,12 +90,12 @@ export const hasWork = internalQuery({
 export const queueTick = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const { row, state, seen, handled } = await load(ctx);
+    const { row, state, seen, handled, sent } = await load(ctx);
     if (!row) return false;
     const queued = state.tickId ? await ctx.db.system.get(state.tickId as never) : null;
     if (queued && (queued as any).state?.kind === "pending") return false;
     state.tickId = String(await ctx.scheduler.runAfter(60_000, makeFunctionReference<"action">("agent:tickAndSend"), {}));
-    await save(ctx, row._id, state, seen, handled);
+    await save(ctx, row._id, state, seen, handled, sent);
     return true;
   },
 });
@@ -111,7 +117,7 @@ export const tickAndSend = internalAction({
     if (!cfg) return 0;
     try {
       const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:tick") as never, { keys: freshKeys() } as never);
-      return await sendAll(out, cfg);
+      return await sendAll(out, cfg, fetch, logFail);
     } finally {
       await keepTicking(ctx); // even after an error, so the minute-by-minute chain doesn't stall (SECURITY-REVIEW-6 m4)
     }
@@ -125,7 +131,7 @@ export const webhookAndSend = internalAction({
     if (!cfg) return 0;
     try {
       const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:handleWebhook") as never, { body: a.body, keys: freshKeys() } as never);
-      return await sendAll(out, cfg);
+      return await sendAll(out, cfg, fetch, logFail);
     } finally {
       await keepTicking(ctx);
     }
