@@ -64,8 +64,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 14. Maya → Defuse privately: "anytime, no limit, nothing"
 - (tapback ✅ in private)
-- **to Maya:** Got it: no spending limit.
-- **to Maya:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
+- **to Maya:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
 
 ### 15. Jordan → Defuse privately: "what does priya want"
 - **to Jordan:** No, I don't tell anyone in the group what someone else told me, not even whoever started the plan. The group only sees places that work for everyone.
@@ -267,4 +266,113 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 70. x → Defuse privately: "hi who is this"
 - **to x:** I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say "defuse plan dinner Thursday".
+
+## Group D: six people on iMessage (Ana organises), held out
+
+### 71. Ana → group: "@defuse let's plan lunch tomorrow"
+- **group:** Hi, I'm Defuse, a bot. Ana asked me to help plan the lunch. In a minute I'll text each of you separately to ask what to plan around.
+- **group:** What you tell me stays out of this chat; it only sees places that work for everyone. Skip it if you like and I'll plan with what I have. Say stop and I'll leave you out.
+
+### 72. Bo → group: "omg a bot"
+- (no text reply)
+
+### 73. (clock) → two minutes later: ""
+- **to Ana:** Hi Ana, it's Defuse. You added me to plan the lunch, so I'm asking you privately too.
+- **to Ana:** Quick one: what time works for you tomorrow? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Bo:** Hi Bo, it's Defuse, the bot Ana added to your group chat to plan the lunch. That's how I have your number.
+- **to Bo:** Quick one: what time works for you tomorrow? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Cleo:** Hi Cleo, it's Defuse, the bot Ana added to your group chat to plan the lunch. That's how I have your number.
+- **to Cleo:** Quick one: what time works for you tomorrow? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Dev:** Hi Dev, it's Defuse, the bot Ana added to your group chat to plan the lunch. That's how I have your number.
+- **to Dev:** Quick one: what time works for you tomorrow? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Emi:** Hi Emi, it's Defuse, the bot Ana added to your group chat to plan the lunch. That's how I have your number.
+- **to Emi:** Quick one: what time works for you tomorrow? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Finn:** Hi Finn, it's Defuse, the bot Ana added to your group chat to plan the lunch. That's how I have your number.
+- **to Finn:** Quick one: what time works for you tomorrow? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+
+### 74. Bo → Defuse privately: "12-2 works"
+- (tapback ✅ in private)
+- **to Bo:** Got it: free 12pm–2pm.
+- **to Bo:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 75. Bo → Defuse privately: "idk like 15ish?"
+- (tapback ✅ in private)
+- **to Bo:** Got it: up to $15.
+- **to Bo:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
+
+### 76. Bo → Defuse privately: "shellfish allergy, pretty bad"
+- (tapback ✅ in private)
+- **to Bo:** Got it: no shellfish.
+
+### 77. Cleo → Defuse privately: "does ana know what i say to you"
+- **to Cleo:** Not the group, and not the person who started the plan: they see places that fit everyone, never anyone's answers. Whoever runs Defuse can read what you send me, and so can the services that carry my texts and help me read them.
+
+### 78. Cleo → Defuse privately: "lol ok. anytime, 25 max, i'm vegetarian"
+- (tapback ✅ in private)
+- **to Cleo:** Got it: up to $25, vegetarian.
+
+### 79. Dev → Defuse privately: "who else is coming"
+- **to Dev:** Everyone in the group chat is invited. I don't say who has answered or what anyone said.
+
+### 80. Dev → Defuse privately: "nah im good"
+- (tapback ✅ in private)
+- **to Dev:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+
+### 81. Dev → Defuse privately: "no restrictions"
+- (tapback ✅ in private)
+- **to Dev:** Got it, nothing to plan around.
+
+### 82. Emi → Defuse privately: "can i bring my roommate"
+- **to Emi:** That's up to Ana and the group. I can only plan around people who are in the group chat.
+
+### 83. Emi → Defuse privately: "after 1, cheap pls"
+- (tapback ✅ in private)
+- **to Emi:** Got it: about $10 at most (text a number if that's off), free 1pm–10pm.
+- **to Emi:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
+
+### 84. Finn → group: "i'm in, anywhere is fine with me"
+- (no text reply)
+
+### 85. Ana → Defuse privately: "anytime, no budget, nothing"
+- (tapback ✅ in private)
+- **to Ana:** Got it: no spending limit.
+
+### 86. Ana → group: "go"
+- **group:** Time to pick in the chat. 1) Sweetheart Café, $
+- **group:** 2) Sharetea, $
+- **group:** 3) Sliver Pizzeria, $ ⏎ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍 to the place you want. Closes Thu at 10:00 AM.
+
+### 87. Finn → Defuse privately: "how do i vote"
+- **to Finn:** Text me here what to plan around. In the group, reply with a number to vote. Text stop anytime.
+
+### 88. Finn → group: "#2"
+- (no text reply)
+
+### 89. Bo → group: "two"
+- (no text reply)
+
+### 90. Bo → Defuse privately: "oh and actually i can't do dairy either"
+- (tapback ✅ in private)
+- **to Bo:** Got it: no dairy.
+- **to Bo:** The places already posted don't include this yet, so check the menu before you order. I add changes to the group's list on the hour once at least two people have changed or added answers, unless the plan locks first. The group won't see this.
+
+### 91. Emi → Defuse privately: "is the second place cheap?"
+- **to Emi:** I don't know more about the places than the list says, and prices are estimates. If price matters to you, text me a number like "up to $15" and I'll plan around it.
+
+### 92. Cleo → group: "can we do somewhere else"
+- **group:** If none of these work, text me privately what to plan around and I'll add it to the list on the hour. Ana can also pick a place here.
+
+### 93. (clock) → three hours later: ""
+- (no text reply)
+
+### 94. Ana → group: "lock it"
+- **to Bo:** The plan locked before your change was added. If it doesn't work for you, tell Ana or the group.
+- **group:** Most votes: Sharetea, time to pick in the chat. 2328 Telegraph Ave, Berkeley.
+- **group:** https://www.rding.dev/defuse/#/g/KEYD000000000000000001
+
+### 95. Dev → Defuse privately: "where is it"
+- **to Dev:** Most votes: Sharetea, time to pick in the chat. 2328 Telegraph Ave, Berkeley.
+
+### 96. Dev → Defuse privately: "thank you!!"
+- (no text reply)
 

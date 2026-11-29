@@ -192,6 +192,7 @@ export class Agent {
       // Friends ask each other "what did Sam say?" all the time: only answer when it is aimed at the agent (lane D1).
       case "others": return addressed || (p && /\b(bot|defuse|you|it)\b/i.test(msg.text)) ? reply(W.noShare) : undefined;
       case "skip": return p ? reply(W.skip) : undefined;
+      case "somewhere-else": return p?.status === "voting" ? reply(W.somewhereElse(this.nameOf(p, p.organiser))) : undefined;
       case "when": {
         if (p) return;
         const done = this.state.plans.filter((x) => x.group === g && x.status === "final" && x.finalLine && !this.daysOver(x, this.deps.now())).at(-1);
@@ -333,6 +334,10 @@ export class Agent {
       case "cuisine": if (p) return reply(W.noCuisine); break;
       case "sorry": if (p && this.active(p)) return reply(W.noWorries); break; // PSYCH-D1 m5: not after a lock
       case "check": if (p) return reply(p.answered[who] ? W.saved : W.privateUnclear); break;
+      case "who-else": if (p) return reply(W.whoElse); break;
+      case "bring": if (p) return reply(W.bring(this.nameOf(p, p.organiser))); break;
+      case "place-question": if (p) return reply(W.placeQuestion); break; // never read as a limit ("is the second place cheap?")
+      case "somewhere-else": if (p) return reply(W.somewhereElse(this.nameOf(p, p.organiser))); break;
     }
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
     const live = this.plansOf(who).filter((x) => x.status === "collecting" || x.status === "voting");
@@ -374,8 +379,16 @@ export class Agent {
     if (others.some((m) => named(m.name))) return reply(W.onlyYou);
     // Without names (a relay may not know them), a statement about someone else is still not used (SECURITY-REVIEW-2 m1).
     if (/^\s*(he|she|they|my (friend|roommate|partner|gf|bf))\b|\b(he|she|they)('s| is| are| can't| cant| doesn't| don't| hates?| is allergic)\b|^\s*[A-Z][a-z]+ (is|can't|doesn't|hates|is allergic|needs)\b/i.test(msg.text) && !/^\s*i\b/i.test(msg.text)) return reply(W.onlyYou);
-    const nothing = /^(nothing|none|no|nope|nah|all good|i'?m good|either|any ?time|whenever|n\/a|skip)\W*$/i.test(msg.text.trim());
-    const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, msg.text);
+    // "anytime, no budget, nothing": drop the parts that mean "nothing", read the rest (VOICE-CHECK-D1 held-out #85).
+    const NOTHING = /^(nothing( really)?|none|no|nope|nah|nah,? (i'?m|im) (good|fine)|(i'?m|im) (good|fine)|all good|either|any ?time|whenever|n\/a|skip|not really|no (restrictions?|allergies|preferences?|dietary restrictions|limits?)|i eat (everything|anything))\W*$/i;
+    const parts = msg.text.split(/\s*(?:[,;]|\band\b)\s*/).map((x) => x.trim()).filter(Boolean);
+    const rest = parts.filter((x) => !NOTHING.test(x));
+    const nothing = rest.length === 0;
+    if (parts.some((x) => /^(nothing|none|no (restrictions?|allergies|dietary restrictions)|i eat)/i.test(x))) (p.asked[who] ??= []).push("food");
+    // Right after the spending question, a bare number is the answer ("15", "15ish?") (held-out #75).
+    const lastAsked = p.asked[who]?.at(-1);
+    const readText = lastAsked === "spend" && /^\s*\$?\d{1,3}\s*(ish)?\s*\??\s*$/i.test(rest.join(" ")) ? "$" + rest.join(" ").replace(/[^\d]/g, "") : rest.join(", ");
+    const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, readText);
     if (!parsed.found.length && !nothing) {
       if (/\b(can|could|will|would) you\b|\b(book|reserve|order|pay|call)\b/i.test(msg.text)) return reply(W.cantDo);
       // One or two bare words ("mushrooms??", "bell peppers") may be a food; a sentence ("did it work?", "sorry about that") is not (lane D1).

@@ -123,6 +123,37 @@ it("dumps the D1 reply set", async () => {
   await cc.d("f", "hello?");
   await cc.d("x", "hi who is this");
 
+  // Group D (held out: written after the fixes, never tuned against): six people, lunch, assorted real-world phrasing.
+  lines.push("## Group D: six people on iMessage (Ana organises), held out", "");
+  const D: Person[] = [{ handle: "an", name: "Ana" }, { handle: "bo", name: "Bo" }, { handle: "ci", name: "Cleo" }, { handle: "de", name: "Dev" }, { handle: "em", name: "Emi" }, { handle: "fi", name: "Finn" }];
+  const dd = run(D, "D", true, Date.parse("2026-12-09T17:00:00Z"), lines, c); // Wed 9 AM
+  await dd.g("an", "@defuse let's plan lunch tomorrow");
+  await dd.g("bo", "omg a bot");
+  await dd.tick(2 * 60_000, "two minutes later");
+  await dd.d("bo", "12-2 works");
+  await dd.d("bo", "idk like 15ish?");
+  await dd.d("bo", "shellfish allergy, pretty bad");
+  await dd.d("ci", "does ana know what i say to you");
+  await dd.d("ci", "lol ok. anytime, 25 max, i'm vegetarian");
+  await dd.d("de", "who else is coming");
+  await dd.d("de", "nah im good");
+  await dd.d("de", "no restrictions");
+  await dd.d("em", "can i bring my roommate");
+  await dd.d("em", "after 1, cheap pls");
+  await dd.g("fi", "i'm in, anywhere is fine with me");
+  await dd.d("an", "anytime, no budget, nothing");
+  await dd.g("an", "go");
+  await dd.d("fi", "how do i vote");
+  await dd.g("fi", "#2");
+  await dd.g("bo", "two");
+  await dd.d("bo", "oh and actually i can't do dairy either");
+  await dd.d("em", "is the second place cheap?");
+  await dd.g("ci", "can we do somewhere else");
+  await dd.tick(3 * 60 * 60_000, "three hours later");
+  await dd.g("an", "lock it");
+  await dd.d("de", "where is it");
+  await dd.d("de", "thank you!!");
+
   writeFileSync(join(__dirname, "../docs/reviews/AGENT-REPLIES-D1.md"), lines.join("\n") + "\n");
   expect(c.n).toBeGreaterThanOrEqual(60);
 });

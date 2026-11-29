@@ -6,7 +6,7 @@ import type { Entry, PlanShape } from "../core/pool";
 export interface ModelConfig { apiKey: string; baseUrl?: string; model: string; fetchFn?: typeof fetch; timeoutMs?: number }
 
 const SYSTEM = `You turn one student's text message into JSON describing what a meetup plan should avoid. Output only JSON with any of these keys:
-"budget": one of 0, 10, 15, 20, 30, or null (0 = free places only; pick the largest band not above what they said),
+"budget": one of 0, 10, 15, 20, 25, 30, or null (0 = free places only; pick the largest band not above what they said),
 "avoid": array of short lower-case food words they can't or won't eat,
 "diet": array from ["vegetarian","vegan","halal","kosher","gluten-free"],
 "walk_min": one of 5, 10, 15, 25, or null.

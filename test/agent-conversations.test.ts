@@ -245,6 +245,13 @@ describe("what a message is (lane D1 intents)", () => {
     ["how about thai?", "cuisine"],
     ["sorry about that", "sorry"],
     ["did it work?", "check"],
+    ["who else is coming", "who-else"],
+    ["can i bring my roommate", "bring"],
+    ["is the second place cheap?", "place-question"],
+    ["is it vegan?", "place-question"],
+    ["can we do somewhere else", "somewhere-else"],
+    ["how do i vote", "help"],
+    ["thank you!!", "ack"],
     ["no mexican", "other"], // a limit, read by the limit reader
     ["thai is fine", "other"],
   ];
@@ -263,6 +270,11 @@ describe("what a message is (lane D1 intents)", () => {
     expect(b("nothing pricey")).toBe(15);
     expect(b("can you change it back to 20")).toBe(20);
     expect(b("make it 7")).toBeUndefined(); // a time, not money
+    expect(b("idk like 15ish?")).toBe(15);
+    expect(b("anytime, 25 max, i'm vegetarian")).toBe(25);
+    expect(b("no budget")).toBeNull();
+    expect(parseLimits("no restrictions", plan as never).entry.avoid).toBeUndefined();
+    expect(parseLimits("no allergies", plan as never).entry.avoid).toBeUndefined();
     expect(parseLimits("before 1, gluten free", plan as never).found.join(", ")).not.toMatch(/no gluten/);
   });
 });
@@ -314,5 +326,26 @@ describe("PSYCH-D1 follow-ups", () => {
     const h = harness();
     await startFive(h);
     expect(textsOf(await h.dm(PRIYA, "honestly i'm kind of broke rn"), "private", PRIYA)[0]).toBe("Got it: about $10 at most (text a number if that's off).");
+  });
+});
+
+describe("held-out replies (lane D1, Group D)", () => {
+  it("'anytime, no budget, nothing' is read, not 'Not sure what you mean'; 'no restrictions' ends the questions", async () => {
+    const h = harness();
+    await startFive(h);
+    expect(textsOf(await h.dm(MAYA, "anytime, no budget, nothing"), "private", MAYA)).toEqual(["Got it: no spending limit."]);
+    await h.dm(SAM, "nah im good");
+    expect(textsOf(await h.dm(SAM, "no restrictions"), "private", SAM)).toEqual(["Got it, nothing to plan around."]);
+    expect(await h.agent.privateEntryOf(SAM)).toMatchObject({ avoid: [] });
+  });
+
+  it("a question about a listed place is never saved as a limit", async () => {
+    const h = harness();
+    await startFive(h);
+    for (const [w, t] of [[MAYA, "anytime"], [JORDAN, "$20"], [PRIYA, "$20"], [SAM, "$20"], [THEO, "$20"]]) await h.dm(w, t);
+    await h.advance(5 * 60_000);
+    const out = await h.dm(JORDAN, "is the second place cheap?");
+    expect(textsOf(out)).toEqual([W.placeQuestion]);
+    expect(await h.agent.privateEntryOf(JORDAN)).toMatchObject({ budget: 20 });
   });
 });

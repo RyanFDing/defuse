@@ -25,6 +25,10 @@ export type Intent =
   | { kind: "cuisine" } // "mexican?": a wish, not a limit
   | { kind: "sorry" }
   | { kind: "check" } // "did it work?"
+  | { kind: "who-else" } // "who else is coming?"
+  | { kind: "bring" } // "can I bring my roommate?"
+  | { kind: "place-question" } // "is the second place cheap?": about the list, not a limit
+  | { kind: "somewhere-else" } // "can we do somewhere else"
   | { kind: "ack" } // "ok", "lol", "thanks", 👍: no reply needed
   | { kind: "other" };
 
@@ -42,7 +46,7 @@ const norm = (t: string) => t.normalize("NFKC").toLowerCase().replace(/[‘’]/
 export function intentOf(text: string, opts: { voting: boolean }): Intent {
   const t = norm(text).replace(/^@?defuse[,:]?\s*/, "");
   if (/^(stop|unsubscribe|stop texting me|leave me alone|opt out|quit)\W*$/.test(t)) return { kind: "stop" };
-  if (/^(ok(ay)?|k|kk|lol|lmao|haha+|thanks?|thx|ty|cool|nice|sounds good|bet|👍|🙏|❤️|😂)\W*$/u.test(t)) return { kind: "ack" };
+  if (/^(ok(ay)?|k|kk|lol|lmao|haha+|thanks?|thank (you|u)( so much)?|thx|ty|tysm|cool|nice|sounds good|bet|perfect|great|👍|🙏|❤️|😂)\W*$/u.test(t)) return { kind: "ack" };
   const plan = /^(?:let'?s\s+)?(?:plan|organi[sz]e|set up)\s+(.+)$/.exec(t);
   if (plan) {
     const rest = plan[1].replace(/\s+with\s+.*$/, "").trim();
@@ -64,7 +68,11 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   if (/are you (a |an )?(bot|ai|real|human|robot|person|chatgpt|llm)|is this (a |an )?(bot|ai|real person)/.test(t)) return { kind: "bot" };
   if (/^(what (happens )?if i (don'?t|do not|never) (answer|reply|respond)|do i (have|need) to (answer|reply|respond)|can i skip( this| it)?|is (this|it) optional)\W*$/.test(t)) return { kind: "skip" };
   if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
-  if (/^(help|how does this work|what do i do)\W*$/.test(t)) return { kind: "help" };
+  if (/^(help|how does this work|what do i do|how (do|can|should) i (vote|answer|reply|use this|change (it|my \w+)))\W*$/.test(t)) return { kind: "help" };
+  if (/^(who( else)?( is|'s)? (coming|going|in|answered)|who all is (coming|going)|how many (people )?are (coming|going))\W*$/.test(t)) return { kind: "who-else" };
+  if (/\b(can|could|may) i bring\b|\bplus ?one\b|(^|\s)\+1\b/.test(t)) return { kind: "bring" };
+  if (/\?\s*$/.test(t) && /\b(the )?(first|second|third|1st|2nd|3rd|last|[1-3](st|nd|rd)?) (place|one|option|spot)\b|^(is|are|does|do) (it|that|they|those|these|this|the \w+( \w+)?) (cheap|expensive|pricey|far|close|nearby|good|open|vegan|vegetarian|halal|gluten.free)\b/.test(t)) return { kind: "place-question" };
+  if (/\b(can|could) we (do|go|try|pick|get) (somewhere|someplace|something) else\b|^(somewhere|someplace) else\W*$/.test(t)) return { kind: "somewhere-else" };
   if (/^(?:(?:maybe|how about|what about|can we (?:do|get)|let'?s do)\s+)?(mexican|thai|chinese|indian|italian|japanese|korean|vietnamese|pho|ramen|pizza|burgers?|tacos?|boba|dim sum|bbq|mediterranean|sushi)( food| place)?\s*\?+\s*$/.test(t)) return { kind: "cuisine" };
   if (/^(sorry( about that)?|my bad|oops|whoops|oh sorry)\W*$/.test(t)) return { kind: "sorry" };
   if (/^(did (it|that|this) work|did you get (it|that|this|my \w+)|got (it|that)|is (it|that) saved|you got (it|that))\W*$/.test(t)) return { kind: "check" };
@@ -108,16 +116,16 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   const found: string[] = [];
 
   // Spending.
-  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about|(?:change|make|set|put)\b[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b/.exec(t);
+  const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about|like|(?:change|make|set|put)\b[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b|\b(\d{2,3})\s?(?:-?ish|max|tops|at most|or less|or under)\b/.exec(t);
   // "kind of broke" is a tight budget, not a promise of $0: only explicit words mean free places (lane D1, VOICE-CHECK-D1 #8).
   if (/\b(free only|only free|no money|\$0|zero dollars|can't spend anything|cant spend anything|can't spend|cant spend)(?!\w)/.test(t) || /(^|\s)\$0\b/.test(t)) entry.budget = 0;
   else if (money) {
-    const n = Number(money[1] ?? money[2] ?? money[3]);
-    const bands: Exclude<Budget, null>[] = [10, 15, 20, 30];
+    const n = Number(money[1] ?? money[2] ?? money[3] ?? money[4]);
+    const bands: Exclude<Budget, null>[] = [10, 15, 20, 25, 30]; // 25 matches the web chips (lane D1: "25 max" read as $20)
     entry.budget = n >= 30 ? 30 : bands.filter((b) => b <= n).pop() ?? 10;
   } else if (/\b(cheap|tight|low budget|on a budget|broke)\b/.test(t)) entry.budget = 10;
   else if (/\bnothing (too )?(pricey|expensive|fancy)\b|\bnot (too )?(pricey|expensive)\b|\bmid(-| )?range\b/.test(t)) entry.budget = 15;
-  else if (/\b(no limit|any price|money('s| is) fine|whatever price)\b/.test(t)) entry.budget = null;
+  else if (/\b(no limit|no budget|no spending limit|any price|money('s| is) fine|whatever price)\b/.test(t)) entry.budget = null;
   // A band picked from a vague word ("kind of broke", "nothing pricey") says so, so nobody is held to a number they never said (PSYCH-D1 sidenote).
   const vague = entry.budget !== undefined && entry.budget !== null && entry.budget > 0 && !money;
   if (entry.budget !== undefined) found.push(entry.budget === 0 ? "free spots only" : entry.budget === null ? "no spending limit" : vague ? `about $${entry.budget} at most (text a number if that's off)` : `up to $${entry.budget}`);
@@ -137,7 +145,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   // "no mushrooms", "allergic to kiwi": unknown foods, one word, after a cue.
   for (const m of t.matchAll(/(?:allergic to|i don'?t eat|i can'?t eat|no|avoid|hate)\s+([a-z]{3,20})\b/g)) {
     const w = m[1];
-    if (/^(limit|budget|problem|worries|preference|thanks|idea|clue|rush|way|one|plans?|time|money|meat)$/.test(w)) continue;
+    if (/^(limits?|budget|problems?|issues?|worries|preferences?|restrictions?|allergies|dietary|thanks|idea|clue|rush|way|one|plans?|time|money|meat|need|rush|pressure)$/.test(w)) continue;
     if (!Object.values(DIET_WORDS).flat().includes(w)) avoid.add(canonical(w));
   }
   if (diet.has("vegetarian") || diet.has("vegan")) avoid.delete("meat");

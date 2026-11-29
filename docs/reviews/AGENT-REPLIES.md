@@ -90,7 +90,6 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 ### 23. Alex → group: "go"
 - **group:** Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Sharetea, $
 - **group:** 2) Taqueria Extra Truck #2, $
-- **group:** 3) Bongo Burger, $
 These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍 to the place you want. Closes Wed at 1:00 PM.
 
 ### 24. Alex → group: "defuse plan karaoke friday"
