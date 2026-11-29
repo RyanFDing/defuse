@@ -205,6 +205,7 @@ Without a key the agent uses its plain reader ("up to $15, no dairy, after 6" wo
 - **A send that takes longer than 20 seconds is given up.** The line `[send failed]` is written in Terminal, and the agent moves on, so one stuck send cannot freeze everything. Nothing is retried, so that person may not get that text.
 - **Tapbacks in private threads are ignored.** If someone puts a tapback on a private message, it is not read as an answer.
 - **In the group, a like, heart or emphasis tapback on an option bubble counts as a vote** for that option. A dislike, a question mark or a laugh is not a vote. Taking a tapback off does not remove or change the vote.
+- **An edited private text counts.** If someone edits a private answer on their phone, the agent reads the new words. Edits in the group are not re-read.
 - **A dry run saves nothing.** The practice plan from step 9 is gone when you stop it, so the real plan in step 10 starts clean and everyone still gets their one private text.
 
 ### Where things are kept

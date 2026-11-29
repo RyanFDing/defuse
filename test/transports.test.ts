@@ -386,3 +386,37 @@ describe("relay retries", () => {
     expect(seen[3]).not.toBe(seen[0]); // a new send gets a new key
   });
 });
+
+describe("Mac: edited private texts", () => {
+  const editDb = () => {
+    const d = new DatabaseSync(":memory:");
+    d.exec(`CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT); CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, guid TEXT, style INTEGER);
+      CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER);
+      CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, handle_id INTEGER, is_from_me INTEGER, date INTEGER, date_edited INTEGER, associated_message_type INTEGER);
+      CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER);
+      INSERT INTO handle VALUES (1,'+15105550001'),(2,'+15105550002'),(9,'+19999999999');
+      INSERT INTO chat VALUES (1,'${GROUP}',43),(2,'+15105550002',45),(3,'+19999999999',45);
+      INSERT INTO chat_handle_join VALUES (1,1),(1,2),(3,9);`);
+    return d;
+  };
+  const ns = (ms: number) => BigInt(ms - Date.UTC(2001, 0, 1)) * 1000000n + 123456n;
+
+  it("hands a member's edited private answer to the agent once, and ignores group edits, strangers and old edits", async () => {
+    const d = editDb();
+    const t0 = Date.parse("2026-12-01T20:00:00Z");
+    const ins = d.prepare(`INSERT INTO message VALUES (?, ?, ?, ?, 0, ?, ?, 0)`);
+    const join = d.prepare(`INSERT INTO chat_message_join VALUES (?, ?)`);
+    ins.run(1, "a", "up to $12", 2, ns(t0 - 60_000), ns(t0 + 5_000)); join.run(2, 1); // Blake corrected $15 to $12
+    ins.run(2, "b", "defuse plan lunch", 1, ns(t0 - 60_000), ns(t0 + 6_000)); join.run(1, 2); // an edit in the group
+    ins.run(3, "c", "hello", 9, ns(t0 - 60_000), ns(t0 + 7_000)); join.run(3, 3); // a stranger
+    ins.run(4, "d", "old edit", 2, ns(t0 - 90_000), ns(t0 - 30_000)); join.run(2, 4); // before the runner started
+    const cursor: MacCursor = { lastRowid: 4, refs: {}, pending: [] };
+    const got: Inbound[] = [];
+    const agent = { handle: async (m: Inbound) => { got.push(m); return []; }, tick: async () => [] };
+    const deps = { db: d, cfg: { groups: [GROUP], names: {} }, cursor, agent, persist: () => {}, send: async () => {}, now: () => t0 };
+    await macCycle(deps);
+    await macCycle(deps);
+    expect(got.map((m) => [m.thread.kind, m.from, m.text])).toEqual([["private", "+15105550002", "up to $12"]]);
+    expect(cursor.lastEditMs).toBeGreaterThanOrEqual(t0 + 7_000);
+  });
+});

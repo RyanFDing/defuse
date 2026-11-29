@@ -34,6 +34,7 @@ Run `node imessage/mac/dist/run.js --check` first: it confirms the group is foun
 | M6 | An SMS member (green bubble) is texted privately through the SMS account | Needs Text Message Forwarding from an iPhone; untested |
 | M7 | A send that hangs is cut off after 20 seconds and logged as `[send failed] … timed out` | Timeout tested only in code review |
 | M8 | Restarting the runner mid-plan replays nothing and loses at most the replies of the message it was on | Tested on a fake `chat.db` only |
+| M9 | A private answer edited on the phone (long-press > Edit) reaches the agent with the **edited** words, once | The reader assumes `text`/`attributedBody` hold the edited version and `date_edited` is set; tested on a fake `chat.db` only |
 
 ## Way 2: the relay (Sendblue)
 

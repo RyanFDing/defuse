@@ -176,6 +176,38 @@ export function appleScriptFor(a: Action, opts: { sms?: boolean } = {}): string 
   return `tell application "Messages"\nset svc to 1st account whose service type = ${service}\nsend ${q(a.text)} to participant ${q(a.thread.id)} of svc\nend tell`;
 }
 
+/**
+ * Private texts a member edited after sending (iOS 16+ keeps the row and sets date_edited), newest edit after `sinceMs`.
+ * Only private threads: an edited group message is not re-run (it could re-trigger a command). The edited words are read
+ * from `text`, then `attributedBody`. UNCONFIRMED on a real Mac: that those columns hold the edited text rather than the
+ * original (docs/IMESSAGE-FIRST-SEND.md M9). Returns nothing on a chat.db without date_edited.
+ */
+export function readEdits(db: Db, sinceMs: number, cfg: MacConfig): { inbound: Inbound[]; lastEditMs: number } {
+  const mc = columns(db, "message");
+  if (!mc.has("date_edited")) return { inbound: [], lastEditMs: sinceMs };
+  const assoc = mc.has("associated_message_type") ? "COALESCE(m.associated_message_type, 0)" : "0";
+  // Compared in whole ms in SQL: nanoseconds don't fit a JS number, and a rounded bound could re-read the same edit.
+  const rows = db.prepare(`
+    SELECT m.guid, m.text, ${mc.has("attributedBody") ? "m.attributedBody" : "NULL"} AS attributedBody, m.date_edited / 1000000 AS edited_ms, h.id AS handle, c.style
+    FROM message m JOIN chat_message_join cmj ON cmj.message_id = m.ROWID JOIN chat c ON c.ROWID = cmj.chat_id LEFT JOIN handle h ON h.ROWID = m.handle_id
+    WHERE m.date_edited / 1000000 > ? AND m.is_from_me = 0 AND ${assoc} = 0 AND c.style != 43
+    ORDER BY m.date_edited LIMIT 50`).all(Math.max(0, Math.floor(sinceMs - APPLE_EPOCH_MS))) as { guid: string; text: string | null; attributedBody: Uint8Array | null; edited_ms: number; handle: string | null; style: number }[];
+  const allowed = new Set<string>();
+  for (const g of cfg.groups) {
+    for (const r of db.prepare(`SELECT h.id FROM chat c JOIN chat_handle_join chj ON chj.chat_id = c.ROWID JOIN handle h ON h.ROWID = chj.handle_id WHERE c.guid = ?`).all(g) as { id: string }[]) allowed.add(r.id);
+  }
+  const out: Inbound[] = [];
+  let last = sinceMs;
+  for (const r of rows) {
+    const at = APPLE_EPOCH_MS + Number(r.edited_ms);
+    last = Math.max(last, at);
+    const text = clean(r.text ?? decodeAttributedBody(r.attributedBody) ?? "");
+    if (!r.handle || !allowed.has(r.handle) || !text || reactionFromText(text)) continue;
+    out.push({ id: `${r.guid}:edit:${r.edited_ms}`, thread: { kind: "private", id: r.handle }, from: r.handle, text, at });
+  }
+  return { inbound: out, lastEditMs: last };
+}
+
 /** What the runner keeps between cycles (imessage/mac/state/cursor.json). */
 export interface MacCursor {
   lastRowid: number;
@@ -183,6 +215,7 @@ export interface MacCursor {
   pending: { text: string; chat: string; ref: string }[]; // sent with a ref, not yet seen back in chat.db
   sent?: SentRef[]; // recent option bubbles by text, for tapbacks that arrive as text
   sms?: Record<string, true>; // handles last seen on SMS
+  lastEditMs?: number; // newest edit of a private text already handed to the agent
 }
 
 export interface AgentLike { handle(m: Inbound): Promise<Action[]>; tick(): Promise<Action[]> }
@@ -197,6 +230,7 @@ export interface CycleDeps {
   /** Writes the agent state and the cursor to disk. Called after the agent handles a message and before its replies go out. */
   persist(): void;
   dry?: boolean;
+  now?: () => number;
 }
 
 const REFS_KEPT = 300;
@@ -249,6 +283,17 @@ export async function macCycle(d: CycleDeps): Promise<number> {
     sent += actions.length;
   }
   c.lastRowid = r.lastRowid;
+  // An edited private answer ("$15" corrected to "$12") reaches the agent as a new private message. Edits made before the
+  // runner first started are not replayed.
+  c.lastEditMs ??= d.now?.() ?? Date.now();
+  const edits = readEdits(d.db, c.lastEditMs, d.cfg);
+  for (const m of edits.inbound) {
+    const actions = await d.agent.handle(m);
+    c.lastEditMs = Math.max(c.lastEditMs, m.at);
+    await run(actions);
+    sent += actions.length;
+  }
+  c.lastEditMs = Math.max(c.lastEditMs, edits.lastEditMs);
   const later = await d.agent.tick();
   await run(later);
   return sent + later.length;
