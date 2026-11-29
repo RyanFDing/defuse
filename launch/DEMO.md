@@ -55,4 +55,4 @@ Open the sample page in one tab and the simulator in another. Have the deck on s
 - That real groups use it, or that it was tested with real friends. One independent reviewer ran the live flow; no real group has used it. The sample page itself is fictional.
 - Any promise about what nobody can work out. Say "nothing on the page says why".
 - The name of any competing app or company.
-- Don't scroll the simulator's updated list on stage: it still shows a pizza place after Drew's private "no dairy" (a venue-data gap, logged in `docs/lanes/D6.md`). Point at "Options updated." and Drew's thread only.
+- Don't scroll the simulator's updated list on stage: it still shows a pizza place after Drew's private "no dairy". The filter keeps it because the place lists a vegan option, but a room reads it as a miss (`docs/lanes/D6.md`). Point at "Options updated." and Drew's thread only.
