@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import venuesJson from "../data/venues.json";
 import { DIETS, type Diet } from "../src/core/lexicon";
-import { BUDGETS, pool, sharedWindow, validateEntry, WALKS, type Budget, type Entry, type PlanShape, type Pooled, type Walk } from "../src/core/pool";
+import { BUDGETS, canonical, pool, sharedWindow, validateEntry, WALKS, type Budget, type Entry, type PlanShape, type Pooled, type Walk } from "../src/core/pool";
 import { pacific, pacificToUtc } from "../src/core/time";
 import { chooseOptions, fits, toPublic, type Venue } from "../src/core/venues";
 import { AVOIDS, DAYS, genEntry, genPlan } from "./gen";
@@ -115,6 +115,8 @@ describe("pooling (properties)", () => {
       expect(v.budget).toBe(e.budget);
       expect(v.walk_min).toBe(e.walk_min);
       expect(new Set(v.diet)).toEqual(new Set(e.diet));
+      expect(v.slots).toEqual(e.slots); // generated hours are already sorted, unique and in range
+      expect(new Set(v.avoid)).toEqual(new Set(e.avoid.map(canonical))); // every generated avoid is a valid word: none may drop
     });
   });
 
@@ -163,7 +165,9 @@ describe("venue filtering (properties)", () => {
       expect(chosen.filter((v) => v.kind !== "free").length).toBe(Math.min(3, ok.filter((v) => v.kind !== "free").length));
       expect(chosen.filter((v) => v.kind === "free").length).toBeLessThanOrEqual(2);
       expect(new Set(chosen.map((v) => v.id)).size).toBe(chosen.length);
-      expect(chosen.length + excluded.length).toBeLessThanOrEqual(VENUES.length);
+      // Exact split: left out = every place that doesn't fit; shown = some of the ones that do.
+      expect(excluded.map((v) => v.id).sort()).toEqual(VENUES.filter((v) => !fits(v, p)).map((v) => v.id).sort());
+      for (const v of chosen) expect(ok.map((x) => x.id)).toContain(v.id);
     });
   });
 
@@ -219,14 +223,39 @@ describe("venue filtering (properties)", () => {
 
 describe("Berkeley clock (properties)", () => {
   const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-  it("local date and hour round-trip through UTC for every day of two years, except the hour skipped in spring", async () => {
-    await forAll("pacific round trip", (r) => {
-      const day = ymd(Date.UTC(2026, 0, 1) + r.int(0, 730) * 86400000);
-      const hour = r.int(0, 23);
-      const p = pacific(pacificToUtc(day, hour));
-      const springGap = hour === 2 && p.hour === 3; // 2:00 AM doesn't exist on the second Sunday of March
-      if (!springGap) expect({ date: p.date, hour: p.hour, minute: p.minute }).toEqual({ date: day, hour, minute: 0 });
-    });
+  it("matches known Berkeley instants on both sides of each daylight-time switch (independent of the code under test)", () => {
+    const known: [string, number, string][] = [
+      ["2026-03-08", 1, "2026-03-08T09:00:00Z"], // 1:00 AM PST, last hour before spring forward
+      ["2026-03-08", 3, "2026-03-08T10:00:00Z"], // 3:00 AM PDT, first hour after
+      ["2026-03-07", 12, "2026-03-07T20:00:00Z"],
+      ["2026-03-09", 12, "2026-03-09T19:00:00Z"],
+      ["2026-07-01", 12, "2026-07-01T19:00:00Z"],
+      ["2026-11-01", 0, "2026-11-01T07:00:00Z"], // still PDT
+      ["2026-11-01", 3, "2026-11-01T11:00:00Z"], // PST after fall back
+      ["2026-11-02", 12, "2026-11-02T20:00:00Z"],
+      ["2026-12-01", 9, "2026-12-01T17:00:00Z"],
+      ["2027-03-14", 3, "2027-03-14T10:00:00Z"], // 2027: second Sunday of March is the 14th
+      ["2027-03-13", 12, "2027-03-13T20:00:00Z"],
+      ["2027-11-07", 3, "2027-11-07T11:00:00Z"], // 2027: first Sunday of November is the 7th
+      ["2027-11-06", 12, "2027-11-06T19:00:00Z"],
+    ];
+    for (const [day, hour, iso] of known) {
+      expect(new Date(pacificToUtc(day, hour)).toISOString(), `${day} ${hour}:00`).toBe(iso.replace("Z", ".000Z"));
+      expect(pacific(Date.parse(iso)), iso).toMatchObject({ date: day, hour, minute: 0 });
+    }
+  });
+
+  it("local date and hour round-trip through UTC for every hour of 2026 and 2027, except the one skipped in spring", () => {
+    const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    const springForward = new Set(["2026-03-08", "2027-03-14"]);
+    for (let d = 0; d < 730; d++) {
+      const day = ymd(Date.UTC(2026, 0, 1) + d * 86400000);
+      for (let hour = 0; hour < 24; hour++) {
+        if (hour === 2 && springForward.has(day)) continue; // 2:00 AM doesn't exist that day
+        const p = pacific(pacificToUtc(day, hour));
+        if (p.date !== day || p.hour !== hour || p.minute !== 0) throw new Error(`${day} ${hour}:00 came back as ${p.date} ${p.hour}:${p.minute}`);
+      }
+    }
   });
 
   it("nextFullHour is the first whole hour strictly after now", async () => {

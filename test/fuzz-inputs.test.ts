@@ -3,7 +3,7 @@
 // garbage, a normal plan still works end to end, so no bad input leaves a plan half-written. Seeded (test/prop.ts).
 import { describe, expect, it } from "vitest";
 import { UserError } from "../src/core/errors";
-import { emptyTables, memoryStore } from "../src/core/memoryStore";
+import { emptyTables, memoryStore, type Tables } from "../src/core/memoryStore";
 import * as svc from "../src/core/service";
 import { pacificToUtc } from "../src/core/time";
 import { forAll, RUNS, type Rng } from "./prop";
@@ -49,10 +49,13 @@ const GOOD_PLACE = { name: "Corner spot", address: "2400 Durant Ave", typical_us
 const hasOwnConversion = (x: unknown): boolean =>
   !!x && typeof x === "object" && (Object.hasOwn(x, "toString") || Object.hasOwn(x, "valueOf") || Object.values(x).some(hasOwnConversion));
 
-async function userErrorOrOk(f: () => Promise<unknown>, input?: unknown) {
+/** `tables`, when given, must be unchanged after a call that threw: a refused input leaves nothing half-written. */
+async function userErrorOrOk(f: () => Promise<unknown>, input?: unknown, tables?: Tables) {
+  const before = tables && JSON.stringify(tables);
   try {
     await f();
   } catch (e) {
+    if (tables) expect(JSON.stringify(tables), "a refused call changed stored rows").toBe(before);
     if (e instanceof TypeError && /convert object to primitive/.test(e.message) && hasOwnConversion(input)) return;
     expect(e, String((e as Error)?.stack ?? e)).toBeInstanceOf(UserError);
   }
@@ -64,19 +67,20 @@ const key = () => `FUZZ${String(++k).padStart(18, "0")}`;
 describe("backend entry points under garbage input (fuzz)", () => {
   it("every call works or throws a UserError, and the plan still works afterwards", async () => {
     await forAll("garbage in", async (r) => {
-      const s = memoryStore(emptyTables(), () => {}, () => NOW);
+      const t = emptyTables();
+      const s = memoryStore(t, () => {}, () => NOW);
       const groupKey = key(), organiserKey = key();
       const settings = nearly(r, GOOD_SETTINGS);
-      await userErrorOrOk(() => svc.createPlan(s, { groupKey: key(), organiserKey: key(), settings }), settings);
+      await userErrorOrOk(() => svc.createPlan(s, { groupKey: key(), organiserKey: key(), settings }), settings, t);
       await svc.createPlan(s, { groupKey, organiserKey, settings: GOOD_SETTINGS });
       const ms = [key(), key(), key(), key()];
       for (let i = 0; i < 6; i++) {
         const entry = nearly(r, GOOD_ENTRY), place = nearly(r, GOOD_PLACE);
-        await userErrorOrOk(() => svc.saveEntry(s, { groupKey, memberKey: r.pick([...ms, r.pick(WEIRD_STRINGS)]), entry, voteOnly: r.bool(0.2) }), entry);
-        await userErrorOrOk(() => svc.addPlace(s, { organiserKey, place }), place);
+        await userErrorOrOk(() => svc.saveEntry(s, { groupKey, memberKey: r.pick([...ms, r.pick(WEIRD_STRINGS)]), entry, voteOnly: r.bool(0.2) }), entry, t);
+        await userErrorOrOk(() => svc.addPlace(s, { organiserKey, place }), place, t);
       }
-      await userErrorOrOk(() => svc.vote(s, { groupKey, memberKey: ms[0], optionId: r.pick(WEIRD_STRINGS) }));
-      await userErrorOrOk(() => svc.lockPlan(s, { organiserKey, optionId: r.pick(WEIRD_STRINGS) }));
+      await userErrorOrOk(() => svc.vote(s, { groupKey, memberKey: ms[0], optionId: r.pick(WEIRD_STRINGS) }), undefined, t);
+      await userErrorOrOk(() => svc.lockPlan(s, { organiserKey, optionId: r.pick(WEIRD_STRINGS) }), undefined, t);
       await userErrorOrOk(() => svc.groupView(s, { groupKey: r.pick(WEIRD_STRINGS) }));
       // The real flow still runs on the same plan.
       for (const m of ms.slice(0, 3)) await svc.saveEntry(s, { groupKey, memberKey: m, entry: { ...GOOD_ENTRY, avoid: [], diet: [] } });
