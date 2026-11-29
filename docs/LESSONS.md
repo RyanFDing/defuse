@@ -42,7 +42,28 @@ Today the psychologist asked to hide price tiers when every place was "$" (an al
 The group-chat agent put a private answer into "the newest plan" when someone was in two. It was a guess, and the wrong guess could put an allergy into a group of two (`docs/reviews/SECURITY-REVIEW-5.md` M1). Asking cost one extra message.
 **Reuse:** wherever the product routes private data, make it ask instead of guess, and test the two-of-everything case (two plans, two groups, two people with one name).
 
+## 11. Mocks can't see the side channels; one live run found what a day of mock tests missed
+The first independent run against the live backend (late on 2026-11-28) found a HIGH leak no mock test could: every private save rewrote the plan row the group page subscribes to, so anyone holding the group link received an empty update frame at the moment someone answered, and could count and time answers (`docs/DECISIONS.md`, "Live review H1"; `docs/PRIVACY.md` row 13e). The mock backend runs the same functions but doesn't model what a live subscription sends. The fix moved per-save state into a row the group page never reads, with a test that the plan row is byte-for-byte unchanged after a save.
+**Reuse:** for any real-time product, test what each viewer's connection *receives*, not only what each query *returns*. Get one live run as early as there's a backend, even a scrappy one.
+
+## What it cost
+Counted from this repo on 2026-11-28 evening; no money or token figures are invented here.
+- **Hackathon build:** one afternoon (2 to 6 PM, 2026-11-19), four people, 23 commits: five bot prompts, three Python scripts (about 160 lines), an iMessage bridge never tested with real sends (about 400 lines), a demo page.
+- **Finishing it:** about one day of unattended agent sessions (from about 04:00 to 19:00 PST on 2026-11-28, several in parallel at the end), about 155 commits on `finish`, about 9,000 lines of TypeScript of which about 3,400 are tests, and 35 written reviews in `docs/reviews/` (psychologist, security, QA, consistency, deck critic, live). The ratio is the lesson: the demo was about 5% of the work.
+- **Owner's time:** a few messages, plus the steps only he can do (`docs/DECISIONS.md`, "Needs Ryan"): make the Convex project and its deploy key, a domain, and a first live test with real friends.
+- **Money to run:** $0 for the web link (free hosting tiers, no model in the core). The group-chat agent's relay line is an estimate of about $100 a month, unconfirmed (`docs/IMESSAGE-COSTS.md`). Agent usage for building it is not measured in this repo.
+- **What it bought:** the rules moved from prose to tested code (the hackathon enforced several of them only by prompt, `docs/AUDIT.md` section on rules), and the product needs no account, no app and no paid subscription.
+
+## What broke along the way
+- **A real leak, found late:** the update-frame timing leak above (H1). Also the smaller ones every review found (lesson 3), each fixed with a test.
+- **The live system was out of reach for most of the day:** the cloud session's network refused the backend and the site's domain, so "is it live?" stayed an honest "deployed, unverified" in every public text until an independent run (`docs/DECISIONS.md`). Plan for the build environment to be unable to see production.
+- **Deploys under parallel sessions:** two Pages runs failed at GitHub's deploy step with the artifact uploaded (runs 113 and 114), and with many sessions pushing, cancel-in-progress threw away deploys; the fix (queue, don't cancel) had to come from the owner's own session, because the agents' tokens may not edit workflows. Pushes raced too ("cannot lock ref"): pull, rebase, retry.
+- **Shared build output:** two processes building `site/` at once clobbered each other (one built without the `/defuse` base path, the other's browser test got 404s). Build into your own folder when sessions share a checkout.
+- **Regressions from fixes:** a day of fixes broke the sample page when browser storage is blocked, and left delete missing on some cards; a review of the whole day's diff caught both (`docs/reviews/REGRESSION-REVIEW.md`). One browser-test run failed right after a server restart and never reproduced.
+- **Words drifted from the screen:** demo scripts and docs quoted captions and buttons that had since changed (`docs/reviews/CONSISTENCY*.md`; the launch fact-check on the last evening found four more). Quote on-screen text from the code, and re-check before every recording.
+
 ## Process notes for the next project
 - Psychologist research before the spec, an audit of the spec, a review of every screen's words; an adversarial security review by a fresh agent; a tired-judge critic on the deck; a docs-vs-code consistency pass. Each found something the others didn't.
+- Several sessions in one repo work if each owns paths (`docs/lanes/`), commits small, and rebases before every push.
 - Held-out test sets written by an agent that can't see the code give the only honest accuracy number; the tuned number is not a forecast.
 - Small commits, pushed often, with a decisions log (`docs/DECISIONS.md`) so every call made without the owner is reversible.
