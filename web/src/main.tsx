@@ -95,4 +95,6 @@ function App() {
   );
 }
 
+// A tab half scrolled out of its row scrolls fully into view on focus, so its focus ring isn't cut off (uses the row's scroll-padding).
+addEventListener("focusin", (e) => { const t = e.target as HTMLElement; if (t.closest?.(".tabs")) t.scrollIntoView({ block: "nearest", inline: "nearest" }); });
 render(<App />, document.getElementById("app")!);
