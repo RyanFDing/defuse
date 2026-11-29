@@ -42,7 +42,12 @@ await page.getByRole("button", { name: "Replay" }).waitFor({ timeout: 120000 });
 await page.evaluate(() => scrollTo(0, 0)); await snap("07-sim-top");
 await page.getByRole("button", { name: "Group chat" }).click();
 await page.locator(".phone.active").getByText(/Options updated/).first().evaluate((el) => el.scrollIntoView({ block: "center" }));
-await page.waitForTimeout(400); await page.locator(".phone.active").screenshot({ path: `${out}08-sim-group.jpg`, type: "jpeg", quality: 82 });
+await page.waitForTimeout(400);
+{ // crop to end just after the "Options updated." bubble (PSYCH-WALKTHROUGH M2: the next bubble showed a pizza place right after Drew's private "no dairy")
+  const box = await page.locator(".phone.active").boundingBox();
+  const upd = await page.locator(".phone.active").getByText(/Options updated/).first().boundingBox();
+  await page.screenshot({ path: `${out}08-sim-group.jpg`, type: "jpeg", quality: 82, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, upd.y + upd.height + 24 - box.y) } });
+}
 await page.getByRole("button", { name: "Drew ↔ Defuse" }).click().catch(() => page.getByRole("button", { name: /↔ Defuse/ }).last().click());
 await page.waitForTimeout(400); await page.locator(".phone.active").screenshot({ path: `${out}09-sim-private.jpg`, type: "jpeg", quality: 82 });
 await browser.close();

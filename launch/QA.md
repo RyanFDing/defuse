@@ -45,4 +45,4 @@ Yes, on that criterion the finished product scores lower, because it no longer n
 Our expectation, not a measurement, is that the link spreads inside each group chat and the second plan is faster; we haven't tested it with real groups yet. We keep each person's answers only until deletion: anyone can delete their own, and plans and answers delete after 7 days.
 
 **15. What's next?**
-A real test with 3 to 5 friend groups who agreed to it, starting with the web link and then the group-chat agent. The backend is already deployed and one reviewer has run it end to end; this would be the first time real friends use it. Then other campuses; today it covers near UC Berkeley campus only.
+A real test with 3 to 5 friend groups who agreed to it, starting with the web link and then the group-chat agent. The backend is already deployed and one independent reviewer has tested it end to end; this would be the first time real friends use it. Then other campuses; today it covers near UC Berkeley campus only.

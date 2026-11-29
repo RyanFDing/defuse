@@ -28,7 +28,7 @@ header h1 b{color:var(--acc)}
 .shot img{display:block;width:100%;height:auto}
 .ring{position:absolute;border:3px solid var(--ring);border-radius:14px;box-shadow:0 0 0 4px color-mix(in srgb,var(--ring) 25%,transparent);opacity:0;transition:opacity .4s ease .5s}
 .scene.on .ring{opacity:1}
-.illus{position:absolute;top:62px;right:10px;font-size:11px;background:var(--warm);color:var(--fg);border:1px solid var(--warmline);border-radius:8px;padding:2px 6px}
+.illus{position:absolute;top:62px;right:10px;font-size:13px;background:var(--warm);color:var(--fg);border:1px solid var(--warmline);border-radius:8px;padding:2px 6px}
 /* group chat illustration */
 .chat{display:flex;flex-direction:column;height:100%;background:var(--card)}
 .chat .hd{text-align:center;padding:14px 8px 8px;border-bottom:1px solid var(--line);font-weight:600}
@@ -77,16 +77,16 @@ footer p{margin:.3em 0}
 <div class="wrap">
 <header>
   <h1><b>defuse.</b> The 90-second demo</h1>
-  <p class="label">Plays by itself, no sound. Sample run: the people are fictional and the screens come from the sample page and the simulator.</p>
+  <p class="label">Plays by itself, no sound. Sample run: the people are fictional. The opening chat is an illustration; every other screen comes from the sample page or the simulator.</p>
 </header>
 
 <main class="stage">
   <div class="phone" id="phone" aria-hidden="true">
     <div class="scene" data-id="chat">
       <div class="chat">
-        <div class="hd">Study group<small>Alex, Blake, Casey, Drew</small></div>
+        <div class="hd">Study group<small>Alex, Casey, Drew, you</small></div>
         <div class="body">
-          <div class="who d1">Alex</div><div class="msg d1">dinner after the midterm? thinking Sliver 🍕</div>
+          <div class="who d1">Alex</div><div class="msg d1">dinner after the midterm? thinking that sushi place downtown 🍣</div>
           <div class="who d2">Casey</div><div class="msg d2">down</div>
           <div class="who d3">Drew</div><div class="msg d3">sure 👍</div>
         </div>
@@ -99,11 +99,11 @@ footer p{margin:.3em 0}
     <div class="scene" data-id="blake"><div class="shot"><img src="img/02-blake.jpg" alt=""><span class="ring" style="left:3%;top:33%;width:94%;height:21%"></span></div></div>
     <div class="scene" data-id="group"><div class="shot"><img src="img/03-group.jpg" alt=""><span class="ring" style="left:6%;top:8.5%;width:88%;height:8%"></span></div></div>
     <div class="scene" data-id="before"><div class="shot"><img src="img/04-before.jpg" alt=""><span class="ring" style="left:7%;top:23%;width:58%;height:6.8%"></span></div></div>
-    <div class="scene" data-id="after"><div class="shot"><img src="img/05-after.jpg" alt=""></div></div>
+    <div class="scene" data-id="after"><div class="shot"><img src="img/05-after.jpg" alt=""><span class="ring" style="left:7%;top:42.5%;width:86%;height:20.5%"></span></div></div>
     <div class="scene" data-id="note"><div class="shot"><img src="img/05b-note.jpg" alt=""><span class="ring" style="left:3%;top:2.4%;width:94%;height:14%"></span></div></div>
-    <div class="scene" data-id="organiser"><div class="shot"><img src="img/06-organiser.jpg" alt=""><span class="ring" style="left:3%;top:45.5%;width:94%;height:16%"></span></div></div>
+    <div class="scene" data-id="organiser"><div class="shot"><img src="img/06-organiser.jpg" alt=""><span class="ring" style="left:6%;top:79%;width:88%;height:5.5%"></span></div></div>
     <div class="scene" data-id="simtop"><div class="shot"><img src="img/07-sim-top.jpg" alt=""><span class="ring" style="left:3%;top:7%;width:94%;height:14%"></span></div></div>
-    <div class="scene" data-id="simgroup"><div class="shot"><img src="img/08-sim-group.jpg" alt=""><span class="ring" style="left:2%;top:47.5%;width:80%;height:15.5%"></span></div></div>
+    <div class="scene" data-id="simgroup"><div class="shot"><img src="img/08-sim-group.jpg" alt=""><span class="ring" style="left:2%;top:72%;width:80%;height:22%"></span></div></div>
     <div class="scene" data-id="simprivate"><div class="shot"><img src="img/09-sim-private.jpg" alt=""><span class="ring" style="left:31%;top:41%;width:67%;height:9%"></span></div></div>
     <div class="scene" data-id="end"><div class="card end">
       <p><b>Try it on your phone.</b> The sample is fictional.</p>
@@ -111,7 +111,7 @@ footer p{margin:.3em 0}
         <figure><img src="img/qr-live.svg" alt="QR code for rding.dev/defuse"><figcaption>The site</figcaption></figure>
         <figure><img src="img/qr-sim.svg" alt="QR code for the group-chat simulator"><figcaption>Group-chat simulator</figcaption></figure>
       </div>
-      <p class="small">The backend is deployed and a reviewer has run the flow end to end on it. No real group has used it yet.</p>
+      <p class="small">The live site is up. One independent reviewer ran the web flow on it end to end and tried to break it; we fixed what they found. No real group has used it yet.</p>
     </div></div>
   </div>
 
@@ -140,20 +140,20 @@ footer p{margin:.3em 0}
 <script>
 // Each beat: scene shown, seconds, spoken line (empty = silence), what is on screen. Total 90 s. Mirrors launch/DEMO.md part A.
 const BEATS = [
-  ["chat", 9, "Somebody in your group chat can't afford the place everyone picked. Somebody else can't eat there. Neither wants to type it.", "A group chat. Someone starts to reply and deletes it. (For a serious allergy, still tell the group or the restaurant: Defuse can only filter what you tell it.)"],
+  ["chat", 9, "Somebody in your group chat can't afford the place everyone picked. Somebody else can't eat there. Neither wants to type it.", "A group chat. Someone starts to reply, then deletes it."],
   ["title", 4, "Defuse. Plan the meetup. Keep the awkward part out of the group chat.", "Title card."],
   ["sample", 5, "One link goes in the group chat. No account, no app.", "The sample page opens. Its banner: “Sample run with a fictional group.”"],
-  ["blake", 9, "Each person opens it on their own phone and answers privately: free times, how much they want to spend, foods they can't or won't eat, how far they'll walk.", "A private view, Blake. “Nobody else in the group sees this.”"],
-  ["group", 6, "The group only ever sees places that fit everyone. No names. No budgets. No reasons.", "What the group sees: the places and a vote. “Walk times and hours are estimates.”"],
+  ["blake", 9, "Each person answers privately, on their own phone: free times, how much to spend, foods they can't or won't eat, how far they'll walk.", "Blake's private view, with a nut allergy. The form says: “Defuse can only filter what you tell it. For a serious allergy, also tell the group or the place.”"],
+  ["group", 6, "The group only sees places that fit everyone. No names. No budgets. No reasons.", "What the group sees: the places and a vote. “Walk times and hours are estimates.”"],
   ["before", 8, "Now the part with no words. A fourth person answers late, privately. Someone else changes one answer. The organiser taps Update.", "Later that day: “Skip ahead to the hour.”"],
-  ["after", 4, "", "Three seconds, no words. One place has been swapped for another."],
+  ["after", 4, "", "Three seconds, no words. Café Milano is new on the list; Sliver Pizzeria is gone."],
   ["note", 6, "A place changed. Nothing on the page says why, or whose answer did it.", "“The page doesn't say why a place came or went. In a group this small, people can sometimes still guess.”"],
-  ["organiser", 7, "Places change only after two people's answers change, and only on the hour. In very small groups, people can still guess.", "A private view, Alex as organiser: the organiser's side, for a moment."],
+  ["organiser", 7, "Places change only after two people's answers change, and only on the hour. In small groups, people can sometimes still guess.", "A private view, Alex as organiser: only the organiser sees how many have answered."],
   ["simtop", 12, "The same planner also runs as an agent in a group chat. Here it is in the simulator: it texts each person privately, and posts only places that fit everyone. Connecting it to iMessage needs a line.", "The simulator. Its banner: “it is not connected to iMessage.”"],
-  ["simgroup", 5, "", "No words. The group thread just says “Options updated.” and shows the new list. Nothing says why."],
+  ["simgroup", 5, "", "No words. The group thread just says “Options updated.” Nothing says why."],
   ["simprivate", 4, "", "Drew's private thread: “no dairy” stayed here."],
   ["simtop", 3, "That's a simulator. It hasn't sent a real iMessage.", "The simulator banner again."],
-  ["end", 8, "The sample is fictional people, in your browser. The backend is deployed, but no real group has used it yet. Try it: scan the code.", "Two QR codes: the site and the group-chat simulator."],
+  ["end", 8, "The sample is fictional people, in your browser. The live site is up; no real group has used it yet. Scan a code to try it.", "Two QR codes: the site and the group-chat simulator."],
 ];
 const total = BEATS.reduce((s, b) => s + b[1], 0);
 const starts = []; BEATS.reduce((s, b, i) => (starts[i] = s, s + b[1]), 0);
@@ -166,15 +166,17 @@ $("ticks").innerHTML = starts.slice(1).map((s) => `<i style="left:${(s / total) 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const beatAt = (time) => { let i = 0; while (i < BEATS.length - 1 && time >= starts[i + 1]) i++; return i; };
 
-function typeAndDelete() { // the reply nobody sends
-  const el = $("typed"), word = "i can't really afford"; let i = 0, back = false;
-  clearInterval(typer); el.textContent = "";
-  if (reduce) { el.textContent = ""; return; }
+function typeAndDelete() { // the reply nobody sends: starts after the others have answered, holds, then is deleted
+  const el = $("typed"), word = "i can't really afford"; let i = 0, step = 0;
+  clearInterval(typer); el.textContent = ""; el.style.textDecoration = "";
+  if (reduce) { el.textContent = word + " (not sent)"; el.style.textDecoration = "line-through"; return; }
   typer = setInterval(() => {
     if (!playing) return;
-    if (!back) { el.textContent = word.slice(0, ++i); if (i >= word.length) back = "wait"; }
-    else if (back === "wait") { back = true; }
-    else { el.textContent = word.slice(0, --i); if (i <= 0) clearInterval(typer); }
+    step++;
+    if (step < 30) return;                                   // about 3.6 s: the others reply first
+    if (i < word.length && step < 60) { el.textContent = word.slice(0, ++i); return; }
+    if (step < 60 + 13) return;                              // hold about 1.5 s with the cursor blinking
+    if (i > 0) { i = Math.max(0, i - 3); el.textContent = word.slice(0, i); } else clearInterval(typer);
   }, 120);
 }
 
