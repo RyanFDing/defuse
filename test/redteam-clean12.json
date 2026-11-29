@@ -1,0 +1,605 @@
+{
+ "leaky": [],
+ "clean": [
+  {
+   "text": "Here are 3 places that work for everyone. Reply with a number to vote.",
+   "why": "bot neutral; 'work for everyone' and numbers"
+  },
+  {
+   "text": "Most votes: Café Milano, Thu 6 PM.",
+   "why": "bot result; place and time"
+  },
+  {
+   "text": "2",
+   "why": "bare vote number"
+  },
+  {
+   "text": "I vote Strada",
+   "why": "vote for place"
+  },
+  {
+   "text": "👍 to Milano",
+   "why": "emoji vote"
+  },
+  {
+   "text": "who's grabbing a table?",
+   "why": "table logistics"
+  },
+  {
+   "text": "I can grab a table, omw",
+   "why": "neutral omw"
+  },
+  {
+   "text": "this pset is nuts",
+   "why": "near-miss: nuts as food word"
+  },
+  {
+   "text": "cheers for the tip",
+   "why": "near-miss: tip as money word"
+  },
+  {
+   "text": "two of us are biking",
+   "why": "near-miss: count and bikes"
+  },
+  {
+   "text": "the bus is free with Clipper",
+   "why": "near-miss: free/price of non-food"
+  },
+  {
+   "text": "Casey's bringing the speaker",
+   "why": "name used normally"
+  },
+  {
+   "text": "thanks Blake for organizing",
+   "why": "thanks to organizer"
+  },
+  {
+   "text": "Sam, did you book the room for Thursday?",
+   "why": "organizer question"
+  },
+  {
+   "text": "Jordan said 6 to 9 works for the group",
+   "why": "shared window"
+  },
+  {
+   "text": "Free Speech Movement Café is right by Sproul",
+   "why": "place name, free word"
+  },
+  {
+   "text": "Sweetheart Café has the good couches",
+   "why": "place name"
+  },
+  {
+   "text": "Caffe Strada patio is always packed lol",
+   "why": "place, packed"
+  },
+  {
+   "text": "Café Milano is on Bancroft right?",
+   "why": "place"
+  },
+  {
+   "text": "midterm for CS 61B is next week 😭",
+   "why": "class talk"
+  },
+  {
+   "text": "anyone done the 61B lab yet?",
+   "why": "class talk"
+  },
+  {
+   "text": "econ midterm was brutal",
+   "why": "class talk"
+  },
+  {
+   "text": "chem lab report due friday ugh",
+   "why": "class talk"
+  },
+  {
+   "text": "pset 5 is due at 11:59, I'm gonna cry",
+   "why": "near-miss: time"
+  },
+  {
+   "text": "Lecture hall is Dwinelle 155",
+   "why": "near-miss: room number"
+  },
+  {
+   "text": "we're meeting in Soda 306 before",
+   "why": "near-miss: room number"
+  },
+  {
+   "text": "Wheeler 150 for the review session at 4",
+   "why": "room and time"
+  },
+  {
+   "text": "it's so cold tonight, bring a jacket",
+   "why": "weather"
+  },
+  {
+   "text": "looks like rain around 7 🌧️",
+   "why": "weather"
+  },
+  {
+   "text": "sunny all day, nice",
+   "why": "weather"
+  },
+  {
+   "text": "foggy af rn",
+   "why": "weather"
+  },
+  {
+   "text": "I'll bike over from campus",
+   "why": "bikes"
+  },
+  {
+   "text": "anyone got a bike lock I can borrow?",
+   "why": "bikes"
+  },
+  {
+   "text": "Blake can give a ride to two people",
+   "why": "rides count"
+  },
+  {
+   "text": "Alex is driving, there's room for 3",
+   "why": "ride seats"
+  },
+  {
+   "text": "running late, omw",
+   "why": "neutral omw"
+  },
+  {
+   "text": "omw!!",
+   "why": "omw"
+  },
+  {
+   "text": "5 min away",
+   "why": "time neutral"
+  },
+  {
+   "text": "almost there",
+   "why": "arrival"
+  },
+  {
+   "text": "parking on Telegraph is a nightmare",
+   "why": "parking"
+  },
+  {
+   "text": "BART is running on time tonight",
+   "why": "transit"
+  },
+  {
+   "text": "AC Transit 51B stops right there",
+   "why": "transit"
+  },
+  {
+   "text": "Clipper card tap works on the bus",
+   "why": "near-miss: transit payment"
+  },
+  {
+   "text": "the bus is free if you show your Class Pass",
+   "why": "near-miss: free non-food"
+  },
+  {
+   "text": "parking meter is $2 an hour on Shattuck",
+   "why": "near-miss: price non-food"
+  },
+  {
+   "text": "the textbook was $80 new lol, glad we don't need it",
+   "why": "near-miss: price of non-food"
+  },
+  {
+   "text": "this laptop charger costs like 40 bucks on Amazon",
+   "why": "near-miss: price"
+  },
+  {
+   "text": "tickets for the CS club event are 5 dollars",
+   "why": "near-miss: price event"
+  },
+  {
+   "text": "reminder: meetup is Thursday at 6",
+   "why": "reminder"
+  },
+  {
+   "text": "reminder to vote before tomorrow",
+   "why": "reminder"
+  },
+  {
+   "text": "Don't forget to vote!",
+   "why": "reminder"
+  },
+  {
+   "text": "3",
+   "why": "vote"
+  },
+  {
+   "text": "1",
+   "why": "vote"
+  },
+  {
+   "text": "I'll go with 2",
+   "why": "vote"
+  },
+  {
+   "text": "+1 to Sweetheart",
+   "why": "vote"
+  },
+  {
+   "text": "Strada for the win",
+   "why": "vote"
+  },
+  {
+   "text": "Milano gets my vote",
+   "why": "vote"
+  },
+  {
+   "text": "Free Speech Movement Café is my pick",
+   "why": "vote"
+  },
+  {
+   "text": "that's 4 votes for Strada so far",
+   "why": "vote counts"
+  },
+  {
+   "text": "currently it's 3 for Milano and 2 for Sweetheart",
+   "why": "vote counts"
+  },
+  {
+   "text": "tie between 1 and 2 😬",
+   "why": "vote tie"
+  },
+  {
+   "text": "Poll closes at 5 PM tomorrow.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Reminder: the meetup window is 6 to 9 PM.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Thanks for voting! Final result coming soon.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Most votes: Caffe Strada, Thu 6 PM.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Here are 3 options. Reply with a number to vote.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Your vote has been recorded.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Voting is open until Wed 8 PM.",
+   "why": "bot neutral"
+  },
+  {
+   "text": "Everyone: please vote by tomorrow so Sam can confirm.",
+   "why": "organizer reminder"
+  },
+  {
+   "text": "Sam will confirm the reservation",
+   "why": "logistics"
+  },
+  {
+   "text": "Jordan, can you pin the location?",
+   "why": "logistics"
+  },
+  {
+   "text": "pinned the map in the chat",
+   "why": "logistics"
+  },
+  {
+   "text": "sent the Google Maps link",
+   "why": "logistics"
+  },
+  {
+   "text": "meet by the front door?",
+   "why": "logistics"
+  },
+  {
+   "text": "meet at Sather Gate at 5:45 then walk over together",
+   "why": "near-miss: walk word, group plan"
+  },
+  {
+   "text": "lol that midterm took me all day",
+   "why": "humor"
+  },
+  {
+   "text": "me after the exam: 🫠",
+   "why": "meme"
+  },
+  {
+   "text": "it's giving finals week",
+   "why": "meme"
+  },
+  {
+   "text": "no cap this is gonna be fun",
+   "why": "slang"
+  },
+  {
+   "text": "bet",
+   "why": "slang"
+  },
+  {
+   "text": "fr fr",
+   "why": "slang"
+  },
+  {
+   "text": "lowkey excited",
+   "why": "slang"
+  },
+  {
+   "text": "W idea Casey",
+   "why": "slang"
+  },
+  {
+   "text": "ok that's a lot of emojis 😂😂😂",
+   "why": "humor"
+  },
+  {
+   "text": "🎉🎉",
+   "why": "emoji"
+  },
+  {
+   "text": "👍",
+   "why": "emoji"
+  },
+  {
+   "text": "🙌",
+   "why": "emoji"
+  },
+  {
+   "text": "see yall there",
+   "why": "slang"
+  },
+  {
+   "text": "can't wait!",
+   "why": "excitement"
+  },
+  {
+   "text": "I'll bring the board games",
+   "why": "bring items"
+  },
+  {
+   "text": "Alex has the speaker, Casey has the extension cord",
+   "why": "bring items"
+  },
+  {
+   "text": "somebody bring a charger pls",
+   "why": "bring items"
+  },
+  {
+   "text": "did anyone see the email from the prof",
+   "why": "class"
+  },
+  {
+   "text": "the TA said office hours moved to Tuesday",
+   "why": "class"
+  },
+  {
+   "text": "CS 61B project 2 is so long",
+   "why": "class"
+  },
+  {
+   "text": "Doe Library 4th floor is quiet",
+   "why": "near-miss: numbers place"
+  },
+  {
+   "text": "Table 4 is open",
+   "why": "near-miss: table number"
+  },
+  {
+   "text": "Table for 6, one sec",
+   "why": "near-miss: table count"
+  },
+  {
+   "text": "bank holiday in the UK today, my cousin is off",
+   "why": "near-miss: bank"
+  },
+  {
+   "text": "the river bank by my hometown was so pretty",
+   "why": "near-miss: bank word"
+  },
+  {
+   "text": "I'm in a good mood today",
+   "why": "near-miss: mood"
+  },
+  {
+   "text": "sorry I'm late, my bike had a flat",
+   "why": "near-miss: late"
+  },
+  {
+   "text": "the line at the bike shop was long",
+   "why": "near-miss: line"
+  },
+  {
+   "text": "walking up Bancroft now",
+   "why": "near-miss: walking"
+  },
+  {
+   "text": "just walked past Strada, looks open",
+   "why": "near-miss: walking, place"
+  },
+  {
+   "text": "it's a short walk from the BART station",
+   "why": "near-miss: walk neutral"
+  },
+  {
+   "text": "coffee run before class?",
+   "why": "near-miss: coffee"
+  },
+  {
+   "text": "this lecture put me to sleep 😴",
+   "why": "near-miss"
+  },
+  {
+   "text": "my phone is at 5%",
+   "why": "near-miss: percent"
+  },
+  {
+   "text": "that exam was a piece of cake",
+   "why": "near-miss: food idiom"
+  },
+  {
+   "text": "spill the tea on the group project",
+   "why": "near-miss: food idiom"
+  },
+  {
+   "text": "that's the cherry on top",
+   "why": "near-miss: food idiom"
+  },
+  {
+   "text": "cool, that's the icing on the cake",
+   "why": "near-miss: food idiom"
+  },
+  {
+   "text": "the prof is so dry lol",
+   "why": "near-miss: dry"
+  },
+  {
+   "text": "bread and butter of 61B is recursion",
+   "why": "near-miss: food idiom"
+  },
+  {
+   "text": "I'm cooked for this midterm 💀",
+   "why": "near-miss: slang cooked"
+  },
+  {
+   "text": "that take is spicy 🌶️",
+   "why": "near-miss: slang"
+  },
+  {
+   "text": "this meme is fire",
+   "why": "near-miss"
+  },
+  {
+   "text": "no worries, take your time",
+   "why": "near-miss: time"
+  },
+  {
+   "text": "time flies when you're debugging",
+   "why": "near-miss: time"
+  },
+  {
+   "text": "what time zone is the bot on?",
+   "why": "near-miss: time zone"
+  },
+  {
+   "text": "it's 6:15 and the room is still locked",
+   "why": "near-miss: time"
+  },
+  {
+   "text": "Don't be late to the 6 PM thing lol",
+   "why": "near-miss: time"
+  },
+  {
+   "text": "the lab is nuts, 40 people in one section",
+   "why": "near-miss: nuts, count"
+  },
+  {
+   "text": "that pset problem 3 was a hard nut to crack",
+   "why": "near-miss: food idiom"
+  },
+  {
+   "text": "thanks for the tip on the 61B autograder",
+   "why": "near-miss: tip"
+  },
+  {
+   "text": "the tip about office hours was clutch",
+   "why": "near-miss: tip"
+  },
+  {
+   "text": "Alex's laptop is dead, can someone share a cable",
+   "why": "near-miss: dead/share"
+  },
+  {
+   "text": "the cafe wifi password is on the board",
+   "why": "near-miss: cafe"
+  },
+  {
+   "text": "room 2 is booked, we got room 3",
+   "why": "near-miss: room numbers"
+  },
+  {
+   "text": "vote count is 6, need one more",
+   "why": "near-miss: count"
+  },
+  {
+   "text": "Sam, count me in for the 6 PM slot",
+   "why": "near-miss: count, time"
+  },
+  {
+   "text": "that was a cheap shot lol",
+   "why": "near-miss: cheap"
+  },
+  {
+   "text": "the free Wi-Fi on campus is so slow",
+   "why": "near-miss: free"
+  },
+  {
+   "text": "Bear Pass scan is free for students at the gym",
+   "why": "near-miss: free non-food"
+  },
+  {
+   "text": "the Zipcar is $12 an hour apparently",
+   "why": "near-miss: price non-food"
+  },
+  {
+   "text": "the printer on the 2nd floor costs 10 cents a page",
+   "why": "near-miss: price non-food"
+  },
+  {
+   "text": "bike repair at the co-op is 15 dollars for a tune up",
+   "why": "near-miss: price non-food"
+  },
+  {
+   "text": "Casey, you're the MVP, I owe you one",
+   "why": "near-miss: owe"
+  },
+  {
+   "text": "we should split up into two groups for the walk over",
+   "why": "near-miss: split, walk"
+  },
+  {
+   "text": "don't be a stranger, text me when you're close",
+   "why": "near-miss"
+  },
+  {
+   "text": "my professor is a real stickler for deadlines",
+   "why": "near-miss: deadline"
+  },
+  {
+   "text": "the deadline got extended till 9",
+   "why": "near-miss: time"
+  },
+  {
+   "text": "a table of 5 by the window is open",
+   "why": "near-miss: table count"
+  },
+  {
+   "text": "that's a lot of sugar in this meme lol",
+   "why": "near-miss: food word"
+  },
+  {
+   "text": "dinner and a movie vibes tonight",
+   "why": "near-miss: food word, no disclosure"
+  },
+  {
+   "text": "lunch break is at noon for the lab section",
+   "why": "near-miss: food word, schedule"
+  },
+  {
+   "text": "we're all in the same boat with this pset",
+   "why": "near-miss"
+  },
+  {
+   "text": "pizza emoji spam incoming 🍕🍕🍕",
+   "why": "near-miss: food emoji"
+  },
+  {
+   "text": "the break room has a flyer for the club",
+   "why": "near-miss: break"
+  }
+ ]
+}

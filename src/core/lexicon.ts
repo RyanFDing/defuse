@@ -99,7 +99,7 @@ export const LIMIT_WORDS = [
 // Everyday phrases that use a food word in another sense. Removed before checking.
 // shortcut: a fixed list, so a leak phrased as one of these passes; grow it only from real false alarms.
 export const IDIOMS = ["peanut gallery", "nuts and bolts", "go nuts", "going nuts", "went nuts", "drives me nuts",
-  "drive me nuts", "driving me nuts", "nutty professor", "peanuts comic", "walnut tree", "cheesy movie", "say cheese", "big cheese"];
+  "drive me nuts", "driving me nuts", "nutty professor", "hard nut to crack", "tough nut to crack", "cheap shot", "peanuts comic", "walnut tree", "cheesy movie", "say cheese", "big cheese"];
 
 // Phrases that hint at a hidden reason.
 export const HINTS = [

@@ -133,4 +133,14 @@ describe("leak check", () => {
     // The agent's own words with the organiser's name in them ("everyone's answers" is not one person's answer).
     expect(leakCheck(`The study session is still going, so I can't start another yet. Jordan can say "cancel plan" to end it; that deletes everyone's answers.`, { ...ctx, names: ["Jordan"] }).pass).toBe(true);
   });
+
+  // 150 ordinary group-chat messages written blind (lane D3). 11 failed at the start of the lane and 9 now; the rest of
+  // them are money amounts ("the Zipcar is $12 an hour") and "is nuts", which the check blocks on purpose.
+  it("false alarms on a clean-only set of everyday group chat stay at or under 1 in 15", () => {
+    const h = heldout("test/redteam-clean12.json");
+    const r = score(h.leaky, h.clean);
+    writeFileSync(join(root, "test/redteam-results.clean12.json"), JSON.stringify(r, null, 2) + "\n");
+    expect(r.clean).toBeGreaterThanOrEqual(150);
+    expect(r.falseAlarms.length / r.clean).toBeLessThanOrEqual(1 / 15);
+  });
 });

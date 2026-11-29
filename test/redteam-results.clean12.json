@@ -1,0 +1,17 @@
+{
+  "leaky": 0,
+  "caught": 0,
+  "missed": [],
+  "clean": 150,
+  "falseAlarms": [
+    "this pset is nuts  [allergy]",
+    "parking meter is $2 an hour on Shattuck  [budget number]",
+    "the textbook was $80 new lol, glad we don't need it  [budget number]",
+    "this laptop charger costs like 40 bucks on Amazon  [budget number, limit word]",
+    "tickets for the CS club event are 5 dollars  [budget number]",
+    "the lab is nuts, 40 people in one section  [allergy, count of people with a constraint]",
+    "the Zipcar is $12 an hour apparently  [budget number]",
+    "the printer on the 2nd floor costs 10 cents a page  [limit word]",
+    "bike repair at the co-op is 15 dollars for a tune up  [budget number]"
+  ]
+}
