@@ -317,6 +317,8 @@ export class Agent {
     const reply = (t: string) => this.deliver(out, [text("private", who, t)]);
     let p = this.plansOf(who)[0];
     const intent = intentOf(msg.text, { voting: false });
+    // Texting again after stop is consent to a reply, including to a question (lane D1: "are you a bot?" got silence).
+    if (intent.kind !== "stop" && intent.kind !== "ack" && this.state.stopped[who]) delete this.state.stopped[who];
     switch (intent.kind) {
       case "stop": return this.stop(who, "private", who, out);
       case "ack": return;
@@ -327,8 +329,10 @@ export class Agent {
       case "others": return reply(W.noShare); // before any reading, so "who's the broke one" never saves a limit (lane D1)
       case "skip": return reply(W.skip);
       case "when": if (p?.status === "final" && p.finalLine) return reply(p.finalLine); break;
+      case "cuisine": return reply(W.noCuisine);
+      case "sorry": return reply(W.noWorries);
+      case "check": return reply(p && p.answered[who] ? W.saved : W.privateUnclear);
     }
-    if (this.state.stopped[who]) delete this.state.stopped[who]; // texting again after stop is consent to reply
     // In two live plans at once, never guess which one an answer is for: it could land in a group of two (SECURITY-REVIEW-5 M1).
     const live = this.plansOf(who).filter((x) => x.status === "collecting" || x.status === "voting");
     if (live.length > 1) {
@@ -341,6 +345,9 @@ export class Agent {
       msg = { ...msg, text: m![2] };
     }
     if (!p) {
+      // Someone whose plan just ended hears that, not the stranger's "I don't have a plan going with you" (VOICE-CHECK-D1 #69).
+      const ended = this.state.plans.filter((x) => x.status === "cancelled" && x.members.some((m) => m.handle === who)).at(-1);
+      if (ended) return reply(W.planEnded(ended.title));
       const last = (this.state.noPlanReplies ??= {})[who] ?? 0;
       if (this.deps.now() - last < 86400000) return; // a stranger gets the "no plan" reply once a day, not every time
       this.state.noPlanReplies[who] = this.deps.now();

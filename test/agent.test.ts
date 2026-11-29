@@ -200,7 +200,7 @@ describe("the wall between private and group", () => {
     const mark = h.sent.length;
     await h.dm(DREW, "actually no coffee, and 5 min walk max");
     expect(texts(h.sent.slice(mark), "group")).toHaveLength(0); // nothing the moment Drew texts
-    expect(texts(h.sent.slice(mark), "private", DREW).join(" ")).toMatch(/may not fit this, so please check the menu/);
+    expect(texts(h.sent.slice(mark), "private", DREW).join(" ")).toMatch(/don.t include this yet, so check the menu/);
     expect(texts(await h.advance(61 * 60_000), "group")).toHaveLength(0); // one change alone is never posted
     await h.dm(BLAKE, "make that up to $15");
     // The update lands on the hour, not a fixed time after the answer, so its timing doesn't follow anyone (PRO-BAR B2).

@@ -98,12 +98,12 @@ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Che
 
 ### 25. Casey → Defuse privately: "actually make that up to $10"
 - **to Casey:** Got it: up to $10.
-- **to Casey:** The posted places don't reflect this yet. I'll update them once more answers change. The group won't see this.
+- **to Casey:** The places already posted don't include this yet. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.
 - (tapback ✅ in private)
 
 ### 26. Blake → Defuse privately: "and no dairy please"
 - **to Blake:** Got it: no dairy.
-- **to Blake:** The places already posted may not fit this, so please check the menu. I'll update them once more answers change. The group won't see this.
+- **to Blake:** The places already posted don't include this yet, so check the menu if you go to one. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.
 - (tapback ✅ in private)
 
 ### 27. (clock) → eleven minutes later: ""

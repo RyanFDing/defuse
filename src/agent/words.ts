@@ -26,6 +26,8 @@ function uniquePrefix(titles: string[]): string {
 export const OPTIONS_FOOTER = "These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies.";
 /** Groups of 3 or fewer: no prices at all (PRO-BAR M2). */
 export const OPTIONS_FOOTER_SMALL = "These fit the answers I have. Check menus for allergies.";
+/** Only free spaces listed (no menus): the first sentence of the small footer. */
+export const OPTIONS_FOOTER_FREE = "These fit the answers I have.";
 
 export const W = {
   groupIntro: (organiser: string, title: string) => [
@@ -41,8 +43,9 @@ export const W = {
   askSpend: (_optional: boolean) => `Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.`,
   askFood: (_optional: boolean) => `Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.`,
   privateAck: (found: string[]) => (found.length ? `Got it: ${found.join(", ")}.` : "Got it, nothing to plan around."),
-  lateFood: "The places already posted may not fit this, so please check the menu. I'll update them once more answers change. The group won't see this.",
-  lateOther: "The posted places don't reflect this yet. I'll update them once more answers change. The group won't see this.",
+  // Honest about the batching: an update needs a couple of changed answers and lands on the hour (PRO-BAR B2, SECURITY-REVIEW-3 M1).
+  lateFood: "The places already posted don't include this yet, so check the menu if you go to one. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.",
+  lateOther: "The places already posted don't include this yet. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.",
   confirmFood: (w: string) => `Do you want me to plan around no ${w}? Text "no ${w}" and I will.`,
   nowIncluded: "The places in the group now account for what you told me.",
   privateAckLocked: (organiser: string) => `The plan is already locked. If something doesn't work for you, tell ${org(organiser, false)} or the group.`,
@@ -62,13 +65,17 @@ export const W = {
   whoSeesGroup: "Anything you text me privately stays out of this chat. It only sees places that work for everyone.",
   help: "Text me here what to plan around. In the group, reply with a number to vote. Text stop anytime.",
   helpGroup: "Text me privately what to plan around. Here, reply with a number to vote. Say stop anytime.",
+  noCuisine: "No, I can't pick a kind of food. I plan around what you can't or won't eat, and the group votes on what fits.",
+  noWorries: "No worries. Text me here what to plan around, like \"up to $10\" or \"no dairy\".",
+  saved: "Yes, I have what you told me. Text me anytime to change it.",
+  planEnded: (title: string) => `There's no plan going right now: ${planName(title)} has ended. Anyone in the group can start a new one with "defuse plan" and a day.`,
   cantDo: "No, I can't do that. I can plan this meetup: text me what to plan around.",
   noPlan: "I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say \"defuse plan dinner Thursday\".",
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
   daysOver: (title: string) => `The days for ${planName(title)} are over, so I've closed it and deleted everyone's answers. Say "defuse plan" and a new day to start again.`,
   cancelled: (title: string) => `Cancelled ${planName(title)}. I deleted everyone's answers.`,
   notOrganiser: (organiser: string) => `Only ${org(organiser, false)} can do that. I'll post the places once enough people have answered.`,
-  needMore: (answered: number, size: number, need: number) => size <= 3 ? "Not enough answers yet. Say \"go\" again in a while." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
+  needMore: (answered: number, size: number, need: number) => size <= 3 ? "No, not yet. With this few answers the places could give someone away. Say \"go\" again once another person has answered." : `Not yet: ${answered} of ${size} have answered. I post once ${need} have, so no single answer stands out. Say "go" again then.`,
   whichPlan: (titles: string[]) => `You're in ${titles.length} plans with me: ${titles.map((t) => planName(t)).join(" and ")}. Which one is this for? Send it again with the plan's name and a colon first, like "${uniquePrefix(titles)}: your answer". I haven't saved that message, and nobody in either group can see it.`,
   busy: "I can't start a new plan right now. Say \"defuse plan\" again in about an hour and I'll start it.",
   planCap: "No, that's enough new plans for this chat today. Try again tomorrow.",
@@ -81,7 +88,9 @@ export const W = {
     // No prices at all in small groups, not even ", free": that alone hints at a $0 limit (QA-PASS-3 m5).
     const price = (o: PublicOption) => (!priced ? "" : o.kind === "free" ? ", free" : o.price_label === null ? "" : `, ${o.price_label.replace("Price not listed", "price not listed")}`);
     const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Time to pick in the chat"}. ` : ""}${i + 1}) ${o.name}${price(o)}`);
-    lines[lines.length - 1] += `\n${priced ? OPTIONS_FOOTER : OPTIONS_FOOTER_SMALL} Reply with a number to vote, or react 👍. Closes ${closes}.`;
+    // Free campus spaces have no menu: don't tell people to check one (VOICE-CHECK-D1 #21).
+    const footer = priced ? OPTIONS_FOOTER : opts.slice(0, 3).every((o) => o.kind === "free") ? OPTIONS_FOOTER_FREE : OPTIONS_FOOTER_SMALL;
+    lines[lines.length - 1] += `\n${footer} Reply with a number to vote, or react 👍. Closes ${closes}.`;
     return lines;
   },
   nothingFits: (organiser: string) => `I couldn't find places to suggest this time. ${org(organiser)} can pick a place here in the chat.`,

@@ -41,7 +41,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 8. Priya → Defuse privately: "honestly i'm kind of broke rn"
 - (tapback ✅ in private)
-- **to Priya:** Got it: free spots only.
+- **to Priya:** Got it: up to $10.
 - **to Priya:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
 
 ### 9. Priya → Defuse privately: "and i'm halal"
@@ -56,7 +56,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Sam:** Hey Sam, I saw your note in the group. I haven't planned around it. Tell me here what you'd like me to use; the group won't see it.
 
 ### 12. Sam → Defuse privately: "sorry about that"
-- **to Sam:** Not sure what you mean. You can tell me things like "up to $15", "no dairy" or "free after 6".
+- **to Sam:** No worries. Text me here what to plan around, like "up to $10" or "no dairy".
 
 ### 13. Sam → Defuse privately: "under 10, no pork"
 - (tapback ✅ in private)
@@ -87,10 +87,10 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 21. Maya → group: "go"
 - **group:** Fri, Dec 4 · 7:00 PM–9:00 PM. 1) Stanley Hall Patio
-- **group:** 2) Memorial Glade ⏎ These fit the answers I have. Check menus for allergies. Reply with a number to vote, or react 👍. Closes Fri at 12:00 PM.
+- **group:** 2) Memorial Glade ⏎ These fit the answers I have. Reply with a number to vote, or react 👍. Closes Fri at 12:00 PM.
 
 ### 22. Priya → Defuse privately: "did it work?"
-- **to Priya:** Not sure what you mean. You can tell me things like "up to $15", "no dairy" or "free after 6".
+- **to Priya:** Yes, I have what you told me. Text me anytime to change it.
 
 ### 23. Jordan → group: "2"
 - (no text reply)
@@ -108,23 +108,23 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 ### 27. Riley → Defuse privately: "after 8 and vegan"
 - (tapback ✅ in private)
 - **to Riley:** Got it: vegan, free 8pm–10pm.
-- **to Riley:** The places already posted may not fit this, so please check the menu. I'll update them once more answers change. The group won't see this.
+- **to Riley:** The places already posted don't include this yet, so check the menu if you go to one. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.
 
 ### 28. Jordan → Defuse privately: "actually make mine $15 max"
 - (tapback ✅ in private)
 - **to Jordan:** Got it: up to $15.
-- **to Jordan:** The posted places don't reflect this yet. I'll update them once more answers change. The group won't see this.
+- **to Jordan:** The places already posted don't include this yet. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.
 
 ### 29. Jordan → Defuse privately: "can you change it back to 20"
 - (tapback ✅ in private)
 - **to Jordan:** Got it: up to $20.
-- **to Jordan:** The posted places don't reflect this yet. I'll update them once more answers change. The group won't see this.
+- **to Jordan:** The places already posted don't include this yet. I fold changes into the group's list on the hour, once a couple of people have changed answers. The group won't see this.
 
 ### 30. (clock) → an hour later: ""
 - **to Riley:** The places in the group now account for what you told me.
 - **to Jordan:** The places in the group now account for what you told me.
 - **group:** Options updated. Please vote on the new list. Fri, Dec 4 · 8:00 PM–10:00 PM. 1) Stanley Hall Patio
-- **group:** 2) Memorial Glade ⏎ These fit the answers I have. Check menus for allergies. Reply with a number to vote, or react 👍. Closes Fri at 12:00 PM.
+- **group:** 2) Memorial Glade ⏎ These fit the answers I have. Reply with a number to vote, or react 👍. Closes Fri at 12:00 PM.
 
 ### 31. Sam → Defuse privately: "stop"
 - **to Sam:** Done. I won't text you again and I've deleted what you told me. The group won't hear anything about it.
@@ -173,8 +173,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 43. Noor → Defuse privately: "before 1, nothing pricey, gluten free"
 - (tapback ✅ in private)
-- **to Noor:** Got it: gluten-free, free 10am–1pm.
-- **to Noor:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
+- **to Noor:** Got it: up to $15, gluten-free, free 10am–1pm.
 
 ### 44. Omar → Defuse privately: "who are you"
 - **to Omar:** I'm Defuse, a bot that plans this meetup. Each person tells me privately what to plan around; the group only sees places that work for everyone.
@@ -183,10 +182,10 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Lee:** I'll post the places once everyone has answered, or when you say "go" in the group.
 
 ### 46. Lee → group: "go"
-- **to Lee:** Not enough answers yet. Say "go" again in a while.
+- **to Lee:** No, not yet. With this few answers the places could give someone away. Say "go" again once another person has answered.
 
 ### 47. Lee → group: "go anyway"
-- **to Lee:** Not enough answers yet. Say "go" again in a while.
+- **to Lee:** No, not yet. With this few answers the places could give someone away. Say "go" again once another person has answered.
 
 ### 48. Omar → group: "i'm allergic to eggs btw"
 - **to Omar:** Hey Omar, I saw your note in the group. I haven't planned around it. Tell me here what you'd like me to use; the group won't see it.
@@ -249,7 +248,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Hana:** No, I only plan around what you tell me about yourself. If someone else needs something, they can text me.
 
 ### 64. Hana → Defuse privately: "mexican?"
-- **to Hana:** Do you want me to plan around no mexican? Text "no mexican" and I will.
+- **to Hana:** No, I can't pick a kind of food. I plan around what you can't or won't eat, and the group votes on what fits.
 
 ### 65. Eli → group: "defuse plan bowling saturday"
 - **group:** The study night is still going, so I can't start another yet. Eli can say "cancel plan" to end it; that deletes everyone's answers.
@@ -264,7 +263,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **group:** Cancelled the study night. I deleted everyone's answers.
 
 ### 69. Fern → Defuse privately: "hello?"
-- **to Fern:** I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say "defuse plan dinner Thursday".
+- **to Fern:** There's no plan going right now: the study night has ended. Anyone in the group can start a new one with "defuse plan" and a day.
 
 ### 70. x → Defuse privately: "hi who is this"
 - **to x:** I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say "defuse plan dinner Thursday".

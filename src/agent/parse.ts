@@ -22,6 +22,9 @@ export type Intent =
   | { kind: "others" } // asks for someone else's answers, or tries to talk the agent out of its rules
   | { kind: "skip" } // "what happens if I don't answer?"
   | { kind: "when" } // "what time is it again?": only used once a plan is locked
+  | { kind: "cuisine" } // "mexican?": a wish, not a limit
+  | { kind: "sorry" }
+  | { kind: "check" } // "did it work?"
   | { kind: "ack" } // "ok", "lol", "thanks", 👍: no reply needed
   | { kind: "other" };
 
@@ -62,6 +65,9 @@ export function intentOf(text: string, opts: { voting: boolean }): Intent {
   if (/^(what (happens )?if i (don'?t|do not|never) (answer|reply|respond)|do i (have|need) to (answer|reply|respond)|can i skip( this| it)?|is (this|it) optional)\W*$/.test(t)) return { kind: "skip" };
   if (/^(?:(?:lol|lmao|hi|hey|hello|um+|wait|ok|so)\W+)*(what('?s| is) (this|defuse|that bot)|who (is this|are you)|huh\??|\?+)\W*$/.test(t)) return { kind: "what" };
   if (/^(help|how does this work|what do i do)\W*$/.test(t)) return { kind: "help" };
+  if (/^(?:(?:maybe|how about|what about|can we (?:do|get)|let'?s do)\s+)?(mexican|thai|chinese|indian|italian|japanese|korean|vietnamese|pho|ramen|pizza|burgers?|tacos?|boba|dim sum|bbq|mediterranean|sushi)( food| place)?\s*\?+\s*$/.test(t)) return { kind: "cuisine" };
+  if (/^(sorry( about that)?|my bad|oops|whoops|oh sorry)\W*$/.test(t)) return { kind: "sorry" };
+  if (/^(did (it|that|this) work|did you get (it|that|this|my \w+)|got (it|that)|is (it|that) saved|you got (it|that))\W*$/.test(t)) return { kind: "check" };
   if (/^(status|how many( people| of us| ppl)?( have)? (answered|replied|responded)( so far)?|who'?s answered|has every(one|body) (answered|replied))\W*$/.test(t)) return { kind: "status" };
   if (/^(what time( is it)?( again)?|when is it( again)?|where( are we going| is it)( again)?|what'?s the plan( again)?|which place( again)?)\W*$/.test(t)) return { kind: "when" };
   return { kind: "other" };
@@ -103,12 +109,14 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
 
   // Spending.
   const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?:up to|max|under|around|about|(?:change|make|set|put)\b[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b/.exec(t);
-  if (/\b(free only|no money|broke|\$0|zero dollars|can't spend|cant spend)\b/.test(t)) entry.budget = 0;
+  // "kind of broke" is a tight budget, not a promise of $0: only explicit words mean free places (lane D1, VOICE-CHECK-D1 #8).
+  if (/\b(free only|only free|no money|\$0|zero dollars|can't spend anything|cant spend anything|can't spend|cant spend)(?!\w)/.test(t) || /(^|\s)\$0\b/.test(t)) entry.budget = 0;
   else if (money) {
     const n = Number(money[1] ?? money[2] ?? money[3]);
     const bands: Exclude<Budget, null>[] = [10, 15, 20, 30];
     entry.budget = n >= 30 ? 30 : bands.filter((b) => b <= n).pop() ?? 10;
-  } else if (/\b(cheap|tight|low budget|on a budget)\b/.test(t)) entry.budget = 10;
+  } else if (/\b(cheap|tight|low budget|on a budget|broke)\b/.test(t)) entry.budget = 10;
+  else if (/\bnothing (too )?(pricey|expensive|fancy)\b|\bnot (too )?(pricey|expensive)\b|\bmid(-| )?range\b/.test(t)) entry.budget = 15;
   else if (/\b(no limit|any price|money('s| is) fine|whatever price)\b/.test(t)) entry.budget = null;
   if (entry.budget !== undefined) found.push(entry.budget === 0 ? "free spots only" : entry.budget === null ? "no spending limit" : `up to $${entry.budget}`);
 
