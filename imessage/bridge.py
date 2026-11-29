@@ -97,6 +97,9 @@ def decode_attributed_body(blob):
     except Exception:
         return None
 
+# A tapback written out as text (SMS members, older devices): "Liked “...”", "Removed a like from “...”".
+TAPBACK_TEXT = re.compile(r'^(?:loved|liked|disliked|laughed at|emphasi[sz]ed|questioned|removed .{1,20} from|reacted \S+ to)\s+[“"].*[”"]$', re.I | re.S)
+
 def open_db(path):
     return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
 
@@ -105,8 +108,12 @@ def fetch_new(db_path, after_rowid, handles, join_code=None):
     If join_code is set, a message from an unknown handle that is exactly the code is returned too (opt-in join)."""
     con = open_db(db_path)
     try:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(message)")}
+        # Tapbacks and group events are rows too; read as text they would be parsed as someone's limits.
+        assoc = "COALESCE(m.associated_message_type, 0)" if "associated_message_type" in cols else "0"
+        item = "COALESCE(m.item_type, 0)" if "item_type" in cols else "0"
         rows = con.execute(
-            """SELECT m.ROWID, h.id, m.text, m.attributedBody, m.date
+            f"""SELECT m.ROWID, h.id, m.text, m.attributedBody, m.date, {assoc}, {item}
                FROM message m JOIN handle h ON m.handle_id = h.ROWID
                WHERE m.ROWID > ? AND m.is_from_me = 0
                ORDER BY m.ROWID""", (after_rowid,)).fetchall()
@@ -114,9 +121,11 @@ def fetch_new(db_path, after_rowid, handles, join_code=None):
         con.close()
     out = []
     norm = {norm_handle(x): x for x in handles}
-    for rowid, hid, text, body, date in rows:
+    for rowid, hid, text, body, date, assoc_type, item_type in rows:
         who = norm.get(norm_handle(hid))
         txt = text if text else decode_attributed_body(body)
+        if assoc_type or item_type or (txt and TAPBACK_TEXT.match(txt.strip())):
+            continue
         if not who:
             if join_code and txt and txt.strip().upper() == join_code.upper():
                 out.append((rowid, "JOIN:" + hid, txt.strip()))
