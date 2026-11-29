@@ -144,8 +144,8 @@ details.more > * + * { margin-top: 8px; }
 }
 
 .hero { padding: 16px 0 8px; }
-.hero h1 { font-size: var(--t-display); line-height: 1.18; letter-spacing: -0.02em; }
-.tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: thin; }
+.hero h1 { font-size: var(--t-display); line-height: 1.18; letter-spacing: -0.02em; margin-bottom: 16px; }
+.tabs { display: flex; gap: 8px; overflow-x: auto; padding: 8px; margin: -8px -8px 4px; scrollbar-width: thin; scroll-padding-inline: 8px 32px; } /* room inside the scroller for the focus ring; the negative margin keeps the tabs on the gutter */
 .tab { flex: 0 0 auto; min-height: 44px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); padding: 8px 12px; font: inherit; font-size: var(--t-label); font-weight: 600; cursor: pointer; }
 .tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .prose ul { padding-left: 24px; margin: 12px 0; } .prose li { margin-bottom: 8px; } .prose h2 { margin-top: 24px; }
@@ -166,6 +166,7 @@ details.more > * + * { margin-top: 8px; }
 .phone header { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; text-align: center; }
 .phone header span { font-size: var(--t-caption); line-height: var(--lh-caption); color: var(--muted); }
 .msgs { height: min(60vh, 560px); overflow-y: auto; padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 8px; }
+.msgs:focus-visible { outline-offset: -3px; border-radius: 0; }
 .msgs .empty { text-align: center; margin-top: 40%; }
 .msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 82%; position: relative; }
 .msg.mine { align-self: flex-end; align-items: flex-end; }
@@ -175,7 +176,7 @@ details.more > * + * { margin-top: 8px; }
 .msg.mine .bubble { background: var(--chat-mine); color: var(--chat-mine-ink); }
 .msg.bot .bubble { background: var(--accent-soft); border: 1px solid var(--accent); }
 .reactions { position: absolute; top: -10px; right: -6px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-caption); padding: 0 4px; }
-.react { align-self: flex-start; margin-top: 4px; font: inherit; font-size: var(--t-caption); border: 1px solid var(--line); background: var(--card); border-radius: 999px; min-height: 32px; min-width: 44px; cursor: pointer; }
+.react { align-self: flex-start; margin-top: 4px; padding: 0 8px; font: inherit; font-size: var(--t-caption); border: 1px solid var(--line); background: var(--card); border-radius: 999px; min-height: 32px; min-width: 44px; cursor: pointer; }
 .linkcard { display: flex; flex-direction: column; text-decoration: none; color: inherit; font-weight: 600; word-break: break-all; }
 .linkcard small { font-size: var(--t-caption); line-height: var(--lh-caption); font-weight: 400; color: var(--muted); }
 .composer { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
@@ -220,7 +221,7 @@ details.more > * + * { margin-top: 8px; }
 .how { padding-left: 24px; margin: 24px 0 16px; } .how li { margin-bottom: 8px; }
 @media (min-width: 960px) {
   #app:has(.landing) { max-width: 1040px; }
-  .landing { display: grid; grid-template-columns: minmax(0, 440px) 400px; column-gap: 48px; align-items: start; justify-content: center; }
+  .landing { display: grid; grid-template-columns: minmax(0, 480px) 400px; column-gap: 48px; align-items: start; justify-content: space-between; } /* both columns sit on the page's gutters, under the wordmark and the Privacy link */
   .landing .lcol { grid-column: 1; }
   .landing .showcase { grid-column: 2; grid-row: 1 / span 2; margin-top: 16px; }
 }
@@ -228,12 +229,13 @@ details.more > * + * { margin-top: 8px; }
 .check input { margin-top: 1px; width: 18px; height: 18px; flex: none; }
 .final .next { margin-top: 16px; width: 100%; justify-content: center; }
 .row.cal .btn { flex: 1 1 0; padding-inline: 12px; white-space: nowrap; } /* equal-width calendar buttons (PRO-BAR Part 2 screen 6) */
-.tablewrap { overflow-x: auto; margin: 0 -4px; }
+.tablewrap { overflow-x: auto; margin: 0 -8px; } /* cell text lines up with the card's text */
 table.who { border-collapse: collapse; width: 100%; font-size: var(--t-label); line-height: var(--lh-label); }
 table.who th, table.who td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
 table.who thead th { font-size: var(--t-caption); color: var(--muted); font-weight: 600; }
 table.who tbody th { font-weight: 600; white-space: nowrap; }
 @media (max-width: 600px) {
+  .tablewrap { margin: 0; }
   table.who thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.who, table.who tbody, table.who tr, table.who th, table.who td { display: block; width: auto; }
   table.who tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
@@ -244,7 +246,7 @@ table.who tbody th { font-weight: 600; white-space: nowrap; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-2); margin-bottom: 12px; }
 .segmented button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: var(--t-label); font-weight: 600; cursor: pointer; }
 .segmented button.on { background: var(--card); box-shadow: var(--shadow); }
-.tabs.fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 24px; }
+.tabs.fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 32px; }
 
 /* A long unbroken name or title wraps instead of scrolling the page sideways (QA-PASS-2). */
 h1, h2, h3, p, summary, label, .oname { overflow-wrap: anywhere; }
