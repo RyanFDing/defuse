@@ -34,6 +34,10 @@ export default defineSchema({
     updateAt: v.optional(v.number()),
     priced: v.optional(v.boolean()),
   }).index("by_plan", ["planId"]),
+  // Rate-limit counters, one row per name and time window; IPs are stored only as SHA-256 (live review M2). Purged hourly.
+  rateCounters: defineTable({ key: v.string(), windowStart: v.number(), count: v.number() })
+    .index("by_key", ["key"])
+    .index("by_window", ["windowStart"]),
   entries: defineTable({
     planId: v.id("plans"),
     memberHash: v.string(),

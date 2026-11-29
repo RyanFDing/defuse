@@ -24,6 +24,11 @@ export const createPlan = mutation({
   args: { groupKey: key, organiserKey: key, settings: v.any() },
   handler: (ctx, a) => run(() => svc.createPlan(convexStore(ctx.db), a)),
 });
+/** For the HTTP API's per-IP limits: counts one use and says whether it's allowed. */
+export const rateCheck = internalMutation({
+  args: { name: v.string(), windowMs: v.number(), limit: v.number() },
+  handler: (ctx, a) => svc.allow(convexStore(ctx.db), a.name, a.windowMs, a.limit),
+});
 export const groupView = query({ args: { groupKey: key }, handler: (ctx, a) => run(() => svc.groupView(convexStore(ctx.db), a)) });
 export const preview = query({ args: { groupKey: key }, handler: (ctx, a) => run(() => svc.preview(convexStore(ctx.db), a)) });
 export const organiserView = query({ args: { organiserKey: key }, handler: (ctx, a) => run(() => svc.organiserView(convexStore(ctx.db), a)) });

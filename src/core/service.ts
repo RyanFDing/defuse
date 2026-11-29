@@ -78,6 +78,10 @@ export interface Store {
   insertVote(row: Omit<VoteRow, "_id">): Promise<void>;
   patchVote(id: string, patch: Partial<VoteRow>): Promise<void>;
   remove(table: "plans" | "entries" | "votes" | "planState", id: string): Promise<void>;
+  /** Counts one use against `key` (one per window); false, without counting, once `limit` is reached. */
+  bump(key: string, windowStart: number, limit: number): Promise<boolean>;
+  /** Deletes counters from windows that started before `before`; returns how many. */
+  purgeCounters(before: number, limit: number): Promise<number>;
   stateOf(planId: string): Promise<PlanStateRow | null>;
   insertState(row: Omit<PlanStateRow, "_id">): Promise<string>;
   patchState(id: string, patch: Partial<PlanStateRow>): Promise<void>;
@@ -206,6 +210,19 @@ async function groupViewOf(s: Store, p: PlanRow): Promise<GroupView> {
 
 export const PLANS_PER_HOUR = 300;
 
+/**
+ * Rate limits (live review M2). The backend has no accounts, so these are global ceilings per minute, far above real use,
+ * that stop a script from filling the database or burning the monthly call budget; the HTTP API also limits per IP.
+ */
+export const LIMITS = { plansPerMinute: 30, newAnswersPerMinute: 300 } as const;
+export const busy = () => new UserError("Defuse is busy right now. Try again in a few minutes.");
+
+/** Counts one use of `name` in the current window of `windowMs`; false once `limit` uses are in it. */
+export async function allow(s: Store, name: string, windowMs: number, limit: number): Promise<boolean> {
+  const windowStart = Math.floor(s.now() / windowMs) * windowMs;
+  return s.bump(`${name}:${windowStart}`, windowStart, limit);
+}
+
 export async function createPlan(s: Store, a: { groupKey: string; organiserKey: string; settings: unknown }): Promise<void> {
   const settings = validateSettings(a.settings, s.now());
   const [groupHash, organiserHash] = await Promise.all([hashKey(a.groupKey), hashKey(a.organiserKey)]);
@@ -215,7 +232,8 @@ export async function createPlan(s: Store, a: { groupKey: string; organiserKey: 
   const dayMs = (d: string) => Date.parse(d + "T12:00:00Z");
   if (settings.days.some((d) => dayMs(d) < now - 2 * 86400000 || dayMs(d) > now + 30 * 86400000)) throw new UserError("Pick days in the next few weeks.");
   // A global ceiling on new plans per hour, so a script can't fill the database (SECURITY-REVIEW-2 m7). Far above real use.
-  if ((await s.plansExpiringAfter(now + PLAN_TTL_MS - 3600000, PLANS_PER_HOUR)) >= PLANS_PER_HOUR) throw new UserError("Defuse is busy right now. Try again in a few minutes.");
+  if ((await s.plansExpiringAfter(now + PLAN_TTL_MS - 3600000, PLANS_PER_HOUR)) >= PLANS_PER_HOUR) throw busy();
+  if (!(await allow(s, "plans", 60_000, LIMITS.plansPerMinute))) throw busy();
   const planId = await s.insertPlan({
     groupHash, organiserHash, settings, status: "collecting", round: 0, published: null, publishedAt: 0,
     final: null, customVenues: [], createdAt: now, expiresAt: now + PLAN_TTL_MS,
@@ -286,6 +304,7 @@ export async function saveEntry(s: Store, a: { groupKey: string; memberKey: stri
   if (!existing) {
     const inserted = (await readState(s, p)).inserted;
     if (inserted >= MAX_ENTRIES_PER_PLAN) throw new UserError("This plan is full, so your answers were not saved. Ask whoever started it to make a new plan.");
+    if (!(await allow(s, "answers", 60_000, LIMITS.newAnswersPerMinute))) throw busy();
     await writeState(s, p, { inserted: inserted + 1 });
   }
   // Vote-only: only while voting is open, only while the row stays empty, and only if it was vote-only from the start,
@@ -434,6 +453,7 @@ export const PURGE_BATCH = 10; // with MAX_ENTRIES_PER_PLAN, at most about 4,000
 
 /** Runs every hour (convex/crons.ts). Deletes plans, entries and votes 7 days after the plan was made. */
 export async function purgeExpired(s: Store): Promise<number> {
+  await s.purgeCounters(s.now() - 2 * 3600000, 500); // rate-limit counters older than two hours
   const old = await s.expiredPlans(s.now(), PURGE_BATCH);
   for (const p of old) await removePlan(s, p);
   return old.length;

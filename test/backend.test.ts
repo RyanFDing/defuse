@@ -423,7 +423,7 @@ describe("a ceiling on new plans per hour (SECURITY-REVIEW-2 m7)", () => {
     let now = Date.UTC(2026, 10, 30, 18);
     const s = memoryStore(emptyTables(), () => {}, () => now);
     const mk = () => svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings });
-    for (let i = 0; i < svc.PLANS_PER_HOUR; i++) await mk();
+    for (let i = 0; i < svc.PLANS_PER_HOUR; i++) { await mk(); now += 3000; } // 20 a minute: under the per-minute limit
     await expect(mk()).rejects.toThrow(/busy right now/);
     now += 3600_000 + 1;
     await mk();
@@ -484,5 +484,35 @@ describe("live review M1: price tiers are decided at the first showing", () => {
     expect(st.updateAt).toBeUndefined(); // the update ran
     expect(await tiers()).toEqual([]);
     vi.useRealTimers();
+  });
+});
+
+describe("live review M2: rate limits", () => {
+  it("a burst of new plans or new answers past the per-minute ceiling is refused with a plain message, and allowed again next minute", async () => {
+    const { memoryStore, emptyTables } = await import("../src/core/memoryStore");
+    const svc = await import("../src/core/service");
+    let now = Date.UTC(2026, 10, 30, 18);
+    const s = memoryStore(emptyTables(), () => {}, () => now);
+    const g = newKey(), o = newKey();
+    await svc.createPlan(s, { groupKey: g, organiserKey: o, settings });
+    for (let i = 1; i < svc.LIMITS.plansPerMinute; i++) await svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings });
+    await expect(svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings })).rejects.toThrow(/busy right now/);
+    now += 60_000;
+    await svc.createPlan(s, { groupKey: newKey(), organiserKey: newKey(), settings });
+    now += 60_000; // a fresh minute for answers, spread over two plans so neither hits its own cap
+    const g2 = newKey();
+    await svc.createPlan(s, { groupKey: g2, organiserKey: newKey(), settings });
+    for (let i = 0; i < svc.LIMITS.newAnswersPerMinute; i++) await svc.saveEntry(s, { groupKey: i % 2 ? g : g2, memberKey: newKey(), entry: {} });
+    await expect(svc.saveEntry(s, { groupKey: g, memberKey: newKey(), entry: {} })).rejects.toThrow(/busy right now/);
+  });
+  it("the organiser API answers 429 after too many plan requests from one IP", async () => {
+    const t = convexTest(schema, modules);
+    const post = (n: number) => t.fetch("/api/plans", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" }, body: JSON.stringify({ title: `Lunch ${n}`, organiser_name: "Sam", size: 4 }) });
+    const codes: number[] = [];
+    for (let i = 0; i < 21; i++) codes.push((await post(i)).status);
+    expect(codes.slice(0, 20).every((c) => c === 200)).toBe(true);
+    expect(codes[20]).toBe(429);
+    const rows = await t.run(async (ctx) => ctx.db.query("rateCounters").collect());
+    expect(JSON.stringify(rows)).not.toMatch(/203\.0\.113\.7/); // the IP is stored only hashed
   });
 });

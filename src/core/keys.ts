@@ -16,6 +16,12 @@ export async function hashKey(key: string): Promise<string> {
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+/** SHA-256 of any text, hex. Used to keep IP addresses out of the rate-limit table (live review M2). */
+export async function sha256Hex(text: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("defuse-rate:" + text));
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * A key derived from a server-side secret: HMAC-SHA256(secret, label), first 128 bits, base64url.
  * The group-chat agent uses this so its stored state never holds keys next to phone numbers (SECURITY-REVIEW-2 M2):

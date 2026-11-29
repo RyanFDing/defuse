@@ -26,6 +26,18 @@ export function convexStore(db: Db): Store {
     insertVote: async (row) => void (await w().insert("votes", row as never)),
     patchVote: async (id, patch) => w().patch(id as never, patch as never),
     remove: async (_table, id) => w().delete(id as never),
+    bump: async (key, windowStart, limit) => {
+      const row = await one<{ _id: string; count: number }>("rateCounters", "by_key", "key", key);
+      if (row && row.count >= limit) return false;
+      if (row) await w().patch(row._id as never, { count: row.count + 1 } as never);
+      else await w().insert("rateCounters", { key, windowStart, count: 1 } as never);
+      return true;
+    },
+    purgeCounters: async (before, limit) => {
+      const old = await db.query("rateCounters").withIndex("by_window", (q) => q.lt("windowStart", before)).take(limit);
+      for (const r of old) await w().delete(r._id as never);
+      return old.length;
+    },
     stateOf: (planId) => one<PlanStateRow>("planState", "by_plan", "planId", planId),
     insertState: async (row) => (await w().insert("planState", row as never)) as string,
     patchState: async (id, patch) => w().patch(id as never, patch as never),

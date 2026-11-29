@@ -1,5 +1,5 @@
 import { httpActionGeneric as httpAction, httpRouter, makeFunctionReference } from "convex/server";
-import { KEY_RE } from "../src/core/keys";
+import { KEY_RE, sha256Hex } from "../src/core/keys";
 import { previewHtml } from "../src/core/preview";
 
 // Relay webhook: POST /relay/sendblue?secret=<SENDBLUE_WEBHOOK_SECRET>. Off (404) unless the relay is configured.
@@ -37,6 +37,16 @@ async function readJson(req: Request): Promise<Record<string, unknown> | null> {
   try { const b = await req.json(); return b && typeof b === "object" ? (b as Record<string, unknown>) : null; } catch { return null; }
 }
 const errorOf = (e: unknown) => ({ error: (e as { data?: string })?.data ?? "Something went wrong. Try again." });
+/**
+ * Per-IP limit for the organiser API (live review M2). The IP is hashed before it's counted, and counters are deleted
+ * after two hours. Returns a 429 response when over, or null to go on.
+ */
+async function overLimit(ctx: { runMutation: (ref: never, args: never) => Promise<unknown> }, req: Request, route: string, perHour: number): Promise<Response | null> {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+  const ok = await ctx.runMutation(makeFunctionReference<"mutation">("plans:rateCheck") as never, { name: `ip:${route}:${await sha256Hex(ip)}`, windowMs: 3600000, limit: perHour } as never);
+  return ok ? null : new Response(JSON.stringify({ error: "Too many requests from here. Try again in an hour." }), { status: 429, headers: { "content-type": "application/json", "retry-after": "3600" } });
+}
+
 const site = () => (process.env.SITE_URL ?? "https://www.rding.dev/defuse/").replace(/\/?$/, "/");
 
 // The group link people paste into a chat: /p/<groupKey> serves this plan's preview tags, then opens the plan page.
@@ -57,6 +67,8 @@ http.route({
   path: "/api/plans",
   method: "POST",
   handler: httpAction(async (ctx, req) => {
+    const limited = await overLimit(ctx as never, req, "/api/plans".slice(5), 20);
+    if (limited) return limited;
     const b = await readJson(req);
     if (!b) return json({ error: "Send JSON." }, 400);
     const { newKey } = await import("../src/core/keys");
@@ -81,6 +93,8 @@ http.route({
   path: "/api/plans/status",
   method: "POST",
   handler: httpAction(async (ctx, req) => {
+    const limited = await overLimit(ctx as never, req, "/api/plans/status".slice(5), 300);
+    if (limited) return limited;
     const b = await readJson(req);
     try {
       const v = await ctx.runQuery(makeFunctionReference<"query">("plans:organiserView"), { organiserKey: String(b?.organiser_key ?? "") });
@@ -96,6 +110,8 @@ http.route({
   path: "/api/plans/show",
   method: "POST",
   handler: httpAction(async (ctx, req) => {
+    const limited = await overLimit(ctx as never, req, "/api/plans/show".slice(5), 300);
+    if (limited) return limited;
     const b = await readJson(req);
     try {
       return json(await ctx.runMutation(makeFunctionReference<"mutation">("plans:showOptions"), { organiserKey: String(b?.organiser_key ?? ""), confirmFew: b?.confirm_few === true }));
@@ -107,6 +123,8 @@ http.route({
   path: "/api/plans/lock",
   method: "POST",
   handler: httpAction(async (ctx, req) => {
+    const limited = await overLimit(ctx as never, req, "/api/plans/lock".slice(5), 300);
+    if (limited) return limited;
     const b = await readJson(req);
     const organiserKey = String(b?.organiser_key ?? "");
     try {
