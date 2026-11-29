@@ -84,14 +84,12 @@ export function validateEntry(raw: unknown, plan: PlanShape): Entry {
   if (avoid.length > 30 || avoid.some((a) => typeof a !== "string" || a.length > 40)) throw new UserError("avoid list too long");
   const diet = Array.isArray(r.diet) ? r.diet : [];
   if (diet.some((d) => !DIETS.includes(d as Diet))) throw new UserError("unknown diet");
-  const note = typeof r.note === "string" ? r.note.slice(0, 500) : undefined;
   return {
     slots,
     budget: budget as Budget,
     avoid: [...new Set((avoid as string[]).map(canonical).filter((a) => a.length >= 3 && !LABEL_WORDS.has(a) && /^\p{L}[\p{L}\s'-]*$/u.test(a)))],
     diet: [...new Set(diet as Diet[])],
     walk_min: walk as Walk,
-    ...(note ? { note } : {}),
   };
 }
 

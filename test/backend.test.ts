@@ -36,7 +36,8 @@ describe("backend isolation", () => {
   it("a person's link reads only their own entry", async () => {
     const { t, people } = await setup();
     const mine = await t.query(api.myEntry, { memberKey: people[1] });
-    expect(mine).toMatchObject({ budget: 10, avoid: ["peanut", "tree nut"], note: "private note" });
+    expect(mine).toMatchObject({ budget: 10, avoid: ["peanut", "tree nut"] });
+    expect(mine).not.toHaveProperty("note"); // a free-text note is never stored (live review L2)
     const other = await t.query(api.myEntry, { memberKey: people[0] });
     expect(JSON.stringify(other)).not.toMatch(/peanut|private note/);
     expect(await t.query(api.myEntry, { memberKey: people[3] })).toBeNull(); // a key that never answered reads nothing
@@ -514,5 +515,27 @@ describe("live review M2: rate limits", () => {
     expect(codes[20]).toBe(429);
     const rows = await t.run(async (ctx) => ctx.db.query("rateCounters").collect());
     expect(JSON.stringify(rows)).not.toMatch(/203\.0\.113\.7/); // the IP is stored only hashed
+  });
+});
+
+describe("live review lows", () => {
+  it("L5: the preview page sends HSTS and nosniff", async () => {
+    const { t, g } = await setup();
+    const r = await t.fetch(`/p/${g}`, { method: "GET" });
+    expect(r.headers.get("strict-transport-security")).toMatch(/max-age=/);
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+  it("L6: the agent has no work and no queued tick while no relay is set up", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.query(anyApi.agent.hasWork, {})).toBe(false);
+    expect(await t.query(anyApi.agent.tickQueued, {})).toBe(false);
+  });
+  it("L1: someone who skipped everything before the showing counts toward the two changes later", async () => {
+    const { t, g, o, people } = await setup();
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: {} }); // skipped everything, before the showing
+    await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[3], entry: { budget: 10 } });
+    await t.mutation(api.saveEntry, { groupKey: g, memberKey: people[0], entry: { budget: 15 } });
+    expect((await t.query(api.organiserView, { organiserKey: o })).can_update).toBe(true);
   });
 });

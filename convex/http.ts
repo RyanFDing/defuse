@@ -58,7 +58,10 @@ http.route({
     if (!KEY_RE.test(groupKey)) return new Response("not found", { status: 404 });
     const plan = await ctx.runQuery(makeFunctionReference<"query">("plans:preview"), { groupKey }).catch(() => null);
     return new Response(previewHtml(site(), groupKey, plan), {
-      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=300", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" },
+      headers: {
+        "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=300", "referrer-policy": "no-referrer", "x-robots-tag": "noindex",
+        "strict-transport-security": "max-age=31536000", "x-content-type-options": "nosniff", "x-frame-options": "DENY", // live review L5
+      },
     });
   }),
 });
@@ -132,6 +135,7 @@ http.route({
       if (!v) return json({ error: "This plan has ended or the key is wrong." }, 404);
       const pick = Number(b?.place);
       const option = v.options[pick - 1];
+      if (!v.options.length) return json({ error: "There are no places to lock yet. Show the places first." }, 400); // live review L4
       if (!option) return json({ error: `Pick a place number from 1 to ${v.options.length}.` }, 400);
       await ctx.runMutation(makeFunctionReference<"mutation">("plans:lockPlan"), { organiserKey, optionId: option.id });
       return json({ ok: true, place: option.name, when: v.window_label, group_link: null });

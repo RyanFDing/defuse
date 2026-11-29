@@ -47,7 +47,7 @@ interface Transport { tapbacks: boolean; send(a: Action): Promise<void> }
 type Action = { type: "text"; thread; text; ref? } | { type: "tapback"; thread; messageId; emoji: "👀" | "✅" }
 interface Inbound { id; thread: { kind: "group" | "private"; id }; from; text; at; members?; reaction?: { targetRef; emoji }; sms? }
 ```
-The agent is `new Agent(deps).handle(inbound) → Action[]`, plus `tick() → Action[]` every minute for held messages, batched updates and vote closing. Transports: the simulator (`web/src/Sim.tsx`), the Mac bridge (`imessage/mac/`), the relay adapter (`src/agent/transports/sendblue.ts`, hosted by `convex/agent.ts`).
+The agent is `new Agent(deps).handle(inbound) → Action[]`, plus `tick() → Action[]` every minute while there is work (on the relay host the tick queues itself a minute ahead; an hourly cron is the safety net) for held messages, batched updates and vote closing. Transports: the simulator (`web/src/Sim.tsx`), the Mac bridge (`imessage/mac/`), the relay adapter (`src/agent/transports/sendblue.ts`, hosted by `convex/agent.ts`).
 
 ## 5. Consent rules (tested in `test/agent.test.ts`)
 

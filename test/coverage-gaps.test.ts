@@ -71,7 +71,7 @@ describe("organiser HTTP API: errors and views say nothing private", () => {
   it("lock refuses a place number that isn't on the list and locks nothing; status gives the organiser vote counts, the group view never has them", async () => {
     const { t, g, o, people } = await setup();
     // Nothing shown yet: there's no place to pick.
-    expect(await post(t, "/api/plans/lock", { organiser_key: o, place: 1 })).toEqual({ status: 400, body: { error: "Pick a place number from 1 to 0." } });
+    expect(await post(t, "/api/plans/lock", { organiser_key: o, place: 1 })).toEqual({ status: 400, body: { error: "There are no places to lock yet. Show the places first." } });
     await t.mutation(api.showOptions, { organiserKey: o, confirmFew: true });
     const view = await t.query(api.groupView, { groupKey: g });
     for (const bad of [0, 99, "abc", null, 1.5]) expect((await post(t, "/api/plans/lock", { organiser_key: o, place: bad })).status).toBe(400);

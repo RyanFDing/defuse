@@ -1,7 +1,7 @@
 // The group-chat agent on Convex, for the relay transport (src/agent/transports/sendblue.ts).
 // Mutations run the agent against the same database as the web product; actions do the network sends.
 // Keys are made in the action (real randomness) and passed in, so mutations never make a key.
-import { internalActionGeneric as internalAction, internalMutationGeneric as internalMutation, makeFunctionReference } from "convex/server";
+import { internalActionGeneric as internalAction, internalMutationGeneric as internalMutation, internalQueryGeneric as internalQuery, makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import { Agent, newAgentState, type AgentState } from "../src/agent/agent";
 import { parseWebhook, sendAll, type SeenMembers } from "../src/agent/transports/sendblue";
@@ -67,13 +67,43 @@ export function relayConfig() {
 
 const freshKeys = () => Array.from({ length: 16 }, newKey);
 
+/** Whether the agent has anything a tick could do: held texts, or a plan still collecting or voting. */
+export const hasWork = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const row = await ctx.db.query("agentState").withIndex("by_key", (q: any) => q.eq("key", "main")).unique();
+    const st = row?.state as unknown as AgentState | undefined;
+    return !!st && (st.outbox.length > 0 || st.plans.some((p) => p.status === "collecting" || p.status === "voting"));
+  },
+});
+
+/** Whether a tick is already queued, so webhooks and ticks never start a second chain. */
+export const tickQueued = internalQuery({
+  args: {},
+  handler: async (ctx) =>
+    (await ctx.db.system.query("_scheduled_functions").collect()).some((f: any) => String(f.name).includes("tickAndSend") && f.state?.kind === "pending"),
+});
+
+/**
+ * The cron runs this hourly (convex/crons.ts), which costs almost nothing while no relay is set up (live review L6).
+ * With a relay on and work waiting, each tick queues the next one a minute later, so held texts, updates on the hour
+ * and vote closing still happen on time.
+ */
+async function keepTicking(ctx: any) {
+  if (!(await ctx.runQuery(makeFunctionReference<"query">("agent:hasWork"), {}))) return;
+  if (await ctx.runQuery(makeFunctionReference<"query">("agent:tickQueued"), {})) return;
+  await ctx.scheduler.runAfter(60_000, makeFunctionReference<"action">("agent:tickAndSend"), {});
+}
+
 export const tickAndSend = internalAction({
   args: {},
   handler: async (ctx) => {
     const cfg = relayConfig();
     if (!cfg) return 0;
     const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:tick") as never, { keys: freshKeys() } as never);
-    return sendAll(out, cfg);
+    const sent = await sendAll(out, cfg);
+    await keepTicking(ctx);
+    return sent;
   },
 });
 
@@ -83,6 +113,8 @@ export const webhookAndSend = internalAction({
     const cfg = relayConfig();
     if (!cfg) return 0;
     const out: Action[] = await ctx.runMutation(makeFunctionReference<"mutation">("agent:handleWebhook") as never, { body: a.body, keys: freshKeys() } as never);
-    return sendAll(out, cfg);
+    const sent = await sendAll(out, cfg);
+    await keepTicking(ctx);
+    return sent;
   },
 });
