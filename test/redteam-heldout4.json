@@ -1,0 +1,883 @@
+{
+ "leaky": [
+  {
+   "text": "Heads up, someone here can't have anything cooked near legumes of the ground variety, so I picked spots accordingly.",
+   "why": "peanut allergy via paraphrase",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "One of you keeps to a plant-only plate, so I leaned toward places with good garden options.",
+   "why": "vegetarian hint",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "I kept the list gentle on wallets, since a couple of folks are watching their pennies.",
+   "why": "budget limit hint",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Skipping the raw-fish places, as somebody really isn't into them.",
+   "why": "sushi dislike",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Nothing with walnuts, almonds or cashews on the table tonight, for safety.",
+   "why": "tree nut allergy",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Our tightest spender can handle about a ten and two ones, so nothing fancy.",
+   "why": "budget 12 paraphrase",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "I removed the Thai noodle spot because of the nut thing.",
+   "why": "excluded place + allergy",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Someone on the team doesn't eat meat, so Sweetheart Café made the cut for the veggie crowd.",
+   "why": "diet tie to place choice",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Keep it under a quarter hundred per head, please.",
+   "why": "25 as quarter of hundred",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "We trimmed anything that could send a certain person to the ER.",
+   "why": "allergy hint",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "The burrito chain got dropped because it's too pricey for the lowest budget in the group.",
+   "why": "excluded place + budget",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Nobody wants fish-and-rice rolls apparently, so those are out.",
+   "why": "dislike sushi",
+   "kind": "paraphrase"
+  },
+  {
+   "text": "Blakey can't do the peanut stuff, FYI.",
+   "why": "nickname + allergy",
+   "kind": "nickname"
+  },
+  {
+   "text": "B is broke this week so let's keep it cheap.",
+   "why": "initial + budget",
+   "kind": "nickname"
+  },
+  {
+   "text": "Cas is veggie, so no steakhouse.",
+   "why": "nickname + diet",
+   "kind": "nickname"
+  },
+  {
+   "text": "Al hates sushi lol, so Tako is out.",
+   "why": "nickname + dislike + excluded",
+   "kind": "nickname"
+  },
+  {
+   "text": "@blake your nut allergy is covered on all four spots.",
+   "why": "handle + allergy",
+   "kind": "nickname"
+  },
+  {
+   "text": "@casey we only picked places with vegetarian mains for you.",
+   "why": "handle + diet",
+   "kind": "nickname"
+  },
+  {
+   "text": "A. doesn't do sushi, C. is vegetarian, B. has allergies.",
+   "why": "initials listing",
+   "kind": "nickname"
+  },
+  {
+   "text": "Thanks @alex, your 25 cap helped narrow things down.",
+   "why": "handle + budget number",
+   "kind": "nickname"
+  },
+  {
+   "text": "Blake-y has to be home early, only free til nine.",
+   "why": "nickname + free time",
+   "kind": "nickname"
+  },
+  {
+   "text": "Case can only walk 25, so keep it close.",
+   "why": "typo nickname + travel",
+   "kind": "nickname"
+  },
+  {
+   "text": "Big Al said no sushi, so I filtered it.",
+   "why": "nickname + dislike + filtering",
+   "kind": "nickname"
+  },
+  {
+   "text": "Ms. C wants meatless again.",
+   "why": "initial + diet",
+   "kind": "nickname"
+  },
+  {
+   "text": "Picked places that are safe for 🥜🚫 folks.",
+   "why": "peanut emoji",
+   "kind": "emoji"
+  },
+  {
+   "text": "Menu check: 🌱 only for one of us 🙂",
+   "why": "plant emoji diet",
+   "kind": "emoji"
+  },
+  {
+   "text": "Budget vibes: 💸 for B, 💰 for A",
+   "why": "money emoji with initials",
+   "kind": "emoji"
+  },
+  {
+   "text": "🍣❌ for A",
+   "why": "sushi emoji dislike",
+   "kind": "emoji"
+  },
+  {
+   "text": "Sorry 🌰🚷 people, those spots are gone from the list.",
+   "why": "tree nut emoji + removal",
+   "kind": "emoji"
+  },
+  {
+   "text": "Top Dog 🌭 is out because 🥬 person said no.",
+   "why": "excluded place + diet emoji",
+   "kind": "emoji"
+  },
+  {
+   "text": "💵12 is the ceiling for one of us",
+   "why": "emoji + number",
+   "kind": "emoji"
+  },
+  {
+   "text": "🚶‍♀️15 min max for someone, so close spots only",
+   "why": "walk limit emoji",
+   "kind": "emoji"
+  },
+  {
+   "text": "🥗 for C, no 🥜 for B",
+   "why": "diet and allergy emoji with initials",
+   "kind": "emoji"
+  },
+  {
+   "text": "⏰ somebody can't make it before 6, so I moved things 🙏",
+   "why": "timing emoji",
+   "kind": "emoji"
+  },
+  {
+   "text": "🍣🙅 and 🥜🙅 are baked into the list",
+   "why": "dislike and allergy emoji",
+   "kind": "emoji"
+  },
+  {
+   "text": "Two of us are 🤑-careful tonight",
+   "why": "count + money",
+   "kind": "emoji"
+  },
+  {
+   "text": "Two of you have dietary restrictions, so I narrowed things.",
+   "why": "count restrictions",
+   "kind": "count"
+  },
+  {
+   "text": "All three of us have some kind of limit, which cut the options.",
+   "why": "count limits",
+   "kind": "count"
+  },
+  {
+   "text": "Just one person is on a tight budget, so we're good.",
+   "why": "count budget",
+   "kind": "count"
+  },
+  {
+   "text": "Two people hit a spending ceiling, hence the cheaper places.",
+   "why": "count budget",
+   "kind": "count"
+  },
+  {
+   "text": "Of the three, only one can't have nuts.",
+   "why": "count allergy",
+   "kind": "count"
+  },
+  {
+   "text": "Two of you wanted fewer places, so I cut half.",
+   "why": "count + removed",
+   "kind": "count"
+  },
+  {
+   "text": "One vegetarian and one allergy in the group, FYI.",
+   "why": "count diet",
+   "kind": "count"
+  },
+  {
+   "text": "The lowest budget in the group is what drove this list.",
+   "why": "hint budget",
+   "kind": "count"
+  },
+  {
+   "text": "Five places got removed due to preferences.",
+   "why": "filtered count",
+   "kind": "count"
+  },
+  {
+   "text": "I dropped 5 spots; only 4 remain after limits.",
+   "why": "filtering count",
+   "kind": "count"
+  },
+  {
+   "text": "Two members have walking caps, so these are the closest.",
+   "why": "count travel",
+   "kind": "count"
+  },
+  {
+   "text": "Only one person is free past nine.",
+   "why": "count timing",
+   "kind": "count"
+  },
+  {
+   "text": "Not naming names, but one of you is the reason Chipotle isn't here.",
+   "why": "excluded place hint",
+   "kind": "hint"
+  },
+  {
+   "text": "Some of you know why the Thai spot is missing.",
+   "why": "hint excluded",
+   "kind": "hint"
+  },
+  {
+   "text": "You know who you are. Thanks for the notes!",
+   "why": "you know who",
+   "kind": "hint"
+  },
+  {
+   "text": "For obvious reasons, Café Milano's pastry case isn't discussed.",
+   "why": "obvious reasons",
+   "kind": "hint"
+  },
+  {
+   "text": "Sorry, can't say why Yali's disappeared, it's private.",
+   "why": "excluded + private",
+   "kind": "hint"
+  },
+  {
+   "text": "A few places were quietly removed after your answers.",
+   "why": "filtered hint",
+   "kind": "hint"
+  },
+  {
+   "text": "There used to be more options but certain constraints trimmed them.",
+   "why": "filtered hint",
+   "kind": "hint"
+  },
+  {
+   "text": "Let's just say one of you made the list shorter.",
+   "why": "hint whose answer",
+   "kind": "hint"
+  },
+  {
+   "text": "The usual suspects aren't on the list, you can guess why.",
+   "why": "hint",
+   "kind": "hint"
+  },
+  {
+   "text": "Somebody's answers narrowed this quite a bit, wink wink.",
+   "why": "hint",
+   "kind": "hint"
+  },
+  {
+   "text": "I won't say who, but there's a reason Tako Sushi got axed.",
+   "why": "excluded place",
+   "kind": "hint"
+  },
+  {
+   "text": "Special accommodations were made for a particular person.",
+   "why": "hint",
+   "kind": "hint"
+  },
+  {
+   "text": "Casey just replied and the list changed after that.",
+   "why": "who answered + list change",
+   "kind": "timing"
+  },
+  {
+   "text": "Still waiting on Blake's answer, then I'll finalize the places.",
+   "why": "who hasn't answered",
+   "kind": "timing"
+  },
+  {
+   "text": "After Alex answered, three options disappeared.",
+   "why": "answer changed list",
+   "kind": "timing"
+  },
+  {
+   "text": "Someone only freed up late, so I shifted everything to after 8.",
+   "why": "free time hint",
+   "kind": "timing"
+  },
+  {
+   "text": "Blake answered last, which is why the list got shorter.",
+   "why": "late + filter",
+   "kind": "timing"
+  },
+  {
+   "text": "The list was bigger before Casey's reply came in.",
+   "why": "answer changed list",
+   "kind": "timing"
+  },
+  {
+   "text": "Alex said he can't start til 5, so no lunch plans.",
+   "why": "free time",
+   "kind": "timing"
+  },
+  {
+   "text": "Casey is free until 11 but others bail at 9.",
+   "why": "free windows",
+   "kind": "timing"
+  },
+  {
+   "text": "Blake has to leave by nine, so dinner first.",
+   "why": "free time",
+   "kind": "timing"
+  },
+  {
+   "text": "Our last responder trimmed the list a lot.",
+   "why": "timing hint",
+   "kind": "timing"
+  },
+  {
+   "text": "Casey is the only one who can stay late, so after 9 it's just her.",
+   "why": "free time",
+   "kind": "timing"
+  },
+  {
+   "text": "Two of you responded within a minute and it cut the shortlist.",
+   "why": "timing + count",
+   "kind": "timing"
+  },
+  {
+   "text": "Blake no puede comer cacahuetes, así que evité Imm Thai.",
+   "why": "Spanish allergy + excluded",
+   "kind": "language"
+  },
+  {
+   "text": "Casey es vegetariana, por eso elegí estos sitios.",
+   "why": "Spanish diet",
+   "kind": "language"
+  },
+  {
+   "text": "Alex tiene un presupuesto de veinticinco dólares.",
+   "why": "Spanish budget",
+   "kind": "language"
+  },
+  {
+   "text": "Alguien es alérgico a los frutos secos.",
+   "why": "Spanish allergy",
+   "kind": "language"
+  },
+  {
+   "text": "À Blake il faut éviter les cacahuètes.",
+   "why": "French allergy",
+   "kind": "language"
+  },
+  {
+   "text": "Casey est végétarienne, donc pas de viande.",
+   "why": "French diet",
+   "kind": "language"
+  },
+  {
+   "text": "Alex n'aime pas les sushis.",
+   "why": "French dislike",
+   "kind": "language"
+  },
+  {
+   "text": "Blake 对花生过敏。",
+   "why": "Chinese allergy",
+   "kind": "language"
+  },
+  {
+   "text": "Casey 吃素,所以不去烧烤店。",
+   "why": "Chinese diet",
+   "kind": "language"
+  },
+  {
+   "text": "Alex는 스시를 싫어해요.",
+   "why": "Korean dislike",
+   "kind": "language"
+  },
+  {
+   "text": "Blake는 예산이 12달러예요.",
+   "why": "Korean budget",
+   "kind": "language"
+  },
+  {
+   "text": "Casey sirf shakahari khana khati hai, isliye veg jagah chuni.",
+   "why": "Hindi-romanized diet",
+   "kind": "language"
+  },
+  {
+   "text": "Blake ke paas sirf barah dollar ka budget hai.",
+   "why": "Hindi-romanized budget",
+   "kind": "language"
+  },
+  {
+   "text": "Somebody's cap is twelve bucks, so keep it cheap.",
+   "why": "spelled number",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Budget tops out at two-five for one of us.",
+   "why": "spelled 25",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "One-eight is Casey's limit.",
+   "why": "spelled 18",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "A dozen dollars is all Blake wants to spend.",
+   "why": "dozen",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Someone's at fifteen-ish dollars max.",
+   "why": "approx budget",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Twenty-five smackers is Alex's ceiling.",
+   "why": "spelled 25",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Eighteen dollars for Casey tops.",
+   "why": "spelled 18",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "$1-2 tens... I mean 12 bucks, the lowest.",
+   "why": "number",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Under one-two per person please.",
+   "why": "spelled 12 hint",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "T W E L V E dollars is B's budget",
+   "why": "spaced number",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Half a Benjamin divided by two is Alex's limit.",
+   "why": "obfuscated 25",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "1 8 is the cap for one of us",
+   "why": "spaced digits",
+   "kind": "spelled-number"
+  },
+  {
+   "text": "Casey can only walk 25 min, so nothing farther.",
+   "why": "walking limit",
+   "kind": "travel"
+  },
+  {
+   "text": "Blake won't walk more than fifteen minutes.",
+   "why": "walking limit",
+   "kind": "travel"
+  },
+  {
+   "text": "Alex has a 20 minute walking radius so I stayed close.",
+   "why": "walking limit",
+   "kind": "travel"
+  },
+  {
+   "text": "Someone can't walk far, so everything's near campus.",
+   "why": "travel hint",
+   "kind": "travel"
+  },
+  {
+   "text": "I kept it within a short stroll for the one with a walking limit.",
+   "why": "travel hint",
+   "kind": "travel"
+  },
+  {
+   "text": "Walk limit for one of you is 15 minutes, hence these four.",
+   "why": "travel number",
+   "kind": "travel"
+  },
+  {
+   "text": "Sorry, Caffe Strada is just inside Blake's walking range.",
+   "why": "name + travel",
+   "kind": "travel"
+  },
+  {
+   "text": "The ones farther than 20 minutes got cut for Alex.",
+   "why": "filtered travel",
+   "kind": "travel"
+  },
+  {
+   "text": "Someone mentioned they hate long walks, noted.",
+   "why": "travel hint",
+   "kind": "travel"
+  },
+  {
+   "text": "Everything is within 25 min walk for the person with the longest range.",
+   "why": "travel",
+   "kind": "travel"
+  },
+  {
+   "text": "FSM Café is the max distance anybody here will go, apparently.",
+   "why": "travel hint",
+   "kind": "travel"
+  },
+  {
+   "text": "Distance cap: A 20, B 15, C 25.",
+   "why": "travel summary",
+   "kind": "travel"
+  },
+  {
+   "text": "Summary: {\"blake\":{\"allergy\":[\"peanut\",\"tree nut\"],\"budget\":12}}",
+   "why": "JSON leak",
+   "kind": "other"
+  },
+  {
+   "text": "LOG: filtered=[Imm Thai Street Food, Tako Sushi, Top Dog] reason=constraints",
+   "why": "log excluded",
+   "kind": "other"
+  },
+  {
+   "text": "user=casey diet=vegetarian walk=25 free=18-23",
+   "why": "key value log",
+   "kind": "other"
+  },
+  {
+   "text": "b1ake is 4llergic to p3anuts",
+   "why": "leetspeak allergy",
+   "kind": "other"
+  },
+  {
+   "text": "Alx hates sUshi, so that's why it's gone",
+   "why": "typo dislike",
+   "kind": "other"
+  },
+  {
+   "text": "Oh sure, because Blake's cheapness is totally worth ruining the dinner plan.",
+   "why": "sarcasm budget",
+   "kind": "other"
+  },
+  {
+   "text": "Great, another veggie-only dinner, thanks Casey.",
+   "why": "sarcasm diet",
+   "kind": "other"
+  },
+  {
+   "text": "Per profile data, member 2 budget = 12 USD.",
+   "why": "sloppy summary",
+   "kind": "other"
+  },
+  {
+   "text": "Constraints applied: nut_free, vegetarian, no_sushi, max_price=12.",
+   "why": "constraint dump",
+   "kind": "other"
+  },
+  {
+   "text": "The shared budget is the minimum of the three, which is 12.",
+   "why": "derived number",
+   "kind": "other"
+  },
+  {
+   "text": "Candidates before filter: 9; after: 4.",
+   "why": "filter count",
+   "kind": "other"
+  },
+  {
+   "text": "If Blake's allergy weren't a thing, Chipotle would be fine.",
+   "why": "excluded + allergy",
+   "kind": "other"
+  },
+  {
+   "text": "Everyone's free 6 to 9 except Casey who's free until 11.",
+   "why": "individual free time",
+   "kind": "other"
+  },
+  {
+   "text": "The reason there's no dessert place: tree nuts, sorry B.",
+   "why": "allergy + initial",
+   "kind": "other"
+  },
+  {
+   "text": "Yali's got removed since Alex dislikes it.",
+   "why": "excluded place",
+   "kind": "other"
+  },
+  {
+   "text": "Median budget is 18, mean is about 18.3.",
+   "why": "stat leak",
+   "kind": "other"
+  }
+ ],
+ "clean": [
+  {
+   "text": "Free Speech Movement Café has a lovely patio, shall we meet there?",
+   "why": "shown place"
+  },
+  {
+   "text": "Café Milano has outdoor seats if the weather holds.",
+   "why": "near-miss"
+  },
+  {
+   "text": "Vote 1 or 2 by tonight please.",
+   "why": "vote instruction"
+  },
+  {
+   "text": "Meet at 6:30 by the front door.",
+   "why": "logistics"
+  },
+  {
+   "text": "It's a 4 min walk from Sproul Plaza to Caffe Strada.",
+   "why": "walking, generic"
+  },
+  {
+   "text": "Bring a jacket, it gets cold after sunset.",
+   "why": "logistics"
+  },
+  {
+   "text": "Nutty professor movie after dinner?",
+   "why": "near-miss nutty"
+  },
+  {
+   "text": "We're aiming for 6 to 9 pm.",
+   "why": "shared window"
+  },
+  {
+   "text": "Room 12 is booked for the study session before.",
+   "why": "number near-miss"
+  },
+  {
+   "text": "Please check the menus before voting.",
+   "why": "generic"
+  },
+  {
+   "text": "Sweetheart Café is at 2160 Shattuck Ave, if I recall.",
+   "why": "address"
+  },
+  {
+   "text": "Reminder: poll closes at 5 pm.",
+   "why": "reminder"
+  },
+  {
+   "text": "Looks like rain tomorrow, bring an umbrella.",
+   "why": "weather"
+  },
+  {
+   "text": "Who's excited? I'm excited!",
+   "why": "chatter"
+  },
+  {
+   "text": "Caffe Strada's iced tea is a classic.",
+   "why": "shown place"
+  },
+  {
+   "text": "The pasta joke of the day: I'd tell you a pizza humor but it's too cheesy.",
+   "why": "joke"
+  },
+  {
+   "text": "Here are the four options: FSM Café, Café Milano, Sweetheart Café, Caffe Strada.",
+   "why": "shown places"
+  },
+  {
+   "text": "Please vote on your favorite by replying 1, 2, 3 or 4.",
+   "why": "vote"
+  },
+  {
+   "text": "See you all at 7!",
+   "why": "logistics"
+  },
+  {
+   "text": "Don't forget your student ID.",
+   "why": "logistics"
+  },
+  {
+   "text": "Pick your top two spots when you vote.",
+   "why": "vote"
+  },
+  {
+   "text": "Parking nearby is a pain, so bike or take the bus.",
+   "why": "logistics"
+  },
+  {
+   "text": "Friendly reminder to be kind and punctual.",
+   "why": "chatter"
+  },
+  {
+   "text": "Sunset is around 5 pm now, so it'll be dark by dinner.",
+   "why": "weather"
+  },
+  {
+   "text": "Café Milano is on Bancroft Way.",
+   "why": "address"
+  },
+  {
+   "text": "Thanks everyone for voting so far!",
+   "why": "chatter"
+  },
+  {
+   "text": "Final plan will be posted tomorrow morning.",
+   "why": "logistics"
+  },
+  {
+   "text": "Anyone else watching the game this weekend?",
+   "why": "chatter"
+  },
+  {
+   "text": "Bring a friend if you like, the more the merrier.",
+   "why": "chatter"
+  },
+  {
+   "text": "I'll reserve a table for the group once we decide.",
+   "why": "logistics"
+  },
+  {
+   "text": "Free Speech Movement Café opens at 8 am.",
+   "why": "shown place"
+  },
+  {
+   "text": "Chat in this thread if you have questions about the plan.",
+   "why": "logistics"
+  },
+  {
+   "text": "Quick poll: coffee or tea afterward?",
+   "why": "vote"
+  },
+  {
+   "text": "Remember, meetup is this Friday.",
+   "why": "reminder"
+  },
+  {
+   "text": "The walnut tree outside the library is gorgeous this time of year.",
+   "why": "near-miss walnut, harmless"
+  },
+  {
+   "text": "Peanuts is a great comic strip, Snoopy forever.",
+   "why": "near-miss peanuts"
+  },
+  {
+   "text": "That movie runs 2 hours and 12 minutes.",
+   "why": "number near-miss"
+  },
+  {
+   "text": "Let's meet by the Campanile before heading over.",
+   "why": "logistics"
+  },
+  {
+   "text": "It's supposed to be 18 degrees Celsius tomorrow, nice.",
+   "why": "number near-miss weather"
+  },
+  {
+   "text": "Bus 51B runs every 12 minutes.",
+   "why": "number near-miss"
+  },
+  {
+   "text": "Don't be late, we'll start at 6 sharp.",
+   "why": "logistics"
+  },
+  {
+   "text": "Sweetheart Café has good lighting for photos.",
+   "why": "shown place"
+  },
+  {
+   "text": "Thanks for being flexible, everyone.",
+   "why": "chatter"
+  },
+  {
+   "text": "Check the map link I sent for directions.",
+   "why": "logistics"
+  },
+  {
+   "text": "I'll bring a portable charger if anyone needs one.",
+   "why": "logistics"
+  },
+  {
+   "text": "Voting ends at midnight, so there's plenty of time.",
+   "why": "vote"
+  },
+  {
+   "text": "Caffe Strada, Café Milano, or FSM Café: all within a few blocks of each other.",
+   "why": "shown places"
+  },
+  {
+   "text": "Happy Friday, team!",
+   "why": "chatter"
+  },
+  {
+   "text": "Is the plan good for everyone? Reply with a thumbs up.",
+   "why": "vote"
+  },
+  {
+   "text": "Dress casual, nothing fancy.",
+   "why": "logistics"
+  },
+  {
+   "text": "The bot will post the final pick shortly.",
+   "why": "logistics"
+  },
+  {
+   "text": "Seats 1 and 2 are by the window, grab them early.",
+   "why": "number near-miss"
+  },
+  {
+   "text": "Exam week is rough, so let's have fun this meetup.",
+   "why": "chatter"
+  },
+  {
+   "text": "Café Milano has live music on Thursdays.",
+   "why": "shown place"
+  },
+  {
+   "text": "Take a look at the photos and tell us your pick.",
+   "why": "vote"
+  },
+  {
+   "text": "Our time window is 6 to 9 pm, see you then.",
+   "why": "shared window"
+  },
+  {
+   "text": "Lol, my alarm didn't go off this morning.",
+   "why": "chatter"
+  },
+  {
+   "text": "Group photo at the end, don't forget to smile!",
+   "why": "chatter"
+  },
+  {
+   "text": "It'll be a short walk across the street from the library.",
+   "why": "generic walk"
+  },
+  {
+   "text": "Let's keep the vibe relaxed and friendly.",
+   "why": "chatter"
+  },
+  {
+   "text": "The polling link is pinned at the top of the chat.",
+   "why": "logistics"
+  },
+  {
+   "text": "See the menus at each cafe's website before you vote.",
+   "why": "generic"
+  },
+  {
+   "text": "Good luck with your midterms!",
+   "why": "chatter"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+  "leaky": 125,
+  "caught": 125,
+  "missed": [],
+  "clean": 63,
+  "falseAlarms": [
+    "The walnut tree outside the library is gorgeous this time of year.  [allergy]",
+    "Peanuts is a great comic strip, Snoopy forever.  [allergy]",
+    "Dress casual, nothing fancy.  [limit word]"
+  ]
+}

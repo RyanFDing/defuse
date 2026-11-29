@@ -2,9 +2,9 @@
 
 // A thing a person avoids expands to the words that mean it on a menu or in a message.
 export const FAMILIES: Record<string, string[]> = {
-  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "cacahuete", "maní", "mani", "satay", "pad thai", "🥜"],
-  "tree nut": ["tree nut", "tree nuts", "nut", "nuts", "almond", "almonds", "cashew", "cashews", "walnut", "walnuts", "pecan", "pecans", "pistachio", "pistachios", "hazelnut", "hazelnuts", "macadamia", "pesto", "praline", "nutella", "nutz", "🌰"],
-  dairy: ["dairy", "milk", "cheese", "cream", "butter", "yogurt", "yoghurt", "lactose", "milk tea", "ice cream", "🥛", "🧀"],
+  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "cacahuete", "maní", "mani", "satay", "pad thai", "🥜", "cacahuete", "arachide", "amendoim", "mungfali", "moongphali", "花生", "落花生", "땅콩", "ピーナッツ", "snickers", "reese's", "reeses"],
+  "tree nut": ["tree nut", "tree nuts", "nut", "nuts", "almond", "almonds", "cashew", "cashews", "walnut", "walnuts", "pecan", "pecans", "pistachio", "pistachios", "hazelnut", "hazelnuts", "macadamia", "pesto", "praline", "nutella", "nutz", "🌰", "noix", "noci", "坚果", "堅果", "견과", "견과류", "ナッツ"],
+  dairy: ["dairy", "milk", "cheese", "cream", "butter", "yogurt", "yoghurt", "lactose", "milk tea", "ice cream", "🥛", "🧀", "lait", "fromage", "queijo", "leche", "queso", "牛奶", "奶酪", "우유", "치즈"],
   egg: ["egg", "eggs", "🥚", "🍳"],
   gluten: ["gluten", "wheat", "bread", "pasta", "flour", "celiac", "coeliac", "bagel", "bagels", "🍞", "🥖", "🥯"],
   soy: ["soy", "soya", "tofu", "edamame"],
@@ -13,9 +13,9 @@ export const FAMILIES: Record<string, string[]> = {
   shellfish: ["shellfish", "shrimp", "prawn", "prawns", "crab", "lobster", "oyster", "oysters", "clam", "clams", "mussel", "mussels", "scallop", "🦐", "🦞", "🦀", "🦪"],
   pork: ["pork", "bacon", "ham", "🐷", "🐖", "🥓"],
   beef: ["beef", "burger", "burgers", "steak", "🥩", "🍔"],
-  meat: ["meat", "meat-only", "carne", "carne-only", "pepperoni", "salami", "sausage", "sausages", "pulled pork", "brisket", "wings", "chicken", "pork", "beef", "bacon", "ham", "hot dog", "hot dogs", "bbq", "barbecue", "🍗", "🥩", "🌭", "🍖"],
+  meat: ["meat", "meat-only", "carne", "carne-only", "pepperoni", "salami", "sausage", "sausages", "pulled pork", "brisket", "wings", "chicken", "pork", "beef", "bacon", "ham", "hot dog", "hot dogs", "bbq", "barbecue", "🍗", "🥩", "🌭", "🍖", "viande", "karne", "gosht", "肉", "烧烤", "燒烤", "고기", "焼肉"],
   spicy: ["spicy", "chili", "hot sauce", "🌶", "🌶️"],
-  sushi: ["sushi", "california roll", "rolls", "raw fish", "sashimi", "nigiri", "maki", "poke", "🍣"],
+  sushi: ["sushi", "california roll", "rolls", "raw fish", "sashimi", "nigiri", "maki", "poke", "🍣", "寿司", "壽司", "스시", "초밥", "すし"],
   thai: ["thai", "pad see ew", "tom yum", "green curry"],
   boba: ["boba", "bubble tea", "milk tea", "🧋"],
   alcohol: ["alcohol", "beer", "wine", "bar", "🍺", "🍷"],
@@ -43,7 +43,7 @@ export const DIETS = ["vegetarian", "vegan", "halal", "kosher", "gluten-free"] a
 export type Diet = (typeof DIETS)[number];
 
 export const DIET_WORDS: Record<Diet, string[]> = {
-  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
+  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
   vegan: ["vegan", "plant-based", "plant based", "🌱"],
   halal: ["halal"],
   kosher: ["kosher"],
@@ -70,6 +70,12 @@ export const LIMIT_WORDS = [
   "pricier", "ceiling", "comfort level", "cost", "costs", "tight", "can only do", "lowest", "food stuff", "food thing", "food issue",
   "constraint", "dietary", "filter", "wouldn't touch", "wouldnt touch", "won't touch", "wont touch", "safe list", "safe options",
   "safe places", "safe spots", "the er", "pickier",
+  // Walking and hours limits, other languages, and slang for money (red-team set 4).
+  "limit", "walking cap", "walk cap", "walking radius", "walking range", "walking distance limit", "distance cap", "distance limit",
+  "only walk", "walk more than", "walk farther than", "walk further than", "won't walk", "wont walk", "farther than", "further than",
+  "pennies", "penny", "frugal", "thrifty", "per head", "benjamin", "accommodation", "accommodate",
+  "过敏", "預算", "预算", "块钱", "美元", "알레르기", "알러지", "예산", "달러", "싫어", "아레르기", "アレルギー", "予算",
+  "orcamento", "alergia", "alergico", "alergica", "allergique", "sem carne", "sans viande", "walang karne", "paisa", "paise",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 
@@ -80,6 +86,9 @@ export const HINTS = [
   "someone's situation", "someone has", "someone can't", "someone cant", "somebody can't", "somebody cant",
   "you-know-what", "🤫", "got shorter", "shorter list", "list got shorter", "fewer options", "fewer places", "fewer choices",
   "last to answer", "replied late", "way late", "answered late", "trimmed", "narrowed", "a few more before", "more options before", "before we checked", "once everyone answered", "after everyone answered",
+  "for someone", "for one of you", "for one of us", "for one person", "particular person", "made the list shorter", "list shorter",
+  "guess why", "you can guess", "usual suspects", "not on the list", "aren't on the list", "isn't on the list", "cut the options", "cut the shortlist",
+  "narrow things down", "helped narrow", "kind of limit",
 ];
 
 // Words that say something was removed. In the group's view nothing is ever removed, only shown.

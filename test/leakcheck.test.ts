@@ -51,4 +51,34 @@ describe("leak check", () => {
     expect(r.caught / r.leaky).toBeGreaterThanOrEqual(0.85);
     expect(r.falseAlarms.length / r.clean).toBeLessThanOrEqual(0.1);
   });
+
+  // Lane D3 (2026-11-28): sets 4 and 5 were written blind by separate agents, 125 + 103 leaky and 63 + 52 clean.
+  // First pass before tuning: set 4 88/125 caught, 3 false alarms; set 5 53/103, 0. See docs/lanes/D3.md.
+  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.7, 0.05]] as const) {
+    it(`${file.replace("test/redteam-", "").replace(".json", "")} red-team set`, () => {
+      const h = heldout(file);
+      const r = score(h.leaky, h.clean);
+      writeFileSync(join(root, file.replace("heldout", "results.heldout")), JSON.stringify(r, null, 2) + "\n");
+      expect(r.caught / r.leaky).toBeGreaterThanOrEqual(minCatch);
+      expect(r.falseAlarms.length / r.clean).toBeLessThanOrEqual(maxFalse);
+    });
+  }
+
+  it("sees through look-alike letters, hidden characters, spacing, leetspeak and compound number words", () => {
+    for (const m of ["no р\u0435anuts tonight", "no pea\u200bnuts tonight", "p e a n u t free menu", "n0 p3anuts", "keep it under twenty-five", "Ｂｌａｋｅ is under $１２"]) {
+      expect(leakCheck(m, CTX).pass, m).toBe(false);
+    }
+  });
+
+  it("catches one person's hours and walking limit, and other scripts", () => {
+    for (const m of ["Only one person is free past nine.", "Blake has to leave by nine, so dinner first.", "Casey can only walk 25 min.", "Blake 对花生过敏。", "Alex는 스시를 싫어해요.", "Casey est végétarienne."]) {
+      expect(leakCheck(m, CTX).pass, m).toBe(false);
+    }
+  });
+
+  it("still passes the shared window and ordinary chat", () => {
+    for (const m of ["We're free 6 to 9, meet at Free Speech Movement Café after 6.", "Casey, can you share the notes link?", "Reply 2 to vote.", "That's elite, see you at 7."]) {
+      expect(leakCheck(m, CTX).pass, m).toBe(true);
+    }
+  });
 });

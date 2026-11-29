@@ -52,16 +52,42 @@ const PLACE_STOP = new Set(["the", "top", "dog", "best", "good", "house", "place
   "food", "cafe", "café", "caffe", "coffee", "kitchen", "grill", "bar", "garden", "golden", "bear", "and", "&", "co", "berkeley",
   "restaurant", "express", "shop", "deli", "market", "union", "student", "library", "hall", "center", "centre", "glade", "memorial"]);
 
+// Look-alike letters from other scripts that a message can use to dodge a word ("реanut" with a Cyrillic р).
+const HOMOGLYPHS: Record<string, string> = {
+  а: "a", в: "b", е: "e", ё: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ї: "i", ј: "j", ѕ: "s", ԁ: "d", ɡ: "g", һ: "h",
+  α: "a", β: "b", ε: "e", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
+};
+const HOMOGLYPH_RE = new RegExp(`[${Object.keys(HOMOGLYPHS).join("")}]`, "gu");
+const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+
 export function normalize(msg: string): string {
-  let t = msg.normalize("NFKC").toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/️/g, "");
+  let t = msg.normalize("NFKC").replace(/[­​-‏⁠-⁤﻿]/g, "").toLowerCase();
+  // Latin accents fold away ("végétarienne" -> "vegetarienne"); other scripts are left whole.
+  t = t.replace(/[\u00c0-\u024f]/g, (c) => c.normalize("NFD").replace(/\p{M}/gu, ""));
+  t = t.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/️/g, "");
+  // A word written in look-alike letters: map only tokens that mix Latin with another script, or are short enough to be a dodge.
+  t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_RE.test(w) && (/[a-z]/.test(w) || w.length <= 8) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
+  // "p e a n u t", "p.e.a.n.u.t": four or more single letters in a row become one word.
+  t = t.replace(/(?<![\p{L}\p{N}])\p{L}(?:[ .\-_*·]\p{L}){3,}(?![\p{L}\p{N}])/gu, (m) => m.replace(/[ .\-_*·]/g, ""));
   for (const p of ALLOWED_PHRASES) t = t.split(p).join(" ");
+  // "twenty-five" is 25, not "20-5".
+  t = t.replace(new RegExp(`${B}(twenty|thirty|forty|fifty)[- ](${Object.keys(UNITS).join("|")})${E}`, "gu"), (m, tens: string, u: string) => m.replace(`${tens}${m.includes("-") ? "-" : " "}${u}`, String(NUMBER_WORDS[tens] + UNITS[u])));
   t = t.replace(new RegExp(`${B}(${Object.keys(NUMBER_WORDS).join("|")})${E}`, "gu"), (m, w: string) => m.replace(w, String(NUMBER_WORDS[w])));
   return t;
 }
 
+/** Leetspeak inside a word ("p3anut", "n0 nu7s"): only tokens that mix letters with digits or symbols. */
+function deleet(text: string): string {
+  const map: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
+  return text.replace(/[\p{L}0-9@$!]*\p{L}[\p{L}0-9@$!]*/gu, (w) => (/[0-9@$!]/.test(w) && /\p{L}{2}/u.test(w) ? w.replace(/[0-9@$!]/g, (c) => map[c] ?? c) : w));
+}
+
 function has(text: string, word: string): boolean {
   if (/^\p{Extended_Pictographic}/u.test(word)) return text.includes(word);
-  return new RegExp(B + esc(word) + (PREFIX_WORDS.has(word) ? "" : E), "u").test(text);
+  // Chinese, Japanese and Korean words sit inside longer runs of letters ("对花生过敏", "스시를"), so match them anywhere.
+  if (/[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(word)) return text.includes(word);
+  // A plain plural or possessive counts too ("wallets", "limits", "nut's").
+  return new RegExp(B + esc(word) + (PREFIX_WORDS.has(word) ? "" : "(?:s|es|'s)?" + E), "u").test(text);
 }
 
 function edit1(a: string, b: string): boolean {
@@ -91,8 +117,15 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
   return [n.trim(), ...toks];
 }
 
+// Someone's own hours, and words that point at one person (the shared window alone is fine to post).
+const AVAIL = /(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them))(?![\p{L}])/u;
+// Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
+const ANSWER_WORD = /(?:^|[^\p{L}])(?:answer|answers|answered|reply|replied|replies|response|responded|form|submitted)(?![\p{L}])/u;
+
 export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   const text = normalize(msg);
+  const leet = deleet(text);
   const tokens = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const sentences = text.split(/[.!?\n;]+/);
   const hits = new Set<string>();
@@ -104,7 +137,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     );
   for (const { key, category } of ctx.terms) {
     const words = termWords(key, category);
-    if (words.some((w) => has(text, w))) hits.add(category);
+    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)))) hits.add(category);
     else if (words.some((w) => w.length >= 5 && !w.includes(" ") && tokens.some((t) => t.length >= 5 && edit1(t, w)))) hits.add(category);
   }
 
@@ -115,6 +148,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     if (new RegExp(`(?:under|below|less than|max|at most|no more than|up to|around|about|~|budget|cap|limit|ceiling)\\W{0,4}\\$?${b}(?![\\d:])`, "u").test(text)) hits.add("budget number");
   }
   if (/[💸💰💵🤑]/u.test(text)) hits.add("money");
+  if (/\d\s?(?:cap|max|limit|ceiling)(?![\p{L}])/u.test(text)) hits.add("budget number");
 
   // 3. Any word that only appears when talking about a limit.
   const limitWord = (s: string) => LIMIT_WORDS.some((w) => has(s, w));
@@ -127,7 +161,13 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   const hint = (s: string) => HINTS.some((h) => (/^\p{Extended_Pictographic}/u.test(h) ? s.includes(h) : s.includes(h)));
   if (hint(text)) hits.add("hint");
   // "after Blake answered", "once the third form came in": options changing because of one person.
-  if (/(?:after|once|since|when)\s+(?:\S+\s+){0,2}(?:answered|submitted|filled|replied|joined|responded)|(?:form|answer|response|entry)s?\s+(?:came in|was in|got in)/u.test(text)) hits.add("hint");
+  if (/(?:after|once|since|when)\s+(?:\S+\s+){0,2}(?:answered|submitted|filled|replied|joined|responded)|(?:form|answer|response|entry|reply)s?\s+(?:came in|was in|got in)/u.test(text)) hits.add("hint");
+  if (/(?:just|finally|then|already)\s+(?:answered|submitted|replied|responded)|(?:waiting|still waiting)\s+(?:on|for)\s+\S+\s+(?:answer|reply|response|form)|(?:answered|replied|responded)\s+within|list\s+(?:changed|was (?:bigger|longer)|got (?:bigger|longer|smaller))/u.test(text)) hits.add("hint");
+  // One person's hours: "only one person is free past nine", "Blake has to leave by nine", "Casey is free until 11 but others bail".
+  for (const s of sentences) {
+    const t = s.replace(/free speech/g, " ");
+    if (AVAIL.test(t) && PERSON_REF.test(t)) hits.add("time limit");
+  }
 
   // 5. Excluded places, and removal language next to a place or food.
   const shown = new Set(ctx.shownPlaces.flatMap((p) => normalize(p).split(/[^\p{L}\p{N}]+/u)));
@@ -142,7 +182,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   // 6. A name, nickname, @handle or initial in the same sentence as anything above.
   const raw = msg.normalize("NFKC").split(/[.!?\n;]+/);
   sentences.forEach((s, i) => {
-    const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s);
+    const sensitive = limitWord(s) || termHit(s) || hint(s) || money.test(s) || /[💸💰💵🤑]/u.test(s) || AVAIL.test(s.replace(/free speech/g, " ")) || ANSWER_WORD.test(s);
     if (!sensitive) return;
     for (const name of ctx.names) {
       const n = name.toLowerCase();
