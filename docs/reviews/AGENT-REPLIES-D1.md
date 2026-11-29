@@ -431,7 +431,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Nia:** Got it: no spending limit.
 
 ### 107. Kai → Defuse privately: "same as last time"
-- **to Kai:** I don't keep answers from earlier plans, so tell me again here. What time works for you?
+- **to Kai:** I don't carry answers over from earlier plans, so tell me again here. What time works for you?
 
 ### 108. Kai → Defuse privately: "whatever works for everyone"
 - (tapback ✅ in private)

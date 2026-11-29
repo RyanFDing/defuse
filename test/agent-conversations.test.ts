@@ -520,3 +520,13 @@ describe("held-out Group E (lane D1)", () => {
     expect(intentOf("i vote 2", { voting: true })).toEqual({ kind: "vote", choice: 2 });
   });
 });
+
+describe("PSYCH-D1-GROUP-E", () => {
+  it("a bare 'free' answers the spending question as free places only; 'free after 6' stays a time", async () => {
+    const { parseLimits } = await import("../src/agent/parse");
+    const plan = { title: "Dinner", organiser_name: "Maya", size: 5, days: ["2026-12-04"], from_hour: 10, to_hour: 22, session_hours: 2 };
+    const b = (x: string) => parseLimits(x, plan as never).entry.budget;
+    for (const x of ["free", "Free!", "it has to be free", "free please", "after 6, free"]) expect(b(x), x).toBe(0);
+    for (const x of ["free after 6", "free 6-9", "gluten free", "free all day"]) expect(b(x), x).toBeUndefined();
+  });
+});

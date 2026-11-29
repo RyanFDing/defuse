@@ -123,6 +123,9 @@ function hourOf(n: number, ampm: string | undefined, plan: PlanShape, end = fals
   return inside(n + 12) || !inside(n) ? n + 12 : n;
 }
 
+// A clause that is just "free" answers the spending question, which says "free" works (PSYCH-D1-GROUP-E M1). "free after 6" is a time.
+const FREE_ALONE = /(^|[,;.]\s*)(?:it has to be |has to be |just |only |honestly )?free(?: only| please| pls| plz| stuff| places| spots| things| stuff only)?\s*(?=$|[,;.!])/;
+
 /** Reads a private message into an entry. Returns only the parts it found; `found` lists them for the echo back. */
 export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Entry>; found: string[] } {
   const t = norm(text).replace(new RegExp(`\\b(${Object.keys(NUMBER_WORDS).join("|")})\\b`, "g"), (w) => String(NUMBER_WORDS[w]));
@@ -134,7 +137,7 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   const money = /\$\s?(\d+)|(\d+)\s?(?:\$|dollars?|bucks?|usd)|(?<!\b(?:after|before|at|by|till|until|from|free)\s)(?:up to|max|under|around|about|like(?!\s\d{1,2}\s?(?:to|till|until|-|–)\s?\d)|spend(?:ing)? (?:more than|over|under)|(?:make|change) (?:it|mine|that)(?=\s(?:1[3-9]|[2-9]\d|\d{3})\b)|(?:change|make|set|put)\b(?![^.!?\d]{0,20}\b(?:time|hour)s?\b)[^.!?\d]{0,20}\bto)\s(\d{2,3})(?!\s?(?:am|pm|:|min|-))\b|(?<!\b(?:after|before|at|by|till|until|from)\s)\b(\d{2,3})\s?(?:-?ish|max|tops|at most|or less|or under)\b/.exec(t);
   // "kind of broke" is a tight budget, not a promise of $0: only explicit words mean free places (lane D1, VOICE-CHECK-D1 #8).
   // "can't spend more than $20" is a $20 limit, not free places (D1-CODE-REVIEW M3).
-  if (/\b(free only|only free|no money|zero dollars|can'?t spend(?=\s*(?:anything|any money|$|[.!?,])))/.test(t) || /(^|\s)\$0\b/.test(t)) entry.budget = 0;
+  if (/\b(free only|only free|no money|zero dollars|can'?t spend(?=\s*(?:anything|any money|$|[.!?,])))/.test(t) || /(^|\s)\$0\b/.test(t) || FREE_ALONE.test(t)) entry.budget = 0;
   else if (money) {
     const n = Number(money[1] ?? money[2] ?? money[3] ?? money[4]);
     const bands: Exclude<Budget, null>[] = [10, 15, 20, 25, 30]; // 25 matches the web chips (lane D1: "25 max" read as $20)
