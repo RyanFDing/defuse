@@ -350,7 +350,7 @@ export class Agent {
       case "bot": return reply(W.bot);
       case "what": return reply(p ? W.what : W.noPlan); // someone with no plan gets who Defuse is and how to start one
       case "who-sees": return reply(W.whoSees);
-      case "help": return reply(W.help);
+      case "help": return reply(/\bvote\b/i.test(msg.text) ? W.howVote : W.help); // "how do i vote": the answer first (VOICE-CHECK-D1-116 #87)
       case "others": return reply(W.noShare); // before any reading, so "who's the broke one" never saves a limit (lane D1)
       case "skip": return reply(W.skip);
       // In a one-to-one thread "here" would mean this thread (VOICE-CHECK-D1-FINAL #95).
@@ -418,7 +418,7 @@ export class Agent {
     const readText = lastAsked === "spend" && /^\s*\$?\d{1,3}\s*(ish)?\s*\??\s*$/i.test(rest.join(" ")) ? "$" + rest.join(" ").replace(/[^\d]/g, "") : rest.join(", ");
     const parsed = nothing ? { entry: {}, found: [] as string[] } : await this.read(p, readText);
     if (!parsed.found.length && !nothing) {
-      if (/\b(can|could|will|would) you\b|\b(book|reserve|order|pay|call)\b/i.test(msg.text)) return reply(W.cantDo);
+      if (/\b(can|could|will|would) you\b|\b(book|reserve|order|pay|call)\b/i.test(msg.text)) return reply(W.cantDoPrivate);
       // One or two bare words ("mushrooms??", "bell peppers") may be a food; a sentence ("did it work?", "sorry about that") is not (lane D1).
       const bare = /^\s*([a-z]{3,20}(?: [a-z]{3,20})?)\s*[?!.]*\s*$/i.exec(msg.text);
       if (bare && !/\b(hi|hey|hello|yo|sup|what|why|how|who|when|where|ok|okay|yes|yeah|yep|sure|thanks?|sorry|you|your|this|that|it|its|did|does|work|about|are|the|and|but|wait|huh|hmm+|please|again|done|maybe|idk|dunno|lol|bot)\b/i.test(bare[1])) return reply(W.confirmFood(bare[1].toLowerCase()));

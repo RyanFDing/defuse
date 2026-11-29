@@ -70,7 +70,7 @@ export const W = {
   whoSees: "Not the group, and not the person who started the plan: they see places that fit everyone, never anyone's answers. Whoever runs Defuse can read what you send me, and so can the services that carry my texts and help me read them.",
   noShare: "No, I don't tell anyone in the group what someone else told me, not even whoever started the plan. The group only sees places that work for everyone.",
   skip: "Nothing happens, and I won't text you about it again. I plan with the answers I have; nobody in the chat is told who answered, and whoever started the plan sees at most how many.",
-  nothingToLock: "Nothing to lock yet: the places aren't up. Say \"go\" in the group when you want them posted.",
+  nothingToLock: "Nothing to lock yet: the places aren't up.",
   couldNotStart: "I couldn't start the plan just now, and nothing was saved. Say \"defuse plan\" and the day in the group again in a few minutes.",
   whoSeesGroup: "Anything you text me privately stays out of this chat. It only sees places that work for everyone.",
   help: "Text me here what to plan around. In the group, reply with a number to vote. Text stop anytime.",
@@ -87,6 +87,8 @@ export const W = {
   placeQuestion: "I don't know more about the places than the list says, and prices are estimates. The places fit the answers I had when I posted them. If you want a different price limit, text me the most you'd like to spend.",
   // Sent in the group during the vote (PSYCH-D1-NEW-LINES M1): addressed to anyone, no promise the list will change.
   somewhereElse: (organiser: string) => `If these don't work, anyone can text me privately what to plan around. I update the list on the hour once enough answers have changed, unless ${org(organiser, false)} locks the plan first.`,
+  howVote: "Reply in the group with the number of the place you want, or react 👍 to it. Your newest vote counts.",
+  cantDoPrivate: "No, I can't do that. I plan around times, spending and food; text me any of those.",
   cantDo: "No, I can't do that. I plan around times, spending and food; text me those privately.",
   noPlan: "I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say \"defuse plan dinner Thursday\".",
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,

@@ -254,7 +254,7 @@ describe("questions and can't-dos", () => {
     const h = harness();
     await h.group(ALEX, "defuse plan dinner friday");
     await h.dm(BLAKE, "can you book us a table?");
-    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^No, I can.t do that\. I plan around times, spending and food; text me those privately/);
+    expect(texts(h.sent, "private", BLAKE).at(-1)).toMatch(/^No, I can.t do that\. I plan around times, spending and food; text me any of those/);
     await h.group(ALEX, "defuse plan karaoke saturday");
     expect(texts(h.sent, "group").at(-1)).toMatch(/^The dinner is still going, so I can't start another yet/);
   });

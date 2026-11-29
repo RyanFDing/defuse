@@ -169,12 +169,14 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   // "no mushrooms", "allergic to kiwi": unknown foods, one word, after a cue.
   for (const m of t.matchAll(/(?:allergic to|i don'?t (?:eat|drink)|i can'?t (?:eat|drink)|no|avoid|hate)\s+([a-z]{3,20})\b/g)) {
     const w = m[1];
-    if (/^(limits?|budget|problems?|issues?|worries|preferences?|restrictions?|allergies|dietary|thanks|idea|clue|rush|way|one|plans?|time|money|meat|need|rush|pressure)$/.test(w)) continue;
+    if (/^(limits?|budget|problems?|issues?|worries|preferences?|restrictions?|allergies|dietary|thanks|idea|clue|rush|way|one|plans?|time|money|meat|need|rush|pressure|tree|pine)$/.test(w)) continue; // "tree"/"pine" begin "tree nuts" / "pine nuts"
     if (!Object.values(DIET_WORDS).flat().includes(w)) avoid.add(canonical(w));
   }
   if (diet.has("vegetarian") || diet.has("vegan")) avoid.delete("meat");
   // "gluten free" is already said by the diet: keep "gluten" in the entry, but don't echo "no gluten" as well (lane D1).
   const echo = [...avoid].filter((w) => !(w === "gluten" && diet.has("gluten-free")));
+  // A bare "nuts" ("no nuts", "nut allergy") covers peanuts too: people rarely mean tree nuts only, and missing one is the unsafe side (VOICE-CHECK-D1-116 #103).
+  if (avoid.has("tree nut") && !avoid.has("peanut") && /\bnuts?\b/.test(t.replace(/\b(tree|pine|dough|coco|wing)\s?nuts?\b/g, ""))) { avoid.add("peanut"); echo.unshift("peanut"); }
   if (avoid.size) { entry.avoid = [...avoid].slice(0, 30); if (echo.length) found.push("no " + listWords(echo.map(plural))); }
 
   // Walking.

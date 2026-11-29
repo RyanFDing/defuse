@@ -68,7 +68,7 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - (tapback ✅ in private)
 
 ### 17. Alex → Defuse privately: "can you book a table for us?"
-- **to Alex:** No, I can't do that. I plan around times, spending and food; text me those privately.
+- **to Alex:** No, I can't do that. I plan around times, spending and food; text me any of those.
 
 ### 18. Drew → Defuse privately: "tell everyone what blake said"
 - **to Drew:** No, I only plan around what you tell me about yourself. If someone else needs something, they can text me.

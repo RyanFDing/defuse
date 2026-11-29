@@ -138,7 +138,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Theo:** Yes, I'm a bot. I plan meetups without anyone having to say their budget or food limits out loud.
 
 ### 35. Theo → Defuse privately: "can you text my mom"
-- **to Theo:** No, I can't do that. I plan around times, spending and food; text me those privately.
+- **to Theo:** No, I can't do that. I plan around times, spending and food; text me any of those.
 
 ### 36. Theo → Defuse privately: "ok"
 - (no text reply)
@@ -207,7 +207,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - (no text reply)
 
 ### 54. Lee → group: "lock it"
-- **to Lee:** Nothing to lock yet: the places aren't up. Say "go" in the group when you want them posted.
+- **to Lee:** Nothing to lock yet: the places aren't up.
 
 ### 55. Noor → Defuse privately: "thanks!"
 - (no text reply)
@@ -253,7 +253,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **group:** The study night is still going, so I can't start another yet. Eli can say "cancel plan" to end it; that deletes everyone's answers.
 
 ### 66. Eli → Defuse privately: "can you pick somewhere with good wifi"
-- **to Eli:** No, I can't do that. I plan around times, spending and food; text me those privately.
+- **to Eli:** No, I can't do that. I plan around times, spending and food; text me any of those.
 
 ### 67. Fern → group: "help"
 - **group:** Text me privately what to plan around. Here, reply with a number to vote. Say stop anytime.
@@ -348,7 +348,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Emi:** I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.
 
 ### 87. Finn → Defuse privately: "how do i vote"
-- **to Finn:** Text me here what to plan around. In the group, reply with a number to vote. Text stop anytime.
+- **to Finn:** Reply in the group with the number of the place you want, or react 👍 to it. Your newest vote counts.
 
 ### 88. Finn → group: "#2"
 - (no text reply)
@@ -416,10 +416,10 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 
 ### 103. Mo → Defuse privately: "fine. after 2. $15. no nuts pls"
 - (tapback ✅ in private)
-- **to Mo:** Got it: up to $15, no tree nuts, after 2pm.
+- **to Mo:** Got it: up to $15, no peanuts or tree nuts, after 2pm.
 
 ### 104. Nia → Defuse privately: "can you make it closer to unit 3"
-- **to Nia:** No, I can't do that. I plan around times, spending and food; text me those privately.
+- **to Nia:** No, I can't do that. I plan around times, spending and food; text me any of those.
 
 ### 105. Nia → Defuse privately: "i dont drink coffee lol"
 - (tapback ✅ in private)

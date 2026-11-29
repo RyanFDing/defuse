@@ -530,3 +530,14 @@ describe("PSYCH-D1-GROUP-E", () => {
     for (const x of ["free after 6", "free 6-9", "gluten free", "free all day"]) expect(b(x), x).toBeUndefined();
   });
 });
+
+describe("VOICE-CHECK-D1-116", () => {
+  it("#103: a bare 'nuts' covers peanuts too; 'tree nuts' and 'pine nuts' don't", async () => {
+    const { parseLimits } = await import("../src/agent/parse");
+    const plan = { title: "Dinner", organiser_name: "Maya", size: 5, days: ["2026-12-04"], from_hour: 10, to_hour: 22, session_hours: 2 };
+    const avoid = (x: string) => [...(parseLimits(x, plan as never).entry.avoid ?? [])].sort();
+    expect(avoid("no nuts pls")).toEqual(["peanut", "tree nut"]);
+    expect(avoid("nut allergy")).toEqual(["peanut", "tree nut"]);
+    expect(avoid("no tree nuts")).toEqual(["tree nut"]);
+  });
+});
