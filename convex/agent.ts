@@ -42,7 +42,7 @@ export const handleWebhook = internalMutation({
   args: { body: v.any(), keys: v.array(v.string()) },
   handler: async (ctx, a): Promise<Action[]> => {
     const { row, state, seen, handled, sent } = await load(ctx);
-    const msg = parseWebhook(a.body, seen, names(), sent);
+    const msg = parseWebhook(a.body, seen, names(), sent, process.env.SENDBLUE_FROM_NUMBER ?? "");
     if (!msg || handled.includes(msg.id)) return []; // the relay retries; each message is handled once
     const agent = agentWith(ctx, state, [...a.keys]);
     const out = await agent.handle(msg);

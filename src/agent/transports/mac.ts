@@ -37,13 +37,15 @@ export function decodeAttributedBody(blob: Uint8Array | null | undefined): strin
 interface Row {
   ROWID: number; guid: string; text: string | null; attributedBody: Uint8Array | null; is_from_me: number; date_ms: number;
   associated_message_type: number | null; associated_message_guid: string | null; item_type: number | null; handle: string | null;
-  chat_guid: string; chat_id: number; style: number; service: string | null;
+  chat_guid: string; chat_id: number; style: number; service: string | null; emoji: string | null;
 }
 
 export interface ReadResult {
   inbound: Inbound[];
   /** The chat.db row of each inbound message, so the runner can record each one as handled before sending its replies. */
   rowids: number[];
+  /** Members of the groups read whose only handle in chat.db is SMS: their private texts must go through the SMS account. */
+  smsOnly: string[];
   lastRowid: number;
   ownSent: { guid: string; chat: string; text: string }[];
 }
@@ -61,9 +63,12 @@ function columns(db: Db, table: string): Set<string> {
 /** Strips the placeholder characters Messages leaves where an attachment or a rich link was. */
 const clean = (s: string) => s.replace(/[\uFFFC\uFFFD\u0000]/g, "").trim();
 
-// associated_message_type: 2000-2006 add a tapback (2006 = any emoji, newer macOS), 3000-3006 remove one, others
-// (stickers, edits) are not messages to the agent. item_type other than 0 is a group event (renamed, someone added or left).
-const isAddTapback = (t: number) => t >= 2000 && t <= 2006;
+// associated_message_type: 2000 love, 2001 like, 2002 dislike, 2003 laugh, 2004 emphasize, 2005 question, 2006 any emoji
+// (newer macOS, the emoji in associated_message_emoji); 3000-3006 remove one; others (stickers, edits) are not messages to
+// the agent. Only love, like, emphasize and a positive emoji count as a vote: a dislike or a question on option 2 is not
+// a vote for it. item_type other than 0 is a group event (renamed, someone added or left).
+const POSITIVE_EMOJI = /^(👍|❤️|❤|‼️|‼|🔥|😍|🙌|💯)/u;
+const isVoteTapback = (t: number, emoji: string | null) => t === 2000 || t === 2001 || t === 2004 || (t === 2006 && !!emoji && POSITIVE_EMOJI.test(emoji));
 
 /** New messages since `after`, as Inbound for the agent. Messages the Mac sent come back in `ownSent` (for matching tapbacks to options). */
 export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef[] = []): ReadResult {
@@ -75,14 +80,25 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
     SELECT m.ROWID, m.guid, m.text, ${col("attributedBody", "NULL")} AS attributedBody, m.is_from_me,
            CASE WHEN m.date > 100000000000 THEN m.date / 1000000 ELSE m.date * 1000 END AS date_ms,
            ${col("associated_message_type", "0")} AS associated_message_type, ${col("associated_message_guid", "NULL")} AS associated_message_guid,
-           ${col("item_type", "0")} AS item_type,
+           ${col("item_type", "0")} AS item_type, ${col("associated_message_emoji", "NULL")} AS emoji,
            h.id AS handle, c.guid AS chat_guid, c.ROWID AS chat_id, c.style, ${cc.has("service_name") ? "c.service_name" : "NULL"} AS service
     FROM message m
     JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
     JOIN chat c ON c.ROWID = cmj.chat_id
     LEFT JOIN handle h ON h.ROWID = m.handle_id
-    WHERE m.ROWID > ? ORDER BY m.ROWID LIMIT 500`).all(after) as Row[];
-  const out: ReadResult = { inbound: [], rowids: [], lastRowid: after, ownSent: [] };
+    WHERE m.ROWID IN (SELECT ROWID FROM message WHERE ROWID > ? ORDER BY ROWID LIMIT 500)
+    ORDER BY m.ROWID`).all(after) as Row[];
+  // The limit counts messages, not joined rows, so a message joined to two chats is never split across two reads.
+  const out: ReadResult = { inbound: [], rowids: [], lastRowid: after, ownSent: [], smsOnly: [] };
+  const hc = columns(db, "handle");
+  const smsOnly = new Set<string>();
+  const markSms = (members: Person[]) => {
+    if (!hc.has("service")) return;
+    for (const m of members) {
+      const services = (db.prepare(`SELECT service FROM handle WHERE id = ?`).all(m.handle) as { service: string | null }[]).map((x) => (x.service ?? "").toUpperCase());
+      if (services.length && !services.includes("IMESSAGE")) smsOnly.add(m.handle);
+    }
+  };
   const membersOf = (chatId: number): Person[] =>
     (db.prepare(`SELECT h.id FROM chat_handle_join chj JOIN handle h ON h.ROWID = chj.handle_id WHERE chj.chat_id = ?`).all(chatId) as { id: string }[])
       .map((r) => ({ handle: r.id, name: cfg.names[r.id] ?? "" }));
@@ -91,11 +107,12 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
     const chat = db.prepare(`SELECT ROWID FROM chat WHERE guid = ?`).get(g) as { ROWID: number } | undefined;
     if (chat) for (const m of membersOf(chat.ROWID)) allowedMembers.add(m.handle);
   }
-  const seenGuid = new Set<string>();
-  for (const r of rows) {
+  // One message joined to two chats is handled once, through the chat the agent may act in (a configured group, else a 1:1).
+  const rank = (r: Row) => (cfg.groups.includes(r.chat_guid) ? 0 : r.style !== 43 ? 1 : 2);
+  const best = new Map<number, Row>();
+  for (const r of rows) { const b = best.get(r.ROWID); if (!b || rank(r) < rank(b)) best.set(r.ROWID, r); }
+  for (const r of best.values()) {
     out.lastRowid = Math.max(out.lastRowid, r.ROWID);
-    if (seenGuid.has(r.guid)) continue; // one message joined to two chats: handle it once
-    seenGuid.add(r.guid);
     const text = clean(r.text ?? decodeAttributedBody(r.attributedBody) ?? "");
     const isGroup = r.style === 43;
     const assoc = Number(r.associated_message_type ?? 0);
@@ -114,16 +131,17 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
       continue;
     }
     const msg: Inbound = { ...base, thread: { kind: "group", id: r.chat_guid }, members: membersOf(r.chat_id), membersComplete: true };
+    markSms(msg.members!);
     if (assoc) {
-      // Only an added tapback counts; taking one back doesn't change a vote (the agent has no "unvote").
-      if (!isAddTapback(assoc) || !r.associated_message_guid) continue;
+      // Only an added like/love/emphasis counts; taking one back doesn't change a vote (the agent has no "unvote").
+      if (!isVoteTapback(assoc, r.emoji) || !r.associated_message_guid) continue;
       msg.reaction = { targetRef: r.associated_message_guid.replace(/^(p:\d+\/|bp:)/, ""), emoji: "👍" };
       msg.text = "";
     } else {
       const tr = reactionFromText(text);
       if (tr) {
         // An SMS member's tapback arrives as text quoting the bubble. Matched to an option it's a vote; otherwise it's dropped.
-        const ref = tr.remove ? null : lookup(sentBook, r.chat_guid, tr.quoted);
+        const ref = tr.remove || !tr.positive ? null : lookup(sentBook, r.chat_guid, tr.quoted);
         if (!ref) continue;
         msg.reaction = { targetRef: `ref:${ref}`, emoji: "👍" };
         msg.text = "";
@@ -132,6 +150,7 @@ export function readNew(db: Db, after: number, cfg: MacConfig, sentBook: SentRef
     out.inbound.push(msg);
     out.rowids.push(r.ROWID);
   }
+  out.smsOnly = [...smsOnly];
   return out;
 }
 
@@ -183,6 +202,8 @@ export async function macCycle(d: CycleDeps): Promise<number> {
   c.sent ??= [];
   c.sms ??= {};
   const r = readNew(d.db, c.lastRowid, d.cfg, c.sent);
+  // The agent texts people first, so whether someone is SMS-only is learned from the group's handles, not only from their replies.
+  for (const h of r.smsOnly) c.sms[h] = true;
   // Match our own sent option bubbles to their message guids, so a tapback on one counts as a vote for it.
   for (const own of r.ownSent) {
     const i = c.pending.findIndex((p) => p.chat === own.chat && p.text.trim() === own.text);

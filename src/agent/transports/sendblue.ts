@@ -3,7 +3,7 @@
 // What is still UNCONFIRMED is marked here, in this one file, so it can be fixed after the first live send
 // (checklist: docs/IMESSAGE-FIRST-SEND.md).
 import type { Action, Inbound, Person } from "../types";
-import { lookup, reactionFromText, remember, type SentRef } from "./reactions";
+import { lookup, reactionFromText, remember, sameHandle, type SentRef } from "./reactions";
 
 export interface SendblueConfig {
   apiKeyId: string;
@@ -25,17 +25,19 @@ const truthy = (x: unknown) => x === true || x === "true";
  * Turns a webhook body into an Inbound for the agent, or null for things the agent ignores: its own messages, status
  * callbacks, reactions it can't place, and photos with no words.
  * `sent` holds the agent's recent option bubbles, so a tapback that arrives as quoted text can count as a vote.
+ * `ownLine` is the configured line (SENDBLUE_FROM_NUMBER): it is never a member, whatever the webhook's own fields say.
  */
-export function parseWebhook(body: unknown, seen: SeenMembers, names: Record<string, string> = {}, sent: SentRef[] = []): Inbound | null {
+export function parseWebhook(body: unknown, seen: SeenMembers, names: Record<string, string> = {}, sent: SentRef[] = [], ownLine = ""): Inbound | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
   if (truthy(b.is_outbound)) return null;
   const content = (typeof b.content === "string" ? b.content : "").replace(/[￼\u0000]/g, "").slice(0, 2000).trim();
   // SDK: from_number is the sender; number is "from_number for inbound"; to_number / sendblue_number is the line.
   // UNCONFIRMED for group messages: the SDK gives no group-specific rule, so the same fields are assumed.
-  const line = str(b.sendblue_number) || str(b.to_number);
+  const lines = [ownLine, str(b.sendblue_number), str(b.to_number)].filter(Boolean);
+  const isLine = (h: string) => lines.some((l) => sameHandle(l, h));
   const from = str(b.from_number) || str(b.number);
-  if (!from || from === line || (!b.from_number && from === str(b.to_number))) return null;
+  if (!from || isLine(from)) return null;
   // Dedupe on the relay's handle; without one, on the message's own fields, so a retry is recognised (SECURITY-REVIEW-2 m6).
   const id = str(b.message_handle) || `${from}|${str(b.group_id)}|${str(b.date_sent)}|${content.slice(0, 200)}`;
   const at = Date.parse(str(b.date_sent)) || Date.now();
@@ -45,34 +47,36 @@ export function parseWebhook(body: unknown, seen: SeenMembers, names: Record<str
   // names no target or kind. UNCONFIRMED what `content` holds then; if it quotes an option bubble it counts as a vote.
   const tr = reactionFromText(content);
   if (truthy(b.is_reaction) || tr) {
-    if (!groupId || !tr || tr.remove) return null; // a tapback in a private thread is never an answer
+    if (!groupId || !tr || tr.remove || !tr.positive) return null; // never an answer; only a like, love or emphasis is a vote
     const ref = lookup(sent, groupThreadId(groupId), tr.quoted);
     if (!ref) return null;
-    return { id, thread: { kind: "group", id: groupThreadId(groupId) }, from, text: "", at, members: membersFor(b, groupId, line, seen, from, names), membersComplete: Array.isArray(b.participants) && b.participants.length > 0, reaction: { targetRef: ref, emoji: "👍" }, ...sms };
+    return { id, thread: { kind: "group", id: groupThreadId(groupId) }, from, text: "", at, ...membersFor(b, groupId, isLine, seen, from, names), reaction: { targetRef: ref, emoji: "👍" }, ...sms };
   }
   if (!content) return null; // media only (media_url) with no words: nothing to read
   if (!groupId) return { id, thread: { kind: "private", id: from }, from, text: content, at, ...sms };
-  const members = membersFor(b, groupId, line, seen, from, names);
-  return { id, thread: { kind: "group", id: groupThreadId(groupId) }, from, text: content, at, members, membersComplete: Array.isArray(b.participants) && b.participants.length > 0, ...sms };
+  return { id, thread: { kind: "group", id: groupThreadId(groupId) }, from, text: content, at, ...membersFor(b, groupId, isLine, seen, from, names), ...sms };
 }
 
 /**
  * The group's members. SDK: group webhooks carry `participants` ("List of participants for group messages"); when it is
- * there it is the whole group, so the agent texts everyone once, as on a Mac, and knows a group of three is three.
- * UNCONFIRMED whether the line itself is in that list (it is filtered out either way). Without the list, members are
- * learned as they speak.
+ * there and readable it is the whole group, so the agent texts everyone once, as on a Mac, and knows a group of three is
+ * three. The line itself is removed (UNCONFIRMED whether the list includes it). The list is trusted only if every entry
+ * reads as a handle and the sender is in it; otherwise members are learned as they speak and the group counts as
+ * incomplete, as before.
  */
-function membersFor(b: Record<string, unknown>, groupId: string, line: string, seen: SeenMembers, from: string, names: Record<string, string>): Person[] {
+function membersFor(b: Record<string, unknown>, groupId: string, isLine: (h: string) => boolean, seen: SeenMembers, from: string, names: Record<string, string>): { members: Person[]; membersComplete: boolean } {
   const list = (seen[groupId] ??= []);
-  const add = (h: string) => { if (h && h !== line && !list.some((m) => m.handle === h)) list.push({ handle: h, name: names[h] ?? "" }); };
+  const person = (h: string) => list.find((m) => sameHandle(m.handle, h)) ?? { handle: h, name: names[h] ?? "" };
   if (Array.isArray(b.participants) && b.participants.length) {
-    const now = b.participants.map(str).filter((h) => h && h !== line);
-    if (!now.includes(from)) now.push(from);
-    seen[groupId] = now.map((h) => list.find((m) => m.handle === h) ?? { handle: h, name: names[h] ?? "" });
-    return [...seen[groupId]];
+    const read = b.participants.map((x) => (x && typeof x === "object" ? str((x as Record<string, unknown>).number ?? (x as Record<string, unknown>).phone ?? (x as Record<string, unknown>).handle) : str(x)));
+    const handles = read.filter((h, i) => h && !isLine(h) && read.findIndex((x) => sameHandle(x, h)) === i);
+    if (read.every(Boolean) && handles.some((h) => sameHandle(h, from))) {
+      seen[groupId] = handles.map((h) => (sameHandle(h, from) ? { ...person(h), handle: from } : person(h)));
+      return { members: [...seen[groupId]], membersComplete: true };
+    }
   }
-  add(from);
-  return [...list];
+  if (!list.some((m) => sameHandle(m.handle, from))) list.push({ handle: from, name: names[from] ?? "" });
+  return { members: [...list], membersComplete: false };
 }
 
 export interface HttpRequest { url: string; method: "POST"; headers: Record<string, string>; body: string }

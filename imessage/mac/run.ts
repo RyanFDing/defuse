@@ -26,11 +26,16 @@ if (!Array.isArray(cfg.groups) || !cfg.groups.length || cfg.groups.some((g) => g
 }
 cfg.names ??= {};
 const stateDir = resolve(dirname(configPath), cfg.stateDir ?? "state");
-mkdirSync(stateDir, { recursive: true, mode: 0o700 }); // only this account can read the state (SECURITY-REVIEW-2 m9)
+if (!dry) mkdirSync(stateDir, { recursive: true, mode: 0o700 }); // only this account can read the state (SECURITY-REVIEW-2 m9)
 const file = (n: string) => join(stateDir, n);
 const readJson = <T,>(n: string, d: T): T => (existsSync(file(n)) ? JSON.parse(readFileSync(file(n), "utf8")) : d);
-/** Write to a temp file and rename, so a crash mid-write never leaves half a file that stops the runner from starting. */
-const writeJson = (n: string, v: unknown) => { writeFileSync(file(n) + ".tmp", JSON.stringify(v), { mode: 0o600 }); renameSync(file(n) + ".tmp", file(n)); };
+/**
+ * Write to a temp file and rename, so a crash mid-write never leaves half a file that stops the runner from starting.
+ * A dry run writes nothing: otherwise its practice plan would still be open when the runner goes live, and the real
+ * "plan dinner" would get "one plan at a time" while members already counted as texted never hear from it.
+ */
+const writeJson = (n: string, v: unknown) => {
+  if (dry) return; writeFileSync(file(n) + ".tmp", JSON.stringify(v), { mode: 0o600 }); renameSync(file(n) + ".tmp", file(n)); };
 
 const tables: Tables = readJson("store.json", emptyTables());
 const saveStore = () => writeJson("store.json", tables);
@@ -67,7 +72,7 @@ async function cycle() {
   if (Date.now() - lastPurge > 3600000) { lastPurge = Date.now(); await purgeExpired(store); } // plans and answers delete after 7 days here too
 }
 
-console.log(`Defuse agent on this Mac${dry ? " (dry run: nothing is sent)" : ""}. Groups: ${cfg.groups.length}. Model: ${process.env.OPENAI_API_KEY ? "on" : "off (plain reader)"}.`);
+console.log(`Defuse agent on this Mac${dry ? " (dry run: nothing is sent or saved)" : ""}. Groups: ${cfg.groups.length}. Model: ${process.env.OPENAI_API_KEY ? "on" : "off (plain reader)"}.`);
 for (;;) {
   try { await cycle(); } catch (e) { console.error("[cycle failed]", e instanceof Error ? e.message : e); }
   if (once) break;

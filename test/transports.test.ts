@@ -15,21 +15,21 @@ const OPTION = "2. Cheese Board Pizza, open till 9, fits every budget";
 function db() {
   const d = new DatabaseSync(":memory:");
   d.exec(`
-    CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT);
+    CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT, service TEXT);
     CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, guid TEXT, style INTEGER, display_name TEXT, service_name TEXT);
     CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER);
     CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB, handle_id INTEGER, is_from_me INTEGER, date INTEGER,
-                          associated_message_type INTEGER, associated_message_guid TEXT, item_type INTEGER);
+                          associated_message_type INTEGER, associated_message_guid TEXT, item_type INTEGER, associated_message_emoji TEXT);
     CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER);
-    INSERT INTO handle VALUES (1, '+15105550001'), (2, '+15105550002'), (3, '+15105550003');
+    INSERT INTO handle VALUES (1, '+15105550001', 'iMessage'), (2, '+15105550002', 'iMessage'), (3, '+15105550003', 'SMS');
     INSERT INTO chat VALUES (1, '${GROUP}', 43, 'Study group', 'iMessage'), (2, '+15105550002', 45, NULL, 'iMessage'),
                             (3, '${SMSGROUP}', 43, NULL, 'SMS'), (4, 'SMS;-;+15105550003', 45, NULL, 'SMS');
     INSERT INTO chat_handle_join VALUES (1,1),(1,2),(1,3),(3,1),(3,3),(4,3);
   `);
   let n = 0;
-  const add = (chat: number, handle: number | null, text: string | null, x: { fromMe?: boolean; assoc?: number; target?: string; item?: number; date?: number; guid?: string } = {}) => {
+  const add = (chat: number, handle: number | null, text: string | null, x: { fromMe?: boolean; assoc?: number; target?: string; item?: number; date?: number; guid?: string; emoji?: string } = {}) => {
     n++;
-    d.prepare(`INSERT INTO message VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`).run(n, x.guid ?? `g${n}`, text, handle, x.fromMe ? 1 : 0, x.date ?? 786000000000000000 + n, x.assoc ?? 0, x.target ?? null, x.item ?? 0);
+    d.prepare(`INSERT INTO message VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`).run(n, x.guid ?? `g${n}`, text, handle, x.fromMe ? 1 : 0, x.date ?? 786000000000000000 + n, x.assoc ?? 0, x.target ?? null, x.item ?? 0, x.emoji ?? null);
     d.prepare(`INSERT INTO chat_message_join VALUES (?, ?)`).run(chat, n);
     return n;
   };
@@ -39,12 +39,16 @@ const cfg = { groups: [GROUP, SMSGROUP], names: {} };
 
 describe("tapbacks written out as text", () => {
   it("reads add and remove forms, curly or straight quotes, and leaves ordinary text alone", () => {
-    expect(reactionFromText(`Liked “${OPTION}”`)).toEqual({ remove: false, quoted: OPTION });
-    expect(reactionFromText(`Loved "2. Cheese Board Pizza, open…"`)).toEqual({ remove: false, quoted: "2. Cheese Board Pizza, open…" });
-    expect(reactionFromText(`Reacted 🔥 to “2. Cheese Board”`)?.remove).toBe(false);
-    expect(reactionFromText(`👍 to “2. Cheese Board”`)?.remove).toBe(false);
-    expect(reactionFromText(`Removed a like from “2. Cheese Board”`)).toEqual({ remove: true, quoted: "2. Cheese Board" });
-    for (const t of ["2", "I liked the first one", "Loved it", "up to $15, no dairy", 'He said "hi"']) expect(reactionFromText(t)).toBeNull();
+    expect(reactionFromText(`Liked “${OPTION}”`)).toEqual({ remove: false, quoted: OPTION, positive: true });
+    expect(reactionFromText(`Loved "2. Cheese Board Pizza, open…"`)).toEqual({ remove: false, quoted: "2. Cheese Board Pizza, open…", positive: true });
+    expect(reactionFromText(`Reacted 🔥 to “2. Cheese Board”`)).toMatchObject({ remove: false, positive: true });
+    expect(reactionFromText(`Reacted 🤢 to “2. Cheese Board”`)).toMatchObject({ remove: false, positive: false });
+    expect(reactionFromText(`Disliked “2. Cheese Board”`)).toMatchObject({ remove: false, positive: false });
+    expect(reactionFromText(`Questioned “2. Cheese Board”`)).toMatchObject({ positive: false });
+    expect(reactionFromText(`Removed a like from “2. Cheese Board”`)).toEqual({ remove: true, quoted: "2. Cheese Board", positive: false });
+    // Ordinary answers that look a little like tapbacks are kept (lane D2 review finding 5).
+    for (const t of ["2", "I liked the first one", "Loved it", "up to $15, no dairy", 'He said "hi"', 'Loved "Dune", hated "Tenet"', "Questioned 'why'", 'removed nuts from "everything"', '🍕 to "the first place"'])
+      expect(reactionFromText(t), t).toBeNull();
   });
 
   it("matches a cut-short quote to the newest bubble in the same chat, and refuses short or foreign quotes", () => {
@@ -75,9 +79,44 @@ describe("Mac transport: rows that aren't messages to the agent", () => {
     expect(r.lastRowid).toBe(keep);
   });
 
-  it("reads emoji tapbacks (2006) as votes, flags SMS, and handles second-based dates on old macOS", () => {
+  it("counts only like, love, emphasis and a positive emoji as a vote; a dislike or question on an option is not one", () => {
     const { d, add } = db();
-    add(1, 2, "", { assoc: 2006, target: "bp:gOPT" });
+    add(1, 2, "", { assoc: 2002, target: "p:0/gOPT" });
+    add(1, 2, "", { assoc: 2005, target: "p:0/gOPT" });
+    add(1, 2, "", { assoc: 2006, target: "p:0/gOPT", emoji: "🤢" });
+    add(1, 2, "", { assoc: 2006, target: "p:0/gOPT" }); // emoji unknown
+    add(1, 2, "", { assoc: 2004, target: "p:0/gA" });
+    add(1, 2, "", { assoc: 2006, target: "p:0/gB", emoji: "👍" });
+    add(3, 3, `Disliked “${OPTION}”`);
+    const r = readNew(d, 0, cfg, remember([], SMSGROUP, OPTION, "p1:r1:2"));
+    expect(r.inbound.map((m) => m.reaction?.targetRef)).toEqual(["gA", "gB"]);
+  });
+
+  it("handles a message joined to two chats once, through the configured group, and never splits it across reads", () => {
+    const { d, add } = db();
+    for (let i = 0; i < 499; i++) add(2, 2, `filler ${i}`);
+    const id = add(1, 1, "defuse plan dinner friday");
+    d.prepare(`INSERT INTO chat_message_join VALUES (5, ?)`).run(id); // also joined to a chat that isn't configured
+    d.exec(`INSERT INTO chat VALUES (5, 'iMessage;+;chatOTHER', 43, NULL, 'iMessage')`);
+    const r = readNew(d, 0, cfg);
+    expect(r.lastRowid).toBe(id);
+    expect(r.inbound.filter((m) => m.thread.kind === "group").map((m) => m.thread.id)).toEqual([GROUP]);
+  });
+
+  it("knows a member whose only handle is SMS before they ever reply, so their first private text goes over SMS", async () => {
+    const { d, add } = db();
+    add(1, 1, "defuse plan dinner friday");
+    expect(readNew(d, 0, cfg).smsOnly).toEqual(["+15105550003"]);
+    const cursor: MacCursor = { lastRowid: 0, refs: {}, pending: [] };
+    const via: Record<string, boolean> = {};
+    const agent = { handle: async (): Promise<Action[]> => ["+15105550002", "+15105550003"].map((h) => ({ type: "text", thread: { kind: "private", id: h }, text: "Hi" })), tick: async () => [] };
+    await macCycle({ db: d, cfg, cursor, agent, persist: () => {}, send: async (a, o) => { via[a.thread.id] = o.sms; } });
+    expect(via).toEqual({ "+15105550002": false, "+15105550003": true });
+  });
+
+  it("reads a like as a vote, flags SMS, and handles second-based dates on old macOS", () => {
+    const { d, add } = db();
+    add(1, 2, "", { assoc: 2001, target: "bp:gOPT" });
     add(4, 3, "no dairy");
     add(1, 1, "old", { date: 700000000 });
     const r = readNew(d, 0, cfg);
@@ -227,5 +266,33 @@ describe("relay transport: confirmed SDK fields", () => {
     expect(await sendAll([a("secret $12 one"), a("two"), a("three"), a("four")], { apiKeyId: "i", apiSecret: "s", fromNumber: LINE }, fake, (f) => fails.push(f))).toBe(3);
     expect(fails.map((f) => [f.http, f.key])).toEqual([[200, "10001"], [400, "LINE_HOURLY_LIMIT_REACHED"], [0, "network"]]);
     expect(JSON.stringify(fails)).not.toMatch(/\$12|5550002/);
+  });
+});
+
+describe("relay transport: the line is never a member (lane D2 review finding 1)", () => {
+  const LINE = "+15100000000";
+  const P = ["+15105550001", "+15105550002", "+15105550003"];
+  const hook = (x: Record<string, unknown>) => parseWebhook({ is_outbound: false, content: "defuse plan dinner friday", from_number: P[0], message_handle: String(Math.random()), group_id: "g", ...x }, {}, {}, [], LINE);
+
+  it("drops the configured line from participants even when the webhook names no line, or writes it another way", () => {
+    for (const line of [LINE, "15100000000", "(510) 000-0000"]) {
+      const m = hook({ participants: [...P, line] });
+      expect(m?.members?.map((p) => p.handle), line).toEqual(P);
+      expect(m?.membersComplete).toBe(true);
+    }
+    expect(hook({ from_number: "1 510 000 0000", participants: P })).toBeNull(); // the line's own message
+  });
+
+  it("reads participants given as objects, and distrusts a list it can't read or that leaves out the sender", () => {
+    expect(hook({ participants: P.map((number) => ({ number })) })?.members?.map((p) => p.handle)).toEqual(P);
+    const unreadable = hook({ participants: [{ id: 1 }, { id: 2 }, { id: 3 }] });
+    expect(unreadable).toMatchObject({ membersComplete: false, members: [{ handle: P[0] }] });
+    expect(hook({ participants: P.slice(1) })?.membersComplete).toBe(false);
+    expect(hook({ participants: [...P, "+1 510 555 0002"] })?.members).toHaveLength(3); // one person written two ways
+  });
+
+  it("a dislike quoting an option is not a vote", () => {
+    const sent = remember([], "sendblue-group:g", OPTION, "p1:r1:2");
+    expect(parseWebhook({ is_outbound: false, content: `Disliked “${OPTION}”`, from_number: P[1], message_handle: "x", group_id: "g", is_reaction: true }, {}, {}, sent, LINE)).toBeNull();
   });
 });

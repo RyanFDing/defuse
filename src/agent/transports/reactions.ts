@@ -1,22 +1,27 @@
 // Tapbacks that arrive as plain text. A member on SMS (or Android) who taps back on a bubble sends the group a text like
 // `Liked “2. Cheese Board, open till 9…”`, and a relay may forward an iMessage tapback the same way. Read as text, that
 // would be misread as an answer or a vote for the number in the quote, so the transports turn it into a reaction here,
-// or drop it.
+// or drop it. Only the forms phones actually write are matched, so an answer like `Loved "Dune", hated "Tenet"` is kept.
 
-export interface TextReaction { remove: boolean; quoted: string }
+export interface TextReaction { remove: boolean; quoted: string; /** like, love or emphasize: the only kinds that count as a vote */ positive: boolean }
 
-const OPEN = `[“"'‘]`;
-const CLOSE = `[”"'’]`;
-const ADD = new RegExp(`^(?:loved|liked|disliked|laughed at|emphasi[sz]ed|questioned|reacted\\s+\\S+\\s+to|\\p{Extended_Pictographic}\\uFE0F?\\s+to)\\s+${OPEN}([\\s\\S]+?)${CLOSE}\\s*$`, "iu");
-const REMOVE = new RegExp(`^removed\\s+(?:an?\\s+)?\\S+(?:\\s+\\S+)?\\s+from\\s+${OPEN}([\\s\\S]+?)${CLOSE}\\s*$`, "iu");
+const OPEN = `[“"]`;
+const CLOSE = `[”"]`;
+const BODY = `([^“”"]{2,})`; // the quoted bubble, with no quote marks inside it
+const ADD = new RegExp(`^(loved|liked|disliked|laughed at|emphasi[sz]ed|questioned|reacted\\s+(\\p{Extended_Pictographic}[\\uFE0F\\u200D\\p{Extended_Pictographic}]*)\\s+to)\\s+${OPEN}${BODY}${CLOSE}$`, "iu");
+const REMOVE = new RegExp(`^removed\\s+(?:an?\\s+)?(?:like|heart|dislike|laugh|exclamation|question mark|emphasis|\\p{Extended_Pictographic}\\uFE0F?)\\s+from\\s+${OPEN}${BODY}${CLOSE}$`, "iu");
+const POSITIVE_EMOJI = /^(👍|❤️|❤|‼️|‼|🔥|😍|🙌|💯)/u;
 
 /** A tapback written out as text, or null for an ordinary message. */
 export function reactionFromText(text: string): TextReaction | null {
   const t = text.trim();
   const r = REMOVE.exec(t);
-  if (r) return { remove: true, quoted: r[1] };
+  if (r) return { remove: true, quoted: r[1], positive: false };
   const a = ADD.exec(t);
-  return a ? { remove: false, quoted: a[1] } : null;
+  if (!a) return null;
+  const verb = a[1].toLowerCase();
+  const positive = /^(loved|liked|emphasi[sz]ed)$/.test(verb) || (!!a[2] && POSITIVE_EMOJI.test(a[2]));
+  return { remove: false, quoted: a[3], positive };
 }
 
 /** What the agent sent with a ref (option bubbles), so a quoted tapback can be matched back to it. Kept short. */
@@ -42,4 +47,15 @@ export function lookup(book: SentRef[], chat: string, quoted: string): string | 
     if (e.chat === chat && norm(e.text).startsWith(q)) return e.ref;
   }
   return null;
+}
+
+/** A phone number reduced to its digits (US numbers without the leading 1), so "+1 (510) 555-0001" and "5105550001" match. Emails lowercased. */
+export function sameHandle(a: string, b: string): boolean {
+  const n = (s: string) => {
+    if (s.includes("@")) return s.trim().toLowerCase();
+    const d = s.replace(/\D/g, "");
+    return d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
+  };
+  const x = n(a);
+  return !!x && x === n(b);
 }
