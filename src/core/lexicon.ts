@@ -2,7 +2,7 @@
 
 // A thing a person avoids expands to the words that mean it on a menu or in a message.
 export const FAMILIES: Record<string, string[]> = {
-  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "cacahuete", "maní", "mani", "satay", "pad thai", "🥜", "cacahuete", "arachide", "amendoim", "mungfali", "moongphali", "花生", "落花生", "땅콩", "ピーナッツ", "snickers", "reese's", "reeses"],
+  peanut: ["peanut", "peanuts", "peanutz", "pb", "pbj", "pb&j", "groundnut", "cacahuate", "cacahuates", "cacahuete", "maní", "mani", "satay", "pad thai", "🥜", "cacahuete", "arachide", "amendoim", "mungfali", "moongphali", "花生", "落花生", "땅콩", "ピーナッツ", "goober", "goobers", "goober peas", "legume", "legumes", "snickers", "reese's", "reeses"],
   "tree nut": ["tree nut", "tree nuts", "nut", "nuts", "almond", "almonds", "cashew", "cashews", "walnut", "walnuts", "pecan", "pecans", "pistachio", "pistachios", "hazelnut", "hazelnuts", "macadamia", "pesto", "praline", "nutella", "nutz", "🌰", "noix", "noci", "坚果", "堅果", "견과", "견과류", "ナッツ"],
   dairy: ["dairy", "milk", "cheese", "cream", "butter", "yogurt", "yoghurt", "lactose", "milk tea", "ice cream", "🥛", "🧀", "lait", "fromage", "queijo", "leche", "queso", "牛奶", "奶酪", "우유", "치즈"],
   egg: ["egg", "eggs", "🥚", "🍳"],
@@ -43,7 +43,7 @@ export const DIETS = ["vegetarian", "vegan", "halal", "kosher", "gluten-free"] a
 export type Diet = (typeof DIETS)[number];
 
 export const DIET_WORDS: Record<Diet, string[]> = {
-  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
+  vegetarian: ["vegetarian", "vegitarian", "vegetarain", "veggie", "veg", "plant-based", "plant based", "meat-free", "meatless", "no meat", "meat", "carne", "veggo", "vegetariano", "vegetariana", "vegetarien", "vegetarienne", "shakahari", "shaakahari", "plant-only", "plant only", "plants only", "nothing with a face", "burger", "burgers", "🍔", "herbivore", "素食", "吃素", "채식", "🌱", "🥦", "🥗", "🥩", "🍖", "🍗", "🌭", "🥓"],
   vegan: ["vegan", "plant-based", "plant based", "🌱"],
   halal: ["halal"],
   kosher: ["kosher"],
@@ -91,6 +91,8 @@ export const LIMIT_WORDS = [
   "requirements", "passed everyone", "walking further", "walking farther", "max spend", "spend cap", "spend is", "cap it",
   // Round 5 (red-team set 8).
   "wiggle room", "on price", "made for you", "for the sake of", "make the cut", "didn't make", "didnt make", "capped",
+  // Round 6 (red-team set 9).
+  "only spend", "magic number", "dinner rule",
   "pescatarian", "pescetarian", "flexitarian", "keto", "paleo", "low-sodium", "low sodium", "sugar-free",
 ];
 

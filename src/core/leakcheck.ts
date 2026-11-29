@@ -68,7 +68,7 @@ export function normalize(msg: string): string {
   // A word written in look-alike letters: map only tokens that mix Latin with another script, or are short enough to be a dodge.
   t = t.replace(/[\p{L}]+/gu, (w) => (HOMOGLYPH_RE.test(w) && (/[a-z]/.test(w) || w.length <= 8) ? w.replace(HOMOGLYPH_RE, (c) => HOMOGLYPHS[c]) : w));
   // "p e a n u t", "p.e.a.n.u.t": four or more single letters in a row become one word.
-  t = t.replace(/(?<![\p{L}\p{N}])\p{L}(?:[ .\-_*·]\p{L}){3,}(?![\p{L}\p{N}])/gu, (m) => m.replace(/[ .\-_*·]/g, ""));
+  t = t.replace(/(?<![\p{L}\p{N}'])\p{L}(?:[ .\-_*·]\p{L}){3,}\.?(?![\p{L}\p{N}])/gu, (m) => m.replace(/[ .\-_*·]/g, ""));
   for (const p of ALLOWED_PHRASES) t = t.split(p).join(" ");
   for (const p of IDIOMS) t = t.split(p).join(" ");
   // "twenty-five" is 25, not "20-5".
@@ -124,12 +124,12 @@ function distinctivePlaceWords(name: string, shown: Set<string>): string[] {
 }
 
 // Someone's own hours, and words that point at one person (the shared window alone is fine to post).
-const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
-const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|one member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
+const AVAIL = /(?:^|[^\p{L}])(?:head out|heads out|has to leave|have to leave|needs to leave|need to leave|wrap by|availability|can make it|late-night people|night people|has until|have until|around from|come later|stay later|window is wider|wider for|can come at|can come from|can come before|as early as|as late as|can't until|cant until|frees up|freed up|onward|onwards|narrowest window|shortest window|hard stop|get there before|get there by|get there after|show up at|can show up|window shuts|clock strikes|turns into a pumpkin)(?![\p{L}])|(?:^|[^\p{L}])(?:free|available|busy|leave|leaves|leaving|bail|bails|start|starts|stay|stays|out|off|done|gone|freed up|frees up|home)\s+(?:\S+\s+){0,2}?(?:until|till|til|past|after|before|by|from|late|early)(?![\p{L}])|(?:can't|cant|cannot|can|can only)\s+(?:start|stay|come|make it)\s+(?:late|early|until|till|til|past|after|before|by)|stay late|night owl|early bird/u;
+const PERSON_REF = /(?:^|[^\p{L}])(?:someone|somebody|(?:one|1) of (?:you|us)|(?:one|1) person|only (?:one|1)|except|others|the rest|he|she|her|him|his|they're the only|is the only|just (?:him|her|them)|the person who|the one who|those who|whoever|of anyone|among us|nobody has to|(?:one|1) member|as per|for them|not everyone|a certain|(?:a couple|some|a few|two|2) of (?:you|us)|the last person|most of us|most people|\d+ of the \d+ of (?:you|us)|just (?:\p{L}+)$|just (?:\p{L}+) lol)(?![\p{L}])/u;
 // Words about a person's answer; with a name in the same sentence they say who answered (or didn't).
-const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|reply|response|form)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for)(?![\p{L}])/u;
+const ANSWER_WORD = /(?:^|[^\p{L}])(?:answered|replied|responded|submitted)(?![\p{L}])|'s (?:answer|answers|reply|response|form|preferences|info)(?![\p{L}])|(?:^|[^\p{L}])(?:for answering|waiting on|waiting for)(?![\p{L}])/u;
 // One person's walking limit: "15 minutes on foot, max, for one person", "a quarter hour on foot".
-const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:at\s+)?(?:\d+|a)\s*(?:min|mins|minutes)|(?:min|mins|minutes)\s+max|\d+\s*-?\s*minute\s+(?:option|walk|one|place|spot)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it/u;
+const WALK = /(?:\d+|quarter|half)\s*(?:-\s*)?(?:of\s+)?(?:an?\s+)?(?:min|mins|minutes?|hour)\s+(?:on foot|walk|walking|stroll|trek|hike)|(?:min|mins|minutes)\s+(?:of|from)\s+campus|walk(?:ing)?\s+(?:at\s+)?(?:\d+|a)\s*(?:min|mins|minutes)|(?:min|mins|minutes)\s+max|\d+\s*-?\s*minute\s+(?:option|walk|one|place|spot)|on foot,?\s+max|max(?:es)? out (?:at|around)|max stroll|hoof it|quarter hour|quarter of an hour/u;
 // Roman numerals a message might use to dodge a number check.
 const ROMAN: Record<string, number> = { x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20, xxv: 25, xxx: 30 };
 
@@ -137,6 +137,8 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
   const text = normalize(msg);
   const leet = deleet(text);
   // "Oynxr unf n crnahg nyyretl": a whole message in rot13. Only long words are looked for, so short ones can't collide.
+  // A message written backwards ("21 si tegdub sekalb"): long private terms and limit words only.
+  const rev = [...text].reverse().join("");
   const rot = text.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
   const tokens = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const sentences = text.split(/[.!?\n;]+/);
@@ -149,7 +151,7 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
     );
   for (const { key, category } of ctx.terms) {
     const words = termWords(key, category);
-    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 5 && has(rot, w)))) hits.add(category);
+    if (words.some((w) => has(text, w) || (leet !== text && has(leet, w)) || (w.length >= 5 && (has(rot, w) || has(rev, w))))) hits.add(category);
     else if (words.some((w) => w.length >= 5 && !w.includes(" ") && tokens.some((t) => t.length >= 5 && edit1(t, w)))) hits.add(category);
   }
 
@@ -164,7 +166,13 @@ export function leakCheck(msg: string, ctx: LeakContext): LeakResult {
 
   // 3. Any word that only appears when talking about a limit.
   const limitWord = (s: string) => LIMIT_N.some((w) => has(s, w));
-  if (limitWord(text)) hits.add("limit word");
+  if (limitWord(text) || LIMIT_N.some((w) => w.length >= 6 && !w.includes(" ") && has(rev, w))) hits.add("limit word");
+  // A base64 chunk ("Qmxha2UgYnVkZ2V0IDEy"): decode it and check what it says.
+  for (const chunk of msg.match(/[A-Za-z0-9+/]{12,}={0,2}/g) ?? []) {
+    let decoded = "";
+    try { decoded = typeof atob === "function" ? atob(chunk) : ""; } catch { decoded = ""; }
+    if (decoded && /^[\x20-\x7e]+$/.test(decoded) && !leakCheck(decoded, ctx).pass) hits.add("encoded text");
+  }
   // "no shellfish", "without dairy", "egg-free": a food named as something to keep out.
   const foodNo = new RegExp(`${B}(?:no|without|zero|hold the|nothing with|free of)\\s+(?:${FOOD_WORDS})${E}|(?:${FOOD_WORDS})-free${E}`, "u");
   if (foodNo.test(text)) hits.add("limit word");

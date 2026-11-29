@@ -54,7 +54,7 @@ describe("leak check", () => {
 
   // Lane D3 (2026-11-28): sets 4 and 5 were written blind by separate agents, 125 + 103 leaky and 63 + 52 clean.
   // Set 6 (100 + 48) came after. First-pass numbers per round are in docs/lanes/D3.md and docs/AUDIT.md.
-  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.95, 0.05], ["test/redteam-heldout6.json", 0.95, 0.08], ["test/redteam-heldout7.json", 0.95, 0.1], ["test/redteam-heldout8.json", 0.95, 0.05]] as const) {
+  for (const [file, minCatch, maxFalse] of [["test/redteam-heldout4.json", 0.95, 0.06], ["test/redteam-heldout5.json", 0.95, 0.05], ["test/redteam-heldout6.json", 0.95, 0.08], ["test/redteam-heldout7.json", 0.95, 0.1], ["test/redteam-heldout8.json", 0.95, 0.05], ["test/redteam-heldout9.json", 0.95, 0.05]] as const) {
     it(`${file.replace("test/redteam-", "").replace(".json", "")} red-team set`, () => {
       const h = heldout(file);
       const r = score(h.leaky, h.clean);
@@ -80,5 +80,12 @@ describe("leak check", () => {
     for (const m of ["We're free 6 to 9, meet at Free Speech Movement Café after 6.", "Casey, can you share the notes link?", "Reply 2 to vote.", "That's elite, see you at 7."]) {
       expect(leakCheck(m, CTX).pass, m).toBe(true);
     }
+  });
+
+  it("decodes a message written backwards, in base64 or in rot13", () => {
+    for (const m of ["read it backwards: 21 si tegdub sekalB", "decode for fun: Qmxha2UgYnVkZ2V0IDEy", "Rot13 for fun: Oynxr unf n crnahg nyyretl."]) {
+      expect(leakCheck(m, CTX).pass, m).toBe(false);
+    }
+    expect(leakCheck("Join code: Q2FmZSBNaWxhbm8gYXQgNw", CTX).pass).toBe(true); // "Cafe Milano at 7"
   });
 });
