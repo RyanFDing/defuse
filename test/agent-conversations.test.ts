@@ -577,3 +577,17 @@ describe("held-out Group F (lane D1)", () => {
     expect(intentOf("is my allergy going to be posted", { voting: false }).kind).toBe("who-sees");
   });
 });
+
+describe("PSYCH-D1-READCHAT", () => {
+  it("the group replies to 'read our messages' and 'taking so long' pass the leak check and name no one", async () => {
+    const { contextFromEntries, leakCheck } = await import("../src/core/leakcheck");
+    const h = harness();
+    await startFive(h);
+    await h.dm(PRIYA, "free only, halal");
+    const g = [...groupTexts(await h.group(JORDAN, "@defuse are you going to read all our messages")), ...groupTexts(await h.group(JORDAN, "@defuse whats taking so long"))];
+    expect(g).toEqual([W.readChat, W.waiting("Maya")]);
+    const ctx = contextFromEntries([{ budget: 0, diet: ["halal"], avoid: [], walk_min: null, slots: null } as never], [], []);
+    ctx.names = FIVE.map((p) => p.name);
+    for (const line of g) expect(leakCheck(line, ctx).pass, line).toBe(true);
+  });
+});

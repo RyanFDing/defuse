@@ -479,7 +479,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - (no text reply)
 
 ### 119. Wren → group: "@defuse are you going to read all our messages"
-- **group:** I see this chat so I can catch votes and commands, and I only answer what's meant for me. The service that carries my texts can see this chat too.
+- **group:** Yes, I see every message here so I can catch votes and commands. I don't use anything else said here. If someone shares something personal, I text them privately instead. The service that carries my texts can see this chat too.
 
 ### 120. (clock) → two minutes later: ""
 - **to Uma:** Hi Uma, it's Defuse. You added me to plan the dinner, so I'm asking you privately too.
@@ -527,7 +527,7 @@ Fictional people. Each block: what someone sent (or the clock moving), then ever
 - **to Uma:** Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.
 
 ### 129. Vic → group: "@defuse whats taking so long"
-- **group:** I post the places once enough people have answered, or when Uma says "go".
+- **group:** The places go up when everyone's in. Uma can also say "go" to try sooner.
 
 ### 130. Uma → group: "go"
 - **group:** Wed, Dec 16 · 7:00 PM–9:00 PM. 1) Sweetheart Café, $
