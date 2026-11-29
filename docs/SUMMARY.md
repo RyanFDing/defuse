@@ -9,7 +9,7 @@ Branch `finish` (never pushed to `main`). Everything below is in the repo; `HAND
 - **A real backend** (`convex/`), tested on a mock Convex: key isolation, delete, 7-day expiry, concurrency. Ryan deployed it on Convex (project `defuse`, production). The multi-phone flow has not been checked end to end on the live site yet (below).
 - **A group-chat agent** (`src/agent/`): one intro in the group, one private text per person, places, votes, plan + link. Runs in the simulator (`#/sim`); a Mac runner and a relay adapter exist. It has not sent a real iMessage.
 - **A Grok Bot organiser** (`bots/6-organiser.md`, `defuse_api.py`): only the organiser uses Grok Bot; it drives the web plan without seeing answers.
-- **Launch kit** (`launch/`): 11-slide deck (published at `/defuse/launch/deck/`), 90-second and 3-minute demo scripts, 15 hard Q&As, and a private `VERDICT.md`.
+- **Launch kit** (`launch/`): 11-slide deck (published at `/defuse/launch/deck/`), 90-second and 3-minute demo scripts, 15 hard Q&As, and `VERDICT.md` (meant as private analysis, but the repo is public; see Needs Ryan).
 
 ## Verdict, in three lines (from `launch/VERDICT.md`)
 
@@ -20,7 +20,7 @@ The finished product probably would not have won a Grok Bot hackathon (it no lon
 - Privacy: built and reviewed twice (security review by a fresh opus agent, fixed). Not protected, and said in the product: the site's operator can read answers; groups of two or three can infer; a hidden allergy can't be filtered. Full table: `docs/PRIVACY.md`.
 - Leak check: on adversarial text it hadn't seen, it caught about two thirds on first pass. On the web page it's a second line of defence; group text comes only from place names and fixed labels.
 - Venues: 35 near campus (26 with a source link); prices, hours and walk times are estimates. No venue site could be opened from the cloud session, so values come from search-result text.
-- Tests: `npm test` (unit, parity, red team, backend, agent, relay, Mac transport) and `npm run e2e` (a headless walk of every flow at phone size, about 50 checks). 107 unit and integration tests. All green at the last push, on a mock backend and in sample mode.
+- Tests: `npm test` (unit, parity, red team, backend, agent, relay, Mac transport) and `npm run e2e` (a headless walk of every flow at phone size, about 50 checks). 108 unit and integration tests. All green at the last push, on a mock backend and in sample mode.
 
 ## For the next projects
 

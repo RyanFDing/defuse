@@ -7,7 +7,7 @@ export const SAMPLE = {
   groupKey: "SAMPLE-group-000000001",
   organiserKey: "SAMPLE-organiser-00001",
   people: [
-    { name: "Alex", key: "SAMPLE-member-alex-001", says: "Up to $20. Not sushi. Free 5 to 10 PM." },
+    { name: "Alex", key: "SAMPLE-member-alex-001", says: "Up to $25. Not sushi. Free 5 to 10 PM." },
     { name: "Blake", key: "SAMPLE-member-blake-01", says: "Up to $10. Peanuts and tree nuts. Free 6 to 9 PM." },
     { name: "Casey", key: "SAMPLE-member-casey-01", says: "Up to $15. Vegetarian. Free after 6 PM." },
   ],
@@ -34,7 +34,7 @@ export async function seedSample(s: Store): Promise<void> {
     settings: { title: "CS 61B study session", organiser_name: "Alex", size: 4, days: [day], from_hour: 12, to_hour: 23, session_hours: 2 },
   });
   const [a, b, c] = SAMPLE.people;
-  await svc.saveEntry(s, { groupKey: SAMPLE.groupKey, memberKey: a.key, entry: { budget: 20, avoid: ["sushi"], slots: { [day]: range(17, 22) } } });
+  await svc.saveEntry(s, { groupKey: SAMPLE.groupKey, memberKey: a.key, entry: { budget: 25, avoid: ["sushi"], slots: { [day]: range(17, 22) } } });
   await svc.saveEntry(s, { groupKey: SAMPLE.groupKey, memberKey: b.key, entry: { budget: 10, avoid: ["peanut", "tree nut"], slots: { [day]: range(18, 21) } } });
   await svc.saveEntry(s, { groupKey: SAMPLE.groupKey, memberKey: c.key, entry: { budget: 15, diet: ["vegetarian"], slots: { [day]: range(18, 23) } } });
   await svc.showOptions(s, { organiserKey: SAMPLE.organiserKey, confirmFew: true });

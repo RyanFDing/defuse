@@ -7,7 +7,7 @@
   <i>If an allergy is serious, still tell the group or the restaurant: Defuse can only filter what you tell it.</i>
 </p>
 
-> **Status, honestly.** The backend is deployed on Convex, and every push to `finish` builds the site in live mode, so a plan made at rding.dev/defuse opens on other phones. The multi-phone flow is tested on a mock backend (107 tests, `npm test`) and in the browser in sample mode (`npm run e2e`, about 50 checks), not yet end to end on the live site. The `#/sample` page is a fictional, in-browser run; its people are made up. To run your own copy, see [Run your own copy](#run-your-own-copy-for-free). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
+> **Status, honestly.** The backend is deployed on Convex, and every push to `finish` builds the site in live mode, so a plan made at rding.dev/defuse opens on other phones. The multi-phone flow is tested on a mock backend (108 tests, `npm test`) and in the browser in sample mode (`npm run e2e`, about 50 checks), not yet end to end on the live site. The `#/sample` page is a fictional, in-browser run; its people are made up. To run your own copy, see [Run your own copy](#run-your-own-copy-for-free). The group-chat agent **runs in the simulator; iMessage hookup needs a line**. Venue prices, hours and walk times are estimates.
 
 <p align="center">
   <a href="https://www.rding.dev/defuse/"><b>Open the site</b></a> ·
@@ -41,10 +41,10 @@ The same planner also works as a **bot you add to a group chat**: it posts in th
 | Who | Does | Sees |
 |---|---|---|
 | Organiser | Starts a plan (days from today to 6 days ahead), copies a ready-made message with the group link, answers privately, taps **Show places to the group** when enough people have answered, later **Lock this place** | How many have answered (never who or what), the places, the vote counts |
-| Member | Taps the link, reads one line about who sees what, answers one question per screen (times, money, food, walk), votes. Can tick "Remember these on this phone" so their next plan reuses spending, food and walk from that phone only | Their own answers (editable, deletable), the places, the plan |
+| Member | Taps the link, reads one line about who sees what, answers one question per screen (times, money, food, walk), votes. Can tick "Remember my budget, food and distance on this phone" so their next plan reuses spending, food and walk from that phone only | Their own answers (editable, deletable), the places, the plan |
 | Everyone | — | Places that fit everyone, the time, the final plan and calendar file (vote counts are the organiser's only) |
 
-Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person. The update then publishes at the next full hour. The group sees "The places changed. Votes start again." and never a name.
+Places only change when the organiser taps **Update places**, and only once at least two people's answers have changed, so a change can't be pinned on one person. The update then publishes at the next full hour. The group sees "The places changed. Please vote on the new list." and never a name.
 
 Prices: groups of 3 or fewer see no price tiers (free places still say Free). Groups of 4 or more always see $ and $$ tiers (hiding an all-$ list would itself be a signal). Money answers are Free, $10 or less, $15 or less, $25 or less, or Any price. All prices are estimates. The final card says "Most votes in the group." only when more than half the group voted for it, counting only people who answered, otherwise "Locked by {organiser}."
 
@@ -55,7 +55,7 @@ The full threat model, row by row with the code that enforces each line, is in [
 - **Built:** nobody in the group can read anyone's answers; the group page has no names, numbers, reasons or vote counts (counts go to the organiser only); every group-visible text passes a leak check before it's published, and if the check can't run nothing is shown; plans and answers delete themselves after 7 days; anyone can delete their own answers; private links are 128-bit random keys and the server stores only their hashes.
 - **Allergies:** Defuse can only filter what people tell it, and menus change. For a serious allergy, still tell the group or the restaurant. The product never says "safe".
 - **Group link and logs:** with the backend, the link the organiser shares is the backend's `/p/<groupKey>` preview page (plan title and days show in the chat preview), which then opens the plan. So the group key passes through the backend's request logs. Member and organiser keys never do.
-- **Remembered answers:** if a person ticks "Remember these on this phone", spending, food and walk answers are kept in that browser only.
+- **Remembered answers:** if a person ticks "Remember my budget, food and distance on this phone", spending, food and walk answers are kept in that browser only.
 - **Not protected, and the interface says so:** with two people (and sometimes three) the places that show up can hint at the other person's answers; the site's operator can read answers in the database; Defuse can only filter what people tell it, so a hidden allergy can't be filtered and the product never says "safe"; venue data are estimates.
 
 The leak check was red-teamed with 181 leaky and 109 clean messages across four sets; on hard text it had never seen it caught about two thirds on first pass, with no false alarms ([`docs/AUDIT.md`](docs/AUDIT.md)). On the web page that's a second line of defence: group text is built only from place names and fixed labels.
@@ -67,7 +67,7 @@ You need Node 22 and a free [Convex](https://convex.dev) account.
 ```bash
 git clone https://github.com/RyanFDing/defuse.git && cd defuse
 npm ci                 # .npmrc sets legacy-peer-deps
-npm test               # 107 tests: core, parity with the Python, red team, backend on a mock Convex, the agent
+npm test               # 108 tests: core, parity with the Python, red team, backend on a mock Convex, the agent
 npm run dev            # the site at http://localhost:5173 in sample mode (no backend, nothing leaves the browser)
 ```
 

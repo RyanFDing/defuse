@@ -43,7 +43,7 @@ function App() {
   const [be, setBe] = useState<Backend | null>(null);
   useEffect(() => {
     // Each screen gets its own title, and focus moves to the new content, so screen readers announce the change.
-    const titles: Record<Route["name"], string> = { home: "Defuse: plan the meetup, keep the awkward part private", new: "Start a plan · Defuse", plan: "Plan · Defuse",
+    const titles: Record<Route["name"], string> = { home: "Defuse: plan the meetup, keep the awkward part out of the group chat", new: "Start a plan · Defuse", plan: "Plan · Defuse",
       claim: "Private link · Defuse", sample: "Sample run · Defuse", sim: "Group-chat simulator · Defuse", about: "Privacy · Defuse", bad: "Link not complete · Defuse" };
     document.title = titles[route.name];
   }, [route.name]);

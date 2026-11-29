@@ -13,7 +13,7 @@ Arrival: Sam, 21, organiser, wants the chat argument over before lunch. Maya, 20
 - Test: red-team test comparing responses for a failing and a passing place; they must match byte for byte.
 
 **B2. Empty state (nothing fits, or window null) is not in the spec.**
-- Experience: the group sees a blank page and wonders who broke it. Sam has no next step, which is where organisers leave for good (reported, Doodle reviews; research Q4). Any reason shown ("nothing under $10") breaks rule 2.
+- Experience: the group sees a blank page and wonders who broke it. Sam has no next step, which is where organisers leave for good (reported, scheduling-poll reviews; research Q4). Any reason shown ("nothing under $10") breaks rule 2.
 - Fix: group sees "No places match yet. Sam is sorting it out." with no reason or number. Sam sees: "Nothing on our list fits everyone. You can add a place you know, pick a time yourself, or vote on places without the filter." The last button carries "This ignores everyone's answers." With places but no shared time: "Pick a time in the chat." Never name the cause.
 - Test: five students, one tight limit in a group of four; ask "why is it empty, whose fault?" Fail if anyone names a cause or person.
 
@@ -46,7 +46,7 @@ Arrival: Sam, 21, organiser, wants the chat argument over before lunch. Maya, 20
 - Test: five people, "who just answered?"; fail if anyone names someone.
 
 **M5. Organiser abandonment and second use.**
-- Experience: step 1 is seven fields on a phone before any value. A non-Berkeley organiser types it all and then hits a locked area. "3 of 5 answered" without names or a nudge leaves Sam to chase in chat (reported, Doodle: reminders are the pain). Next week he retypes everything.
+- Experience: step 1 is seven fields on a phone before any value. A non-Berkeley organiser types it all and then hits a locked area. "3 of 5 answered" without names or a nudge leaves Sam to chase in chat (reported, a scheduling-poll tool: reminders are the pain). Next week he retypes everything.
 - Fix: step 1 asks three things (what, first name, how many), with days and times defaulted (this Sat, 6-8 PM, 2 h) and editable after. Say "Near UC Berkeley campus only" on the first screen. Add **Copy a nudge for the chat**: "Still need a few answers for {title}. Takes about a minute: {link}", with no names or count. Add **Plan again** on a locked plan (copies title and days, makes a new link).
 - Test: time from open to group link under 60 seconds; ask five organisers "would you do this again next week?"
 

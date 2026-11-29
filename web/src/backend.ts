@@ -72,7 +72,7 @@ export function wrapClient(client: ClientLike, anyApi: any): Backend {
 
 // ---------- sample ----------
 
-const SAMPLE_STORE = "defuse.sample.v2";
+const SAMPLE_STORE = "defuse.sample.v3"; // v3: Alex's sample budget is a band the form offers
 
 /** The stored copy, or null when there is none or storage is blocked. */
 function storedTables(): Tables | null {

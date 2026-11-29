@@ -1,7 +1,7 @@
 // The landing page: what it is, the group's view as a static card (fictional), and two equal buttons (PRO-BAR gaps 3-4, M1).
 // The card has no avatars or names: in real use, circles read as "who has answered".
 const SAMPLE_PLACES = [
-  { name: "Café Milano", meta: "Café · 2 min walk", votes: true },
+  { name: "Café Milano", meta: "Café · $ · 2 min walk", votes: true },
   { name: "Memorial Glade", meta: "Free spot on campus · 4 min walk", votes: false },
 ];
 

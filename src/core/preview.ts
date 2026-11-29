@@ -3,20 +3,23 @@
 // the browser to the real page. Only the group key is in the path: member and organiser keys never are.
 import { dayLabel } from "./engine";
 
-export interface PreviewPlan { title: string; days: string[] }
+export interface PreviewPlan { title: string; days: string[]; locked?: boolean }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function dayRange(days: string[]): string {
   const d = [...days].sort();
   if (!d.length) return "";
-  return d.length === 1 ? dayLabel(d[0]) : `${dayLabel(d[0])} – ${dayLabel(d[d.length - 1])}`;
+  if (d.length === 1) return dayLabel(d[0]);
+  // A range only when the days run on; otherwise list them, so two days a week apart don't read as a week (FINAL-REVIEW m11).
+  const next = (a: string, b: string) => Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z") === 86400000;
+  return d.every((x, i) => i === 0 || next(d[i - 1], x)) ? `${dayLabel(d[0])} – ${dayLabel(d[d.length - 1])}` : d.map(dayLabel).join(" / ");
 }
 
 /** No organiser name, no "answer privately" as the headline (PRO-BAR M5). */
 export function previewTags(p: PreviewPlan | null): { title: string; description: string } {
   return p
-    ? { title: `${p.title} · ${dayRange(p.days)}`, description: "Add your free times and anything to plan around. Takes about a minute." }
+    ? { title: `${p.title} · ${dayRange(p.days)}`, description: p.locked ? "The plan is set. Open it for the place, the time and a calendar file." : "Add your free times and anything to plan around. Takes about a minute." }
     : { title: "Defuse", description: "This plan has ended, or the link is incomplete." };
 }
 

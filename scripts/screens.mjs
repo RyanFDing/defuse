@@ -25,8 +25,8 @@ for (const [tag, viewport] of [["phone", { width: 390, height: 844 }], ["desktop
   await page.locator("section.card", { has: page.getByRole("heading", { name: "Places that work for everyone" }) }).screenshot({ path: `${out}${tag}-12-group-places.png` });
   const next = () => page.getByRole("button", { name: /^(Next|Skip)$/ }).click();
   await page.getByRole("button", { name: "Add mine (about a minute)" }).click(); await next();
-  await page.getByRole("button", { name: "$15 or less" }).click(); await snap("04-member-form"); await next();
-  await page.getByRole("button", { name: "Shellfish" }).click(); await snap("04b-member-food"); await next();
+  await page.getByRole("button", { name: "$15 or less" }).click(); await page.evaluate(() => scrollTo(0, 0)); await snap("04-member-form"); await next();
+  await page.getByRole("button", { name: "Shellfish" }).click(); await page.evaluate(() => scrollTo(0, 0)); await snap("04b-member-food"); await next();
   await page.getByRole("button", { name: "Save my answers" }).click(); await page.getByText("Your answers are saved").waitFor(); await page.evaluate(() => scrollTo(0, 0)); await snap("05-member-saved");
   await page.goto(base + "#/sample"); await page.getByRole("button", { name: "A private view" }).click(); await page.getByRole("button", { name: "Alex as organiser" }).click(); await page.getByText("You're the organiser").waitFor(); await snap("06-organiser");
   await page.getByRole("button", { name: "What the group sees" }).click();

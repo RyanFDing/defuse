@@ -406,3 +406,12 @@ describe("the two-change rule can't be met with throwaway answers (SECURITY-REVI
     expect(ov.changedSince).toHaveLength(2);
   });
 });
+
+describe("chat link preview after FINAL-REVIEW", () => {
+  it("lists days that don't run on, and says the plan is set once locked", async () => {
+    const { previewTags, dayRange } = await import("../src/core/preview");
+    expect(dayRange(["2026-12-03", "2026-12-04"])).toBe("Thu, Dec 3 – Fri, Dec 4");
+    expect(dayRange(["2026-11-28", "2026-12-03"])).toBe("Sat, Nov 28 / Thu, Dec 3");
+    expect(previewTags({ title: "Dinner", days: ["2026-12-03"], locked: true }).description).toMatch(/plan is set/);
+  });
+});

@@ -110,7 +110,6 @@ export function Create({ be, params }: { be: Backend; params: URLSearchParams })
         <span class="summary" aria-live="polite">{days.length === 0 ? "Pick a day to make the link" : summary}</span>
         <button class="btn primary" disabled={busy || days.length === 0}>{busy ? "Making the link…" : "Make the link"}</button>
       </div>
-      <p class="small center">Free. No account. Gone 7 days after it's made.</p>
     </form>
   );
 }

@@ -180,9 +180,9 @@ export async function groupView(s: Store, a: { groupKey: string }): Promise<Grou
 }
 
 /** For the chat link preview: the plan's title and days, which everyone with the link sees anyway. Nothing else. */
-export async function preview(s: Store, a: { groupKey: string }): Promise<{ title: string; days: string[] } | null> {
+export async function preview(s: Store, a: { groupKey: string }): Promise<{ title: string; days: string[]; locked: boolean } | null> {
   const p = await s.planByGroup(await hashKey(a.groupKey));
-  return p && p.expiresAt > s.now() ? { title: p.settings.title, days: p.settings.days } : null;
+  return p && p.expiresAt > s.now() ? { title: p.settings.title, days: p.settings.days, locked: p.status === "final" } : null;
 }
 
 export async function organiserView(s: Store, a: { organiserKey: string }): Promise<OrganiserView | null> {

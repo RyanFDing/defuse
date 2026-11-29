@@ -140,7 +140,6 @@ details.more > * + * { margin-top: 8px; }
 
 .hero { padding: 16px 0 8px; }
 .hero h1 { font-size: var(--t-display); line-height: 1.18; letter-spacing: -0.02em; }
-.steps { padding-left: 22px; margin: 18px 0; } .steps li { margin-bottom: 8px; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: thin; }
 .tab { flex: 0 0 auto; min-height: 44px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); padding: 6px 12px; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
