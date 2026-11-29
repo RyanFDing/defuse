@@ -105,10 +105,16 @@ export function daysFor(hint: string | null, now: Date, tz = "America/Los_Angele
   return [day(0), day(1), day(2)];
 }
 
-function hourOf(n: number, ampm: string | undefined, fallbackPm: boolean): number {
+/**
+ * An hour from "6", "6pm", "11am". Without am/pm, evening is preferred ("free 6-9"), but only when the evening hour is inside
+ * the plan's window; otherwise the daytime one ("after 11" on a 10am-10pm plan is 11am, not 11pm: PSYCH-D1-LAST B1).
+ */
+function hourOf(n: number, ampm: string | undefined, plan: PlanShape, end = false): number {
   if (ampm === "am") return n === 12 ? 0 : n;
   if (ampm === "pm") return n === 12 ? 12 : n + 12;
-  return fallbackPm && n >= 1 && n <= 11 ? n + 12 : n; // "free 6-9" means evening
+  if (n < 1 || n > 11) return n;
+  const inside = (h: number) => (end ? h > plan.from_hour && h <= plan.to_hour : h >= plan.from_hour && h < plan.to_hour);
+  return inside(n + 12) || !inside(n) ? n + 12 : n;
 }
 
 /** Reads a private message into an entry. Returns only the parts it found; `found` lists them for the echo back. */
@@ -171,11 +177,12 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
   let lo: number | null = null, hi: number | null = null;
   if (range && !money?.[0]?.includes(range[0])) {
     const endPm = range[4] ?? (range[2] === "pm" ? "pm" : undefined);
-    lo = hourOf(Number(range[1]), range[2] ?? endPm, true);
-    hi = hourOf(Number(range[3]), endPm, true);
+    lo = hourOf(Number(range[1]), range[2] ?? endPm, plan);
+    hi = hourOf(Number(range[3]), endPm, plan, true);
+    if (hi <= lo && !range[4] && hi + 12 <= 24) hi += 12; // "11-1" ends at 1pm
   } else {
-    if (after) lo = hourOf(Number(after[1]), after[2], true);
-    if (before) hi = hourOf(Number(before[1]), before[2], true);
+    if (after) lo = hourOf(Number(after[1]), after[2], plan);
+    if (before) hi = hourOf(Number(before[1]), before[2], plan, true);
   }
   if (lo !== null || hi !== null) {
     const a = Math.max(plan.from_hour, lo ?? plan.from_hour), b = Math.min(plan.to_hour, hi ?? plan.to_hour);
@@ -183,7 +190,8 @@ export function parseLimits(text: string, plan: PlanShape): { entry: Partial<Ent
       const hours = Array.from({ length: b - a }, (_, i) => a + i);
       entry.slots = Object.fromEntries(plan.days.map((d) => [d, hours]));
       // Echo only the ends the person gave: "after 1" is "free after 1pm", not an invented "1pm–10pm" (VOICE-CHECK-D1-AFTER).
-      found.push(lo !== null && hi !== null ? `free ${fmt(a)}–${fmt(b)}` : lo !== null ? `free after ${fmt(a)}` : `free before ${fmt(b)}`);
+      // No "free" in front (it means $0 elsewhere), and the ends as the person said them, not as clipped to the plan (PSYCH-D1-LAST m1, m2).
+      found.push(lo !== null && hi !== null ? `${fmt(lo)}–${fmt(hi)}` : lo !== null ? `after ${fmt(lo)}` : `before ${fmt(hi!)}`);
     }
   }
   return { entry, found };

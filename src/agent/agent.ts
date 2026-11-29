@@ -55,6 +55,7 @@ export interface AgentPlan {
   changers?: string[]; // people who changed answers after the places went up; told privately once an update includes them
   updateDueAt: number | null; // a private change waits here, so the group never sees options move the moment someone texts
   modelCalls: number;
+  huhAnswered?: boolean; // "wait what" after the intro is answered once per plan
   finalLine?: string; // the locked plan's line as posted (already leak-checked), repeated on "what time is it again?"
 }
 
@@ -192,8 +193,10 @@ export class Agent {
       case "what": return p ? reply(W.whatGroup(this.nameOf(p, p.organiser))) : addressed ? reply(W.what) : undefined;
       case "huh": {
         // "wait what" / "huh?" in the first minutes after the intro is about the bot; later it is friends talking (VOICE-CHECK-D1-AFTER #2).
-        const fresh = p && p.status === "collecting" && this.deps.now() - (p.createdAt ?? 0) < 15 * 60_000;
-        return fresh ? reply(W.whatGroup(this.nameOf(p!, p!.organiser))) : undefined;
+        const fresh = p && p.status === "collecting" && !p.huhAnswered && this.deps.now() - (p.createdAt ?? 0) < 15 * 60_000;
+        if (!fresh) return;
+        p!.huhAnswered = true;
+        return reply(W.huhGroup(this.nameOf(p!, p!.organiser)));
       }
       case "who-sees": return reply(W.whoSeesGroup);
       // Friends ask each other "what did Sam say?" all the time: only answer when it is aimed at the agent (lane D1).
@@ -595,6 +598,9 @@ export class Agent {
     p.updateDueAt = null;
     this.log("options-posted");
     this.deliver(out, bubbles);
+    // No shared time: everyone who answered hears privately, with the same words, so nobody's hours are singled out (PSYCH-D1-LAST M1).
+    const view = await svc.groupView(this.deps.store, { groupKey: await this.gk(p) });
+    if (view && !view.window_label && view.options.length) this.deliver(out, this.activeMembers(p).filter((m) => p.answered[m.handle]).map((m) => text("private", m.handle, W.noTimeFound)));
   }
 
   /** Folds late private changes into the group's options. Says "Options updated." and nothing else. */

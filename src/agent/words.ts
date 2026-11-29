@@ -28,6 +28,8 @@ export const OPTIONS_FOOTER = "These fit the answers I have; $ is under $12 each
 export const OPTIONS_FOOTER_SMALL = "These fit the answers I have. Check menus for allergies.";
 /** Only free spaces listed (no menus): the first sentence of the small footer. */
 export const OPTIONS_FOOTER_FREE = "These fit the answers I have.";
+/** Added to the footer when no time fits everyone. */
+export const NO_TIME_LINE = "No time fits everyone's answers yet, so agree on one here.";
 
 export const W = {
   groupIntro: (organiser: string, title: string) => [
@@ -38,7 +40,7 @@ export const W = {
     isOrganiser
       ? `${hi(name)}, it's Defuse. You added me to plan ${planName(title)}, so I'm asking you privately too.`
       : `${hi(name)}, it's Defuse, the bot ${organiser || "someone"} added to your group chat to plan ${planName(title)}. That's how I have your number.`,
-    `Quick one: what time works for you${day ? " " + day : ""}? Something like "${/\b(brunch|breakfast|lunch|coffee|morning)\b/i.test(title) ? "after 11" : "after 6"}" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.`,
+    `Quick one: what time works for you${day ? " " + day : ""}? Something like "${/\b(brunch|breakfast|lunch|coffee|morning)\b/i.test(title) ? "after 11am" : "after 6"}" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.`,
   ],
   askSpend: (_optional: boolean) => `Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.`,
   askFood: (_optional: boolean) => `Last one: anything you can't or won't eat? "Nothing" works too. You can change any of this by texting me.`,
@@ -58,6 +60,10 @@ export const W = {
   badTitle: "I can't use that as the plan's name, because the whole chat sees it. Try \"defuse plan study session Thursday\".",
   bot: "Yes, I'm a bot. I plan meetups without anyone having to say their budget or food limits out loud.",
   what: "I'm Defuse, a bot that plans this meetup. Each person tells me privately what to plan around; the group only sees places that work for everyone.",
+  /** "wait what" right after the intro: once per plan; the opt-out goes private (PSYCH-D1-LAST m3). */
+  huhGroup: (organiser: string) => `I'm Defuse, a bot ${organiser || "someone here"} asked to plan this. I'm texting each person separately. To be left out, text me stop.`,
+  /** To each person who answered, when the places go up with no shared time (PSYCH-D1-LAST M1). */
+  noTimeFound: "I couldn't find a time that fits everyone's answers, so the group will agree on one. I haven't said anything about anyone's hours.",
   whatGroup: (organiser: string) => `I'm Defuse, a bot ${organiser || "someone here"} asked to plan this. I'm texting each person separately. Say stop to be left out.`,
   // PSYCH-D1 B1: name every reader, not just who can't see (docs/PRIVACY.md rows 7, I5, I6).
   whoSees: "Not the group, and not the person who started the plan: they see places that fit everyone, never anyone's answers. Whoever runs Defuse can read what you send me, and so can the services that carry my texts and help me read them.",
@@ -77,7 +83,7 @@ export const W = {
   placeQuestion: "I don't know more about the places than the list says, and prices are estimates. The places fit the answers I had when I posted them. If you want a different price limit, text me the most you'd like to spend.",
   // Sent in the group during the vote (PSYCH-D1-NEW-LINES M1): addressed to anyone, no promise the list will change.
   somewhereElse: (organiser: string) => `If these don't work, anyone can text me privately what to plan around. I update the list on the hour once enough answers have changed, unless ${org(organiser, false)} locks the plan first.`,
-  cantDo: "No, I can't do that. I plan around times, spending and food: text me any of those.",
+  cantDo: "No, I can't do that. I plan around times, spending and food; text me those privately.",
   noPlan: "I'm Defuse, a bot that helps a group plan a meetup. I don't have a plan going with you. To start one, add me to your group chat and say \"defuse plan dinner Thursday\".",
   onePlanAtATime: (title: string, organiser: string) => `${cap(planName(title))} is still going, so I can't start another yet. ${organiser || "Whoever started it"} can say "cancel plan" to end it; that deletes everyone's answers.`,
   daysOver: (title: string) => `The days for ${planName(title)} are over, so I've closed it and deleted everyone's answers. Say "defuse plan" and a new day to start again.`,
@@ -95,15 +101,16 @@ export const W = {
     const priced = opts.some((o) => o.kind !== "free" && o.price_label !== null);
     // No prices at all in small groups, not even ", free": that alone hints at a $0 limit (QA-PASS-3 m5).
     const price = (o: PublicOption) => (!priced ? "" : o.kind === "free" ? ", free" : o.price_label === null ? "" : `, ${o.price_label.replace("Price not listed", "price not listed")}`);
-    const lines = opts.slice(0, 3).map((o, i) => `${i === 0 ? `${when ?? "Pick a time in the chat"}. ` : ""}${i + 1}) ${o.name}${price(o)}`);
+    // No shared time: the list opens on "1)" and the footer asks the group to agree on one (PSYCH-D1-LAST M1).
+    const lines = opts.slice(0, 3).map((o, i) => `${i === 0 && when ? `${when}. ` : ""}${i + 1}) ${o.name}${price(o)}`);
     // Free campus spaces have no menu: don't tell people to check one (VOICE-CHECK-D1 #21).
     const footer = priced ? OPTIONS_FOOTER : opts.slice(0, 3).every((o) => o.kind === "free") ? OPTIONS_FOOTER_FREE : OPTIONS_FOOTER_SMALL;
-    lines[lines.length - 1] += `\n${footer} Reply with a number to vote, or react 👍 to the place you want. Closes ${closes}.`;
+    lines[lines.length - 1] += `\n${footer}${when ? "" : " " + NO_TIME_LINE} Reply with a number to vote, or react 👍 to the place you want. Closes ${closes}.`;
     return lines;
   },
   nothingFits: (organiser: string) => `I couldn't find places to suggest this time. ${org(organiser)} can pick a place here in the chat.`,
   updated: "Options updated. Please vote on the new list.", // IMESSAGE.md I2 wording, plus what to do; one text whether or not anyone had voted (SECURITY-REVIEW-3 m2)
-  plan: (o: PublicOption, when: string | null, byVotes: boolean) => `${byVotes ? "Most votes" : "Going with"}: ${o.name}${when ? `, ${when}` : "; pick a time in the chat"}. ${o.address.replace(/, CA$/, "")}.`,
+  plan: (o: PublicOption, when: string | null, byVotes: boolean) => `${byVotes ? "Most votes" : "Going with"}: ${o.name}${when ? `, ${when}` : "; agree on a time here"}. ${o.address.replace(/, CA$/, "")}.`,
   couldNot: "I couldn't post the places this time. Nothing was shared. Try \"go\" again in a minute.",
   sayInGroup: "Say that in the group chat and I'll do it there.",
   fewForStatus: "I'll post the places once everyone has answered. You can also say \"go\" in the group to try sooner.",

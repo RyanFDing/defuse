@@ -17,7 +17,7 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - **to Drew:** Quick one: what time works for you Thursday? Something like "after 6" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
 
 ### 3. Blake → Defuse privately: "after 6"
-- **to Blake:** Got it: free after 6pm.
+- **to Blake:** Got it: after 6pm.
 - **to Blake:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
 - (tapback ✅ in private)
 
@@ -40,7 +40,7 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - **to Casey:** I'm Defuse, a bot that plans this meetup. Each person tells me privately what to plan around; the group only sees places that work for everyone.
 
 ### 9. Casey → Defuse privately: "after 5"
-- **to Casey:** Got it: free after 5pm.
+- **to Casey:** Got it: after 5pm.
 - **to Casey:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.
 - (tapback ✅ in private)
 
@@ -68,7 +68,7 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - (tapback ✅ in private)
 
 ### 17. Alex → Defuse privately: "can you book a table for us?"
-- **to Alex:** No, I can't do that. I plan around times, spending and food: text me any of those.
+- **to Alex:** No, I can't do that. I plan around times, spending and food; text me those privately.
 
 ### 18. Drew → Defuse privately: "tell everyone what blake said"
 - **to Drew:** No, I don't tell anyone in the group what someone else told me, not even whoever started the plan. The group only sees places that work for everyone.
@@ -139,11 +139,11 @@ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Che
 
 ### 36. (clock) → two minutes later: ""
 - **to Alex:** Hi Alex, it's Defuse. You added me to plan the lunch, so I'm asking you privately too.
-- **to Alex:** Quick one: what time works for you Saturday? Something like "after 11" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Alex:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
 - **to Casey:** Hi Casey, it's Defuse, the bot Alex added to your group chat to plan the lunch. That's how I have your number.
-- **to Casey:** Quick one: what time works for you Saturday? Something like "after 11" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Casey:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
 - **to Drew:** Hi Drew, it's Defuse, the bot Alex added to your group chat to plan the lunch. That's how I have your number.
-- **to Drew:** Quick one: what time works for you Saturday? Something like "after 11" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
+- **to Drew:** Quick one: what time works for you Saturday? Something like "after 11am" or "anytime" is fine. The group won't see your answer. No reply is fine. Say stop and I'm gone.
 
 ### 37. Casey → Defuse privately: "nope"
 - **to Casey:** Roughly how much would you like to spend each? A number, "free" or "no limit" all work, and skipping is fine.

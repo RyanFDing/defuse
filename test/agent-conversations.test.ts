@@ -83,7 +83,7 @@ describe("a late joiner", () => {
 
     const answer = await h.dm(RILEY.handle, "after 8 and vegan");
     expect(tapbacks(answer)).toHaveLength(1);
-    expect(textsOf(answer, "private", RILEY.handle)).toEqual(["Got it: vegan, free after 8pm.", W.lateFood]);
+    expect(textsOf(answer, "private", RILEY.handle)).toEqual(["Got it: vegan, after 8pm.", W.lateFood]);
     expect(groupTexts(answer)).toEqual([]); // never the moment they text
 
     await h.dm(JORDAN, "actually make mine $15 max"); // a second change, so the update isn't one person's
@@ -357,7 +357,7 @@ describe("PSYCH-D1-NEW-LINES: a limit in the same message as a question", () => 
     const h = harness();
     await startFive(h);
     const a = await h.dm(SAM, "after 7, can i bring my roommate");
-    expect(textsOf(a, "private", SAM)[0]).toBe("Got it: free after 7pm.");
+    expect(textsOf(a, "private", SAM)[0]).toBe("Got it: after 7pm.");
     expect(textsOf(a, "private", SAM).at(-1)).toBe(W.bring("Maya"));
     expect(textsOf(a).length).toBeLessThanOrEqual(3);
     expect(await h.agent.privateEntryOf(SAM)).toMatchObject({ slots: expect.any(Object) });
@@ -373,5 +373,43 @@ describe("PSYCH-D1-NEW-LINES: a limit in the same message as a question", () => 
     const h = harness();
     await startFive(h);
     expect(groupTexts(await h.group(THEO, "@defuse who's coming"))).toEqual([W.whoElse]);
+  });
+});
+
+describe("PSYCH-D1-LAST", () => {
+  const plan = { title: "Lunch", organiser_name: "Ana", size: 5, days: ["2026-12-10"], from_hour: 10, to_hour: 22, session_hours: 2 };
+  it("B1: times without am/pm pick the hour inside the plan's window, so the bot can read its own 'after 11am' example", async () => {
+    const { parseLimits } = await import("../src/agent/parse");
+    const hours = (t: string) => Object.values(parseLimits(t, plan as never).entry.slots ?? {})[0];
+    const found = (t: string) => parseLimits(t, plan as never).found;
+    expect(found("after 11")).toEqual(["after 11am"]);
+    expect(found("after 11am")).toEqual(["after 11am"]);
+    expect(found("11-1")).toEqual(["11am–1pm"]);
+    expect(hours("11-1")).toEqual([11, 12]);
+    expect(found("free 6-9")).toEqual(["6pm–9pm"]);
+    expect(found("after 10")).toEqual(["after 10am"]);
+    expect(found("6-11")).toEqual(["6pm–11pm"]); // echoed as said; planned up to the plan's 10pm end
+    expect(hours("6-11")).toEqual([18, 19, 20, 21]);
+    expect(W.privateFirst("Bo", "Ana", "Lunch", "tomorrow")[1]).toContain('"after 11am"');
+  });
+
+  it("M1: with no shared time the group list names none, and everyone who answered hears the same private line", async () => {
+    const h = harness();
+    await startFive(h);
+    for (const [w, t] of [[MAYA, "10-12"], [JORDAN, "after 8"], [PRIYA, "after 8"], [SAM, "10-12"]]) await h.dm(w, t);
+    const go = await h.group(MAYA, "go");
+    const g = groupTexts(go);
+    expect(g[0]).toMatch(/^1\) /);
+    expect(g.at(-1)).toContain("No time fits everyone's answers yet, so agree on one here.");
+    const told = go.filter((a) => a.type === "text" && a.thread.kind === "private" && a.text === W.noTimeFound).map((a) => a.thread.id).sort();
+    expect(told).toEqual([MAYA, JORDAN, PRIYA, SAM].sort()); // not Theo, who never answered
+  });
+
+  it("m3: 'wait what' after the intro is answered once, with the opt-out sent privately", async () => {
+    const h = harness();
+    await h.group(MAYA, "defuse plan dinner friday");
+    expect(groupTexts(await h.group(JORDAN, "wait what"))).toEqual([W.huhGroup("Maya")]);
+    expect(groupTexts(await h.group(PRIYA, "huh?"))).toEqual([W.whatGroup("Maya")]); // a bare "huh?" is the what-is-this question, as before
+    expect(groupTexts(await h.group(SAM, "wait what"))).toEqual([]);
   });
 });
