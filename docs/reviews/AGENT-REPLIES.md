@@ -88,8 +88,9 @@ Fictional people. Each block: what a person sent, then every bubble the agent se
 - (tapback ✅ in private)
 
 ### 23. Alex → group: "go"
-- **group:** Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Café Milano, $
-- **group:** 2) Bongo Burger, $
+- **group:** Thu, Dec 3 · 6:00 PM–8:00 PM. 1) Sharetea, $
+- **group:** 2) Taqueria Extra Truck #2, $
+- **group:** 3) Bongo Burger, $
 These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Check menus for allergies. Reply with a number to vote, or react 👍. Closes Wed at 1:00 PM.
 
 ### 24. Alex → group: "defuse plan karaoke friday"
@@ -121,7 +122,7 @@ These fit the answers I have; $ is under $12 each, $$ under $20 (estimates). Che
 - (no reply)
 
 ### 32. Alex → group: "1"
-- **group:** Most votes: Café Milano, Thu, Dec 3 · 6:00 PM–8:00 PM. 2522 Bancroft Way, Berkeley.
+- **group:** Most votes: Sharetea, Thu, Dec 3 · 6:00 PM–8:00 PM. 2328 Telegraph Ave, Berkeley.
 - **group:** https://www.rding.dev/defuse/#/g/KEY-000000000000000001
 
 ### 33. Blake → Defuse privately: "stop"
